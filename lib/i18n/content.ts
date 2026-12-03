@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { visibleMemberPostWhere } from "@/lib/community-rules";
-import { visibleCodeWhere } from "@/lib/discount-codes";
+import { readCodePhotos, readCodeRecommendations, visibleCodeWhere } from "@/lib/discount-codes";
 import { readPageConfig } from "@/lib/page-config";
 import { GIFTS_SLUG, giftsContent, readSitePageContent } from "@/lib/site-pages";
 import type { Locale } from "./config";
@@ -35,7 +35,7 @@ export type SourceText = { text: string; place: string };
 
 /** Todos sus textos de la web pública, con dónde salen (para la lista del panel). */
 export async function collectCreatorTexts(creatorId: string): Promise<SourceText[]> {
-  const creator = await prisma.creator.findUnique({ where: { id: creatorId }, select: { displayName: true, pageDraft: true, pagePublished: true, legalTerms: true, legalRefunds: true, legalPrivacy: true } });
+  const creator = await prisma.creator.findUnique({ where: { id: creatorId }, select: { displayName: true, seoTitle: true, seoDescription: true, pageDraft: true, pagePublished: true, legalTerms: true, legalRefunds: true, legalPrivacy: true } });
   if (!creator) return [];
   const live = { creatorId, status: { not: "DRAFT" } };
   const [pages, products, posts, portal, codes, memberPosts, modules, lessons, parts, decks] = await Promise.all([
@@ -47,7 +47,7 @@ export async function collectCreatorTexts(creatorId: string): Promise<SourceText
     }),
     prisma.post.findMany({ where: { creatorId, status: "PUBLISHED" }, orderBy: { publishedAt: "desc" }, select: { title: true, excerpt: true, body: true, ctaLabel: true } }),
     prisma.portalItem.findMany({ where: { creatorId, status: "PUBLISHED" }, orderBy: { sortOrder: "asc" }, select: { title: true, summary: true, body: true, linkLabel: true } }),
-    prisma.discountCode.findMany({ where: { creatorId, ...visibleCodeWhere() }, select: { brand: true, description: true } }),
+    prisma.discountCode.findMany({ where: { creatorId, ...visibleCodeWhere() }, select: { brand: true, description: true, images: true, recommendations: true } }),
     // La comunidad entera (el título sale también en «Actualidades» de la portada).
     prisma.membershipPost.findMany({
       where: { creatorId, product: { type: "MEMBERSHIP", status: "PUBLISHED" }, ...visibleMemberPostWhere(new Date()) },
@@ -71,6 +71,8 @@ export async function collectCreatorTexts(creatorId: string): Promise<SourceText
     const cfg = readPageConfig(raw, creator.displayName);
     for (const t of configSourceTexts(cfg)) add("Portada", t);
   }
+  // Cómo sale en Google y al compartirla.
+  add("Portada", creator.seoTitle, creator.seoDescription);
   let gifts = false;
   for (const p of pages) {
     for (const raw of [p.published, p.draft]) {
@@ -91,7 +93,10 @@ export async function collectCreatorTexts(creatorId: string): Promise<SourceText
   }
   for (const p of posts) add(`Actualidad · ${p.title}`, p.title, p.excerpt, p.body, p.ctaLabel);
   for (const i of portal) add(`Portal · ${i.title}`, i.title, i.summary, i.body, i.linkLabel);
-  for (const c of codes) add(`Código · ${c.brand}`, c.description);
+  for (const c of codes) {
+    add(`Código · ${c.brand}`, c.description);
+    add(`Código · ${c.brand}`, ...readCodePhotos(c.images).map((p) => p.alt), ...readCodeRecommendations(c.recommendations).map((r) => r.text));
+  }
   for (const p of memberPosts) add(`Comunidad · ${p.title}`, p.title, p.summary, p.body, p.joinLabel);
   for (const m of modules) add(`Curso · ${m.product.title}`, m.title);
   for (const l of lessons) add(`Curso · ${l.product.title}`, l.title);

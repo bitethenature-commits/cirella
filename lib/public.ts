@@ -111,8 +111,8 @@ export const getPublicCreator = cache(async (username: string, draft = false) =>
     description: txField(c.description, tx),
     url: c.url,
     imageUrl: c.imageUrl,
-    photos: readCodePhotos(c.images),
-    recommendations: readCodeRecommendations(c.recommendations),
+    photos: readCodePhotos(c.images).map((p) => ({ ...p, alt: txField(p.alt, tx) ?? p.alt })),
+    recommendations: readCodeRecommendations(c.recommendations).map((r) => ({ ...r, text: tx(r.text) })),
     expiresLabel: expiryLabel(c.expiresAt, creator.timezone),
   }));
   return {

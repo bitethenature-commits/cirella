@@ -67,16 +67,22 @@ export function isHumanText(s: string): boolean {
 
 type Skip = (key: string) => boolean;
 
+/** Dentro de lo que no se traduce (una foto, una portada…), lo que sí es para leer: su texto alternativo y su pie. */
+const PHOTO_TEXT = new Set(["alt", "caption"]);
+
 /** Cada texto para leer de un JSON (en orden, con repetidos). */
 export function walkTexts(value: unknown, visit: (s: string) => void, skip: Skip = skipKey): void {
-  const go = (v: unknown, key?: string) => {
-    if (key !== undefined && skip(key)) return;
+  const go = (v: unknown, key?: string, photo = false) => {
+    if (key !== undefined && (photo ? !PHOTO_TEXT.has(key) : skip(key))) {
+      if (v && typeof v === "object" && !(v instanceof Date)) go(v, undefined, true);
+      return;
+    }
     if (typeof v === "string") {
       if (isHumanText(v)) visit(v.trim());
     } else if (Array.isArray(v)) {
-      for (const x of v) go(x);
+      for (const x of v) go(x, undefined, photo);
     } else if (v && typeof v === "object" && !(v instanceof Date)) {
-      for (const [k, x] of Object.entries(v)) go(x, k);
+      for (const [k, x] of Object.entries(v)) go(x, k, photo);
     }
   };
   go(value);
@@ -84,11 +90,13 @@ export function walkTexts(value: unknown, visit: (s: string) => void, skip: Skip
 
 /** El mismo JSON con cada texto para leer cambiado (por su traducción). Lo demás, igual. */
 export function mapTexts<T>(value: T, tx: (s: string) => string, skip: Skip = skipKey): T {
-  const go = (v: unknown, key?: string): unknown => {
-    if (key !== undefined && skip(key)) return v;
+  const go = (v: unknown, key?: string, photo = false): unknown => {
+    if (key !== undefined && (photo ? !PHOTO_TEXT.has(key) : skip(key))) {
+      return v && typeof v === "object" && !(v instanceof Date) ? go(v, undefined, true) : v;
+    }
     if (typeof v === "string") return isHumanText(v) ? tx(v) : v;
-    if (Array.isArray(v)) return v.map((x) => go(x));
-    if (v && typeof v === "object" && !(v instanceof Date)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k)]));
+    if (Array.isArray(v)) return v.map((x) => go(x, undefined, photo));
+    if (v && typeof v === "object" && !(v instanceof Date)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k, photo)]));
     return v;
   };
   return go(value) as T;

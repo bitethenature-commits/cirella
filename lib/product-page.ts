@@ -1,7 +1,9 @@
 import "server-only";
 import { visibleMemberPostWhere } from "./community-rules";
 import { prisma } from "./db";
-import { getPublicCreator } from "./public";
+import { getContentTranslator } from "./i18n/content";
+import { getLocale } from "./i18n/server";
+import { getPublicCreator, translateProduct } from "./public";
 
 /** Producto público de una creadora con lo necesario para su ficha. */
 export async function getPublicProduct(username: string, slug: string, draft = false) {
@@ -35,5 +37,15 @@ export async function getPublicProduct(username: string, slug: string, draft = f
       },
     },
   });
-  return { ...data, product, summary };
+  if (draft) return { ...data, product, summary };
+  // En el idioma de quien la ve: sus textos, los títulos de módulos y lecciones, las publicaciones y lo incluido.
+  const tx = await getContentTranslator(data.creator.id, await getLocale());
+  const translated = {
+    ...translateProduct(product, tx),
+    instructions: product.instructions && tx(product.instructions),
+    modules: product.modules.map((m) => ({ ...m, title: tx(m.title), lessons: m.lessons.map((l) => ({ ...l, title: tx(l.title) })) })),
+    posts: product.posts.map((p) => ({ ...p, title: tx(p.title) })),
+    includes: product.includes.map((i) => ({ ...i, includedProduct: { ...i.includedProduct, title: tx(i.includedProduct.title) } })),
+  };
+  return { ...data, product: translated, summary };
 }

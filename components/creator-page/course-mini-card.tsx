@@ -1,11 +1,13 @@
+"use client";
+
 import { productPath } from "@/lib/public-paths";
 import Link from "next/link";
-import { courseCategoriesLabel, courseCategoriesOf } from "@/lib/course-categories";
+import { COURSE_CATEGORY_LABEL, courseCategoriesOf } from "@/lib/course-categories";
 import { formatPrice } from "@/lib/money";
 import { CategoryIcons } from "./category-icons";
 import type { PublicProduct } from "./creator-page-view";
 import { ProductImage } from "./product-art";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client";
 
 /**
  * Curso en pequeño (sección «Cursos» de la portada): la imagen, el título y el precio; toda la tarjeta lleva a su
@@ -13,10 +15,11 @@ import { Tr } from "@/lib/i18n/client";
  * En su propio archivo para que la lista de Cursos del panel no cargue toda la portada.
  */
 export function CourseMiniCard({ p, username, href }: { p: PublicProduct; username: string; href?: string }) {
+  const tt = useT();
   const mode = p.accessMode ?? "PAID";
   const topics = courseCategoriesOf(p.courseCategory);
   const external = mode === "EXTERNAL" && !!p.externalUrl;
-  const price = mode === "FREE_EMAIL" ? "Gratis" : external && p.priceCents <= 0 ? null : formatPrice(p.sale ? p.sale.priceCents : p.priceCents, p.currency, p.billingInterval);
+  const price = mode === "FREE_EMAIL" ? tt("Gratis") : external && p.priceCents <= 0 ? null : formatPrice(p.sale ? p.sale.priceCents : p.priceCents, p.currency, p.billingInterval);
   return (
     <Link href={href ?? `${productPath(username, p)}`} className="cp-card cp-card-hover group flex h-full flex-col overflow-hidden" data-course-mini={p.slug}>
       <span className="cp-photo-bubble cp-photo-in relative block aspect-[4/3]">
@@ -26,7 +29,7 @@ export function CourseMiniCard({ p, username, href }: { p: PublicProduct; userna
           <span
             className="absolute left-2 top-2 inline-flex items-center rounded-full px-2 py-1"
             style={{ background: "color-mix(in oklab, var(--c-bg) 72%, transparent)", backdropFilter: "blur(10px)" }}
-            title={courseCategoriesLabel(topics)}
+            title={topics.map((c) => tt(COURSE_CATEGORY_LABEL[c])).join(" + ")}
           >
             <CategoryIcons categories={topics} size={1.45} className="cp-gold" gap={0.15} />
           </span>

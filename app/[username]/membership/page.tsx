@@ -56,7 +56,7 @@ export default async function ComunidadPage({ params }: { params: Promise<Params
     const { data: pub, content } = own;
     const [oracleDecks, tiers] = await Promise.all([
       localTx(pub.creator.id).then((tx) => oracleDecksForBlocks(pub.creator.id, content.blocks, tx)),
-      webTiers(pub.creator.id, pub.creator.username, pub.products, { href: pub.personal ? "/" : `/${pub.creator.username}`, texts: pub.config.texts }),
+      webTiers(pub.creator.id, pub.creator.username, pub.products, { href: pub.personal ? "/" : `/${pub.creator.username}`, texts: pub.config.texts, translate: true }),
     ]);
     return (
       <>

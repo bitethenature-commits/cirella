@@ -1,5 +1,6 @@
 import { productPath } from "@/lib/public-paths";
 import Link from "next/link";
+import { Fragment } from "react";
 import { BookOpen, CalendarDays, Heart, Clock, Download, ExternalLink, FileText, Headphones, Infinity as InfinityIcon, Lock, Mail, PlayCircle, ShieldCheck, Sparkles, Users, Video, Zap } from "lucide-react";
 import { RichContent } from "@/components/rich-text/rich-content";
 import { PART_ICON } from "@/components/media/part-icons";
@@ -209,7 +210,9 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   // También los talleres y los círculos de la luna (sesiones de grupo con fecha).
   const showcase = paid && (type === "DIGITAL" || type === "SESSION" || type === "COURSE");
   const topics = productTopics(p).filter((c) => c !== "ESPECIAL");
-  const kindWord = type === "DIGITAL" ? readingLabel(p) : type === "COURSE" ? (topics.length ? `Curso · ${topics.map((c) => COURSE_CATEGORY_LABEL[c]).join(" + ")}` : "Curso") : p.groupSession ? (p.moonCircle ? "Círculo de la luna" : "Taller en directo") : topics.length ? `Sesión · ${topics.map((c) => COURSE_CATEGORY_LABEL[c]).join(" + ")}` : "Sesión";
+  // «Curso · Astrología + Mi energía»: cada palabra traducida por separado (los temas van detrás del primer «·»).
+  const kindHead = type === "DIGITAL" ? readingLabel(p) : type === "COURSE" ? "Curso" : p.groupSession ? (p.moonCircle ? "Círculo de la luna" : "Taller en directo") : "Sesión";
+  const kindParts = [kindHead, ...((type === "COURSE" || (type !== "DIGITAL" && !p.groupSession)) ? topics.map((c) => COURSE_CATEGORY_LABEL[c]) : [])];
 
   return (
     <>
@@ -225,7 +228,12 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
               <FlowerOfLife className="cp-show-geo" strokeWidth={0.25} />
               <div className="flex items-center gap-3">
                 <span className="cp-show-icon">{topics.length ? <CategoryIcons categories={topics} size={2.6} gap={0.2} /> : <Sparkles className="h-9 w-9" strokeWidth={1.1} />}</span>
-                <span className="cp-eyebrow !tracking-[0.32em]" style={{ color: "var(--c-gold)" }}><Tr s={kindWord} /></span>
+                <span className="cp-eyebrow !tracking-[0.32em]" style={{ color: "var(--c-gold)" }}>{kindParts.map((w, i) => (
+                  <Fragment key={i}>
+                    {i === 1 ? " · " : i > 1 ? " + " : ""}
+                    <Tr s={w} />
+                  </Fragment>
+                ))}</span>
               </div>
               <h1 className="cp-display cp-thin mt-5 text-[2.5rem] leading-[1.05] sm:text-[3rem]">{p.title}</h1>
               <div aria-hidden className="mt-4 flex max-w-[12rem] items-center gap-3" style={{ color: "var(--c-gold)" }}>
@@ -484,7 +492,8 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
           )}
 
           {testimonials.length > 0 && (
-            <section className="mx-auto mt-16 max-w-3xl" aria-label="Lo que dicen">
+            <section className="mx-auto mt-16 max-w-3xl">
+              <h2 className="sr-only"><Tr s={"Lo que dicen"} /></h2>
               <GoldStar />
               <TestimonialsRotator items={testimonials} />
             </section>
@@ -556,7 +565,7 @@ function CircleHowTo() {
               <s.icon className="h-[1.05rem] w-[1.05rem]" strokeWidth={1.4} />
             </span>
             <span>
-              <span className="block text-[0.98rem] font-medium">{s.title}</span>
+              <span className="block text-[0.98rem] font-medium"><Tr s={s.title} /></span>
               <span className="cp-thin-text cp-muted block text-[0.9rem] leading-relaxed"><Tr s={s.text} /></span>
             </span>
           </li>

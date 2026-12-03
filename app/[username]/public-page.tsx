@@ -41,8 +41,9 @@ export async function creatorPageMetadata(username: string, opts: { root?: boole
   const { creator, config } = data;
   const personal = isPersonalMode();
   const siteName = personal ? config.displayName : data.platformName;
-  const title = creator.seoTitle || `${config.displayName}${config.tagline ? ` · ${config.tagline}` : ""}`;
-  const description = creator.seoDescription || config.bio || config.headline || (personal ? config.displayName : `${config.displayName} en ${data.platformName}`);
+  const tx = await localTx(creator.id);
+  const title = (creator.seoTitle && tx(creator.seoTitle)) || `${config.displayName}${config.tagline ? ` · ${config.tagline}` : ""}`;
+  const description = (creator.seoDescription && tx(creator.seoDescription)) || config.bio || config.headline || (personal ? config.displayName : `${config.displayName} en ${data.platformName}`);
   // Cada idioma con su dirección (lib/i18n): la canónica es la del idioma que se ve; Google conoce las tres.
   const base = creatorPageUrl(creator.username);
   const at = (l: Locale) => `${appUrl()}${localePath(new URL(base).pathname, l)}`;

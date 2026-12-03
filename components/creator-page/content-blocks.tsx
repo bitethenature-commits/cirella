@@ -585,8 +585,9 @@ export function ContentBlocks({
                           {c.sale && <span className="cp-faint font-normal line-through"> {formatPrice(c.sale.regularCents, c.currency)}</span>}
                         </span>
                       </span>
-                      <a href={free ? `${productPath(username, c)}` : `${productPath(username, c, "request")}`} className="cp-btn shrink-0 !min-h-9 !px-3.5 !text-[0.8rem]" aria-label={`${free ? "Apuntarme" : "Escríbeme para apuntarme"}: ${c.title}`}>
+                      <a href={free ? `${productPath(username, c)}` : `${productPath(username, c, "request")}`} className="cp-btn shrink-0 !min-h-9 !px-3.5 !text-[0.8rem]">
                         {free ? <Tr s={"Apuntarme"} /> : <><Mail className="h-3.5 w-3.5" />{" "}<Tr s={"Quiero ir"} /></>}
+                        <span className="sr-only">: {c.title}</span>
                       </a>
                     </li>
                   );

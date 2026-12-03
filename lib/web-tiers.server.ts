@@ -3,6 +3,9 @@ import "server-only";
 import type { PublicProduct } from "@/components/creator-page/creator-page-view";
 import type { WebTiers } from "./web-tiers";
 import { prisma } from "./db";
+import { getContentTranslator } from "./i18n/content";
+import { mapTexts, txField } from "./i18n/content-walk";
+import { getLocale } from "./i18n/server";
 import { formatPrice } from "./money";
 import { siteText, type SiteTexts } from "./site-texts";
 import { defaultEmblem, readTierCard, readTierEmblem, TIER_CTA_DEFAULT } from "./tier-card";
@@ -14,9 +17,10 @@ import { orderTiers } from "./tiers";
  * Los niveles de la comunidad de una creadora (sus membresías publicadas), de menos a más, con todo lo que enseña su
  * portal: el precio (y la oferta), la frase, lo que incluye, el botón, el icono y «Todo lo de…». La carta que dejó
  * (lib/tier-card.ts) o, si no, lo de su descripción. Lo usan la página Hacerte miembro y Mi página.
- * `home`: la dirección de su portada (para «Apúntate a un día suelto») y sus textos fijos.
+ * `home`: la dirección de su portada (para «Apúntate a un día suelto») y sus textos fijos; `translate`, en la web
+ * pública (sus textos en el idioma de quien la ve; el panel, tal cual).
  */
-export async function webTiers(creatorId: string, username: string, products: PublicProduct[], home: { href: string; texts?: SiteTexts }): Promise<WebTiers> {
+export async function webTiers(creatorId: string, username: string, products: PublicProduct[], home: { href: string; texts?: SiteTexts; translate?: boolean }): Promise<WebTiers> {
   const memberships = products.filter((p) => p.type === "MEMBERSHIP");
   const circles = products
     .filter((p) => p.moonCircle && p.eventStartAt)
@@ -26,10 +30,13 @@ export async function webTiers(creatorId: string, username: string, products: Pu
   const note = circles.length ? { text: siteText(home.texts, "pg.community.circles"), link: siteText(home.texts, "pg.community.circlesLink"), href: `${home.href}#lecturas` } : null;
   const empty = siteText(home.texts, "pg.community.empty");
   if (!memberships.length) return { creatorId, tiers: [], circles, note, empty };
-  const [edges, rows] = await Promise.all([
+  const [edges, rawRows, tx] = await Promise.all([
     prisma.productInclusion.findMany({ where: { creatorId }, select: { productId: true, includedProductId: true } }),
     prisma.product.findMany({ where: { creatorId, id: { in: memberships.map((m) => m.id) } }, select: { id: true, description: true, summary: true, pageTexts: true } }),
+    home.translate ? getLocale().then((l) => getContentTranslator(creatorId, l)) : (s: string) => s,
   ]);
+  // Sus textos en el idioma de quien la ve (lo demás de cada nivel ya llega traducido en `products`).
+  const rows = rawRows.map((r) => ({ ...r, description: txField(r.description, tx), summary: txField(r.summary, tx), pageTexts: mapTexts(r.pageTexts, tx) }));
   const ordered = orderTiers(memberships, edges);
   const top = ordered.at(-1)?.tier.id;
   const rowOf = new Map(rows.map((d) => [d.id, d]));
@@ -47,7 +54,7 @@ export async function webTiers(creatorId: string, username: string, products: Pu
         : ((d?.description ?? "")
             .split("\n")
             .map((l) => l.trim())
-            .find((l) => l && !/^[•\-*✦]\s/.test(l) && !/^incluye:?$/i.test(l)) ?? t.summary ?? "");
+            .find((l) => l && !/^[•\-*✦]\s/.test(l) && !/^(incluye|enthält|includes):?$/i.test(l)) ?? t.summary ?? "");
       const mode = t.accessMode ?? "PAID";
       const price = t.sale ? t.sale.priceCents : t.priceCents;
       return {

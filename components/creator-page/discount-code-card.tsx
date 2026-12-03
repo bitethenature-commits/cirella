@@ -159,7 +159,7 @@ export function DiscountCodeCard({ code, trackCreatorId }: { code: PublicDiscoun
                 </ul>
               </div>
             )}
-            {photos.length > 0 && <PhotoGallery photos={photos} label={`Lo que me gusta de ${code.brand}`} />}
+            {photos.length > 0 && <PhotoGallery photos={photos} label={tt("Lo que me gusta de {brand}", { brand: code.brand })} />}
           </div>
         </details>
       )}

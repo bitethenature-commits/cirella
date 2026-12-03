@@ -62,7 +62,10 @@ export const getPublicSitePage = cache(async (username: string, slug: string) =>
   const data = await getPublicCreator(username);
   if (!data?.creator.published) return null;
   const path = sitePagePath(data.creator.username, page.slug, data.personal);
-  return { data, page, content: readSitePageContent(page.published, page.title), path, url: `${appUrl()}${path}` };
+  // En el idioma de quien la ve: sus textos traducidos (los mismos que recoge collectCreatorTexts).
+  const tx = await getContentTranslator(data.creator.id, await getLocale());
+  const content = mapTexts(readSitePageContent(page.published, page.title), tx);
+  return { data, page, content, path, url: `${appUrl()}${path}` };
 });
 
 // ── Panel ──

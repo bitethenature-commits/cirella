@@ -4,7 +4,7 @@ import { BookOpen, ChevronDown } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import type { CourseCategory } from "@/lib/course-categories";
 import { CategoryIcons } from "./category-icons";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client";
 
 export type CourseGroupView = { key: string; label: string; categories: CourseCategory[]; count: number; cards: ReactNode };
 
@@ -26,6 +26,7 @@ const TONE = {
 /** `name`: los desplegables con el mismo nombre se cierran entre sí (uno por grupo de la página). `tone`: dónde se pinta. */
 export function CourseGroups({ groups, name = "metodos", tone = "page", empty }: { groups: CourseGroupView[]; name?: string; tone?: keyof typeof TONE; empty?: (label: string) => string }) {
   const t = TONE[tone];
+  const tt = useT();
   useEffect(() => {
     const hash = decodeURIComponent(window.location.hash.slice(1));
     const el = hash ? document.getElementById(hash) : null;
@@ -59,15 +60,15 @@ export function CourseGroups({ groups, name = "metodos", tone = "page", empty }:
               </span>
               <span className="min-w-0 flex-1">
                 <h2 id={name === "metodos" ? `metodo-${g.key}` : `${name}-t-${g.key}`} className={`${t.display} m-0 text-[1.5rem] leading-tight sm:text-[1.75rem]`}>
-                  <Tr s={g.label} />
+                  {g.label.split(" + ").map((x) => tt(x)).join(" + ")}
                 </h2>
-                <span className={`${t.muted} block text-sm tabular-nums`}>{g.count === 0 ? <Tr s={"Próximamente"} /> : `${g.count} ${g.count === 1 ? "curso" : "cursos"}`}</span>
+                <span className={`${t.muted} block text-sm tabular-nums`}>{g.count === 0 ? <Tr s={"Próximamente"} /> : g.count === 1 ? <Tr s="1 curso" /> : <Tr s="{n} cursos" vars={{ n: g.count }} />}</span>
               </span>
               <ChevronDown aria-hidden className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <div className="px-4 pb-5 pt-2 sm:px-5 sm:pb-6">
               {g.count === 0 ? (
-                <p className={`${t.muted} text-[0.92rem]`}>{empty ? empty(g.label) : `Pronto habrá cursos de ${g.label}.`}</p>
+                <p className={`${t.muted} text-[0.92rem]`}>{empty ? empty(g.label) : tt("Pronto habrá cursos de {label}.", { label: tt(g.label) })}</p>
               ) : (
                 <div className="mx-auto grid max-w-[16rem] gap-5 sm:max-w-none sm:grid-cols-2 md:grid-cols-3">{g.cards}</div>
               )}
