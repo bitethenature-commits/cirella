@@ -60,6 +60,7 @@ import { seedSystemLessons } from "./demo-lessons-systems";
 import { seedDeepLessons } from "./demo-lessons-deep";
 import { seedDemoMembership } from "./demo-membership";
 import { seedHomeTexts } from "./demo-home-texts";
+import { seedTranslations } from "./demo-translations";
 import { grantFullAccess } from "./demo-full-access";
 
 const prisma = new PrismaClient();
@@ -1999,6 +2000,9 @@ async function main() {
   await seedDemoMembership(prisma, ana.id);
   // Más opiniones y preguntas frecuentes en la portada.
   await seedHomeTexts(prisma, ana.id);
+  // Sus textos en alemán y en inglés (traducidos a mano: prisma/demo-translations.json).
+  const tr = await seedTranslations(prisma, ana.id);
+  console.log(`  Traducciones: ${tr.created} nuevas y ${tr.updated} puestas al día`);
   // Laura, con acceso a todo para ir probando la web.
   await grantFullAccess(prisma, { creatorId: ana.id, ownerUserId: anaUser.id, now: NOW });
 
