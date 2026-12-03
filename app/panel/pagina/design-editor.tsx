@@ -43,7 +43,7 @@ import {
   type CardFrameKey,
   type FrameGroup,
 } from "@/lib/frames";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Qué se diseña: toda la web («general»), la portada («home») o una página (su clave: «cursos», el slug…). */
 export type DesignTarget = string;

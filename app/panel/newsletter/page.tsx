@@ -15,7 +15,7 @@ import { CAMPAIGN_STATUS, segmentLabel, type Tone } from "./labels";
 import { NewsletterTabs } from "./tabs";
 import { createTemplate, deleteTemplate, duplicateTemplate, startFromTemplate } from "./plantillas/actions";
 import { ensureStarterTemplates } from "./plantillas/seed";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export const dynamic = "force-dynamic";
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarClock, CheckCircle2, ChevronRight, Inbox, Percent, Sparkles } from "lucide-react";
 import { REQUESTED } from "@/lib/requests";
 import { tenantDb } from "@/lib/tenant";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * «Pendientes» de Inicio: lo que espera algo de ella, con su número y un botón para ir. Las solicitudes por contestar,

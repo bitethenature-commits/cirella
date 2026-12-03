@@ -8,7 +8,7 @@ import { getPlatformOverview } from "@/lib/platform-stats";
 import { isPersonalMode } from "@/lib/site-mode";
 import { getDeliveryHealth } from "@/lib/watchdog";
 import { PageHeader, Stat } from "../panel/ui";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {

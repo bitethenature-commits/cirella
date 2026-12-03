@@ -26,7 +26,7 @@ import { LinkInput, type LinkTarget } from "./link-input";
 import { ImageBlockFields } from "./image-block-fields";
 import { VideoBlockFields } from "./video-block-fields";
 import { CardsBlockFields, ModelBlockFields, MoonCirclesBlockFields, PhotoTextBlockFields, PillsBlockFields, QuoteBlockFields, TimelineBlockFields, type OracleDeckOption } from "./rich-block-fields";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Editor de bloques compartido por «Mi página» (portada) y las páginas extra, pensado para el

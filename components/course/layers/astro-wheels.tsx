@@ -6,7 +6,7 @@ import { C, VS, norm, pt, sector, signIndex, type Tap } from "./common";
 import { WK_CREAM as CREAM, WK_GOLD as GOLD, WK_INK as INK, WK_MUTED as MUTED } from "./wheel-kit";
 import { MODALITY_TEXT } from "./texts";
 import { DegreeTicks, Medallion, MineMark, RingSector, WheelBase, WheelDefs, useWheelIds } from "./wheel-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /** Las ruedas de las tres cualidades y de los cuatro ángulos, con el mismo acabado que la carta (wheel-kit). */
 

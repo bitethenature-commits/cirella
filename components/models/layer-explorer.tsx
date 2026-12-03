@@ -4,7 +4,7 @@ import { useState, type ComponentType, type CSSProperties, type KeyboardEvent, t
 import type { DiagramProps, LayerCtx, SystemPiece } from "@/components/course/layers/common";
 import { ModelFrame, PanelBody, PanelHeading, PanelIdle, ToolButton } from "./model-kit";
 import { NIGHT_CHART_STYLE } from "./night-chart-style";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-models";
 
 /**
  * Los modelos principales hechos de modelos por partes (la geometría sagrada, las dimensiones del ser): arriba se

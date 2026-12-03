@@ -9,10 +9,13 @@ import { tenantDb } from "@/lib/tenant";
 import { Badge, PageHeader } from "../../ui";
 import { deleteDiscountCode } from "../actions";
 import { CodeForm } from "../code-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Código de descuento" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Código de descuento") };
+}
 
 export default async function EditDiscountCodePage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getT();

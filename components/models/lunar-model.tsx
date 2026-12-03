@@ -12,7 +12,7 @@ import { EIGHT_PHASES, FULL_MOON_IN_SIGN, MOON_IN_SIGN, NATAL_PHASE, NEW_MOON_IN
 import { MoonDisc } from "./moon-disc";
 import { CelestialDefs, EarthGlobe, MoonGlobe, SunGlobe } from "@/components/course/layers/celestial";
 import { CompactSummary, GOLD, INK, ModelFrame, PanelBody, PanelHeading, PanelRow, RangeField, ToolButton, cn, usePrefersReducedMotion } from "./model-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * El ciclo lunar: la geometría Sol–Tierra–Luna dentro del zodiaco, el instante elegido explicado, el mes

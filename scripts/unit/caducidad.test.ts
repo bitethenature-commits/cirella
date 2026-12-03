@@ -1,7 +1,7 @@
 /**
  * Fin del acceso con fecha (dado a mano): «Duración del acceso», textos y el aviso de 7 días antes.
  */
-import { accessEndFrom, accessEndText, addMonthsToKey, lastDayKey, shouldRemindEnding } from "../../lib/access-end";
+import { accessEndFrom, accessEndText, addMonthsToKey, lastDayKey, MIN_GRANT_DAYS_FOR_REMINDER, REMIND_BEFORE_DAYS, shouldRemindEnding } from "../../lib/access-end";
 import { accessGrantedAt, accessUntil, publicClaimBlocked } from "../../lib/free-access-rules";
 import { eq, ok, test } from "./harness";
 
@@ -54,11 +54,11 @@ test("accessEndText y lastDayKey (inverso de accessEndFrom)", () => {
   eq(accessEndText(at("2028-01-10T23:00:00Z"), MADRID, at("2026-10-17T10:00:00Z")), "Hasta el 10 de enero de 2028");
 });
 
-test("shouldRemindEnding: 7 días antes y solo si duraba 14 días o más", () => {
+test(`shouldRemindEnding: ${REMIND_BEFORE_DAYS} días antes y solo si duraba ${MIN_GRANT_DAYS_FOR_REMINDER} días o más`, () => {
   const expiresAt = at("2026-11-17T23:00:00Z");
   const grantedAt = at("2026-10-17T10:00:00Z");
-  ok(shouldRemindEnding({ expiresAt, grantedAt, now: new Date(expiresAt.getTime() - 7 * D) }));
-  ok(!shouldRemindEnding({ expiresAt, grantedAt, now: new Date(expiresAt.getTime() - 8 * D) }));
+  ok(shouldRemindEnding({ expiresAt, grantedAt, now: new Date(expiresAt.getTime() - REMIND_BEFORE_DAYS * D) }));
+  ok(!shouldRemindEnding({ expiresAt, grantedAt, now: new Date(expiresAt.getTime() - (REMIND_BEFORE_DAYS + 1) * D) }));
   ok(!shouldRemindEnding({ expiresAt, grantedAt: new Date(expiresAt.getTime() - 10 * D), now: new Date(expiresAt.getTime() - 3 * D) }));
   ok(!shouldRemindEnding({ expiresAt, grantedAt, now: new Date(expiresAt.getTime() + 1) }));
 });

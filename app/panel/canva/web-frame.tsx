@@ -3,7 +3,7 @@
 import { Monitor, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client-panel";
 
 export type Device = "pc" | "movil";
 

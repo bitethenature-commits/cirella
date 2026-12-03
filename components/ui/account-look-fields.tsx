@@ -45,10 +45,10 @@ export function AccountLookFields({ value, onChange }: { value: AccountLook; onC
         <select className="input" value={draft.decor ?? ""} onChange={(e) => set("decor", (e.target.value || null) as Decor | null)} aria-label={t("Fondo con movimiento")}>
           <option value=""><Tr s={"Las estrellas de siempre"} /></option>
           {GROUPS.map(([g, name]) => (
-            <optgroup key={g} label={name}>
+            <optgroup key={g} label={t(name)}>
               {DECORS.filter((d) => d.group === g).map((d) => (
                 <option key={d.key} value={d.key}>
-                  {d.name}
+                  {t(d.name)}
                 </option>
               ))}
             </optgroup>

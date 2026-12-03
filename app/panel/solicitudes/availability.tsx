@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { TimezoneSelect } from "@/components/booking/timezone-select";
 import { labelToMinutes, minutesToLabel } from "@/lib/tz";
 import { saveAvailability } from "./reservas-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 type Rule = { weekday: number; startMinute: number; endMinute: number };
 const DAYS = [1, 2, 3, 4, 5, 6, 0];

@@ -66,8 +66,9 @@ export function RequestForm({
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [privacy, setPrivacy] = useState(false);
-  // Marcada de entrada: quien no las quiera, la quita.
-  const [newsletter, setNewsletter] = useState(true);
+  // Sin marcar: el consentimiento para recibir novedades tiene que darlo ella (RGPD; una casilla ya marcada no
+  // vale). Como en el formulario de lo gratuito (access/claim-form.tsx) y en el README («casillas sin marcar»).
+  const [newsletter, setNewsletter] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const isSession = product.type === "SESSION";
   const workshop = product.workshop ?? null;

@@ -32,7 +32,7 @@ import type { Design } from "@/lib/templates";
 import { BlocksEditor, type BlocksUpdate } from "./blocks-editor";
 import { LinkInput, type LinkTarget } from "./link-input";
 import type { OracleDeckOption } from "./rich-block-fields";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Los bloques de una página escritos sobre la propia web (Mi página): cada bloque se ve como en la web y sus títulos

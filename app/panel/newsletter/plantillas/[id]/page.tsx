@@ -6,7 +6,7 @@ import { brandPalette } from "@/lib/email-starters";
 import { tenantDb } from "@/lib/tenant";
 import { requireNewsletterOwner } from "../../guard";
 import { TemplateEditor } from "./template-editor";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export const dynamic = "force-dynamic";
 

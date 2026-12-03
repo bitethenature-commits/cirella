@@ -11,7 +11,7 @@ import { legacyRedirect, ownerPageRewrite } from "../../lib/personal-routing";
 import { eventLabel, homePortalItems, isUnlocked, publicPortalItem, unlockReason } from "../../lib/portal-rules";
 import { groupPostsByMonth, postDateBadge, postPath, postsListPath, readPostMedia } from "../../lib/posts";
 import { RESERVED_PRODUCT_SLUGS, RESERVED_USERNAMES } from "../../lib/slug";
-import { SECTION_PAGES, SECTION_PATH, sectionPagePath } from "../../lib/site-sections";
+import { FOLD_ONLY_PAGES, SECTION_PAGES, SECTION_PATH, sectionPagePath } from "../../lib/site-sections";
 import { tierFeatures } from "../../lib/tier-features";
 import { ancestorsOf, descendantsOf, orderTiers, wouldCreateCycle } from "../../lib/tiers";
 import { eq, ok, test } from "./harness";
@@ -192,13 +192,13 @@ test("groupCourses: en el orden de los métodos, «Especiales» al final y sin c
 test("secciones: una página guardada antes de la portada nueva recibe las nuevas en su sitio", () => {
   const old = ["links", "blocks", "products", "sessions", "courses", "memberships", "posts", "codes", "testimonials", "faq", "newsletter", "contact"].map((key) => ({ key, enabled: key !== "newsletter" })) as never;
   const keys = withAllSections(old).map((s) => s.key);
-  eq(keys, ["links", "bubbles", "blocks", "products", "sessions", "courses", "memberships", "posts", "portal", "offers", "about", "systems", "readings", "codes", "testimonials", "faq", "newsletter", "contact"]);
+  eq(keys, ["links", "bubbles", "blocks", "products", "sessions", "courses", "memberships", "posts", "portal", "offers", "gifts", "about", "systems", "readings", "codes", "testimonials", "faq", "newsletter", "contact"]);
   eq(new Set(keys).size, SECTION_KEYS.length);
-  ok(withAllSections(old).filter((s) => ["bubbles", "portal", "offers", "about", "systems", "readings"].includes(s.key)).every((s) => s.enabled), "las nuevas, visibles (no pintan nada hasta tener contenido)");
+  ok(withAllSections(old).filter((s) => ["bubbles", "portal", "offers", "gifts", "about", "systems", "readings"].includes(s.key)).every((s) => s.enabled), "las nuevas, visibles (no pintan nada hasta tener contenido)");
 });
 
 test("secciones: el orden por defecto de una página nueva es el de la portada nueva", () => {
-  eq(SECTION_KEYS.slice(0, 10), ["links", "bubbles", "posts", "portal", "offers", "about", "systems", "readings", "courses", "codes"]);
+  eq(SECTION_KEYS.slice(0, 10), ["links", "bubbles", "posts", "portal", "offers", "gifts", "about", "systems", "readings", "courses"]);
   eq(SECTION_KEYS.slice(-4), ["testimonials", "faq", "newsletter", "contact"]);
 });
 
@@ -248,7 +248,7 @@ test("readPostMedia: solo archivos propios de /media/video o enlaces de YouTube/
   eq(readPostMedia("VIDEO", "{roto"), null);
 });
 
-test("rutas: /news en la web personal, /<usuaria>/news y las antiguas en español redirigen", () => {
+test("rutas: /news en la web personal, /<usuaria>/news y las antiguas en español redirigen (novedades → desplegable de Actualidades)", () => {
   eq(postsListPath("ana", true), "/news");
   eq(postsListPath("ana"), "/ana/news");
   eq(postPath("ana", "eclipse"), "/ana/news/eclipse");
@@ -262,17 +262,17 @@ test("rutas: /news en la web personal, /<usuaria>/news y las antiguas en españo
   eq(ownerPageRewrite("/area/login", "ana"), "/ana/login");
   eq(ownerPageRewrite("/legal", "ana"), "/ana/legal");
   eq(ownerPageRewrite("/aboutme", "ana"), "/ana/p/aboutme");
-  eq(legacyRedirect("/novedades", "ana"), "/news");
+  eq(legacyRedirect("/novedades", "ana"), "/#actualidades", "Actualidades vive en el desplegable de la portada");
   eq(legacyRedirect("/cursos", "ana"), "/courses");
   eq(legacyRedirect("/uno-a-uno", "ana"), "/1on1");
   eq(legacyRedirect("/actualidades/eclipse", "ana"), "/news/eclipse");
-  eq(legacyRedirect("/ana/novedades", "ana"), "/news");
+  eq(legacyRedirect("/ana/novedades", "ana"), "/#actualidades");
   eq(legacyRedirect("/ana/novedades/eclipse", "ana"), "/news/eclipse");
   eq(legacyRedirect("/ana/courses", "ana"), "/courses");
   eq(legacyRedirect("/ana/entrar", "ana"), "/area/login");
   eq(legacyRedirect("/ana/p/sobre-mi", "ana"), "/sobre-mi");
   eq(legacyRedirect("/ana/mi-curso", "ana"), null, "el producto lo lleva a su sección su página");
-  eq(legacyRedirect("/maria/novedades", null), "/maria/news");
+  eq(legacyRedirect("/maria/novedades", null), "/maria#actualidades");
   eq(legacyRedirect("/maria/cursos", null), "/maria/courses");
   eq(legacyRedirect("/maria/entrar", null), "/maria/login");
   eq(legacyRedirect("/maria/mi-curso/solicitar", null), "/maria/mi-curso/request");
@@ -283,8 +283,10 @@ test("rutas: /news en la web personal, /<usuaria>/news y las antiguas en españo
   for (const p of SECTION_PAGES) {
     const path = SECTION_PATH[p];
     ok(RESERVED_USERNAMES.has(path) && RESERVED_PRODUCT_SLUGS.has(path), `«${path}» reservado`);
-    eq(sectionPagePath("ana", p, true), `/${path}`);
-    eq(sectionPagePath("ana", p, false), `/ana/${path}`);
+    // Actualidades, Portal, Ofertas y Gifts no tienen página: van a su desplegable de la portada.
+    const fold = FOLD_ONLY_PAGES.includes(p);
+    eq(sectionPagePath("ana", p, true), fold ? `/#${p}` : `/${path}`);
+    eq(sectionPagePath("ana", p, false), fold ? `/ana#${p}` : `/ana/${path}`);
   }
 });
 

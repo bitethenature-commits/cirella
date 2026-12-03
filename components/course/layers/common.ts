@@ -1,4 +1,6 @@
 import type { ComputedProfile } from "@/lib/birth-profile";
+import type { Locale } from "@/lib/i18n/config";
+import { makeT, type TFn } from "@/lib/i18n/dict";
 import type { FocusBody } from "@/lib/lesson-blocks";
 
 /** Lo común a las capas del modelo por partes que no son la rueda de la carta (components/course/system-layers.tsx). */
@@ -30,6 +32,8 @@ export type LayerCtx = {
   setOption?: (v: string) => void;
   /** Los textos de la dueña para cada pieza (planeta + signo + casa los combina). */
   notes?: Record<string, string>;
+  /** El idioma de la página: lo usan las piezas que montan sus frases con lo de cada día («Día»). */
+  locale?: Locale;
 };
 
 /** Los atributos para que una pieza del dibujo se pueda tocar (o elegir con el teclado). */
@@ -78,6 +82,18 @@ export function moonLit(cx: number, cy: number, r: number, p: number) {
 }
 
 /** «Sol, Luna y Venus». */
+/**
+ * El traductor del idioma de la página para las frases que una pieza monta con sus datos («Tu Marte está en
+ * Aries»): cada frase es una clave del diccionario con huecos; los nombres que van en los huecos se traducen aparte.
+ */
+export const pieceT = (ctx: { locale?: Locale }): TFn => makeT(ctx.locale ?? "es");
+
+/** «a, b y c» en el idioma de `t` («a, b und c»). */
+export function listT(xs: string[], t: TFn) {
+  if (xs.length <= 1) return xs.join("");
+  return `${xs.slice(0, -1).join(", ")} ${t("y")} ${xs[xs.length - 1]}`;
+}
+
 export function listEs(xs: string[]) {
   if (xs.length <= 1) return xs.join("");
   return `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;

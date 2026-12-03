@@ -10,7 +10,7 @@ import { PageHeader } from "../../ui";
 import { addBlockedDate, removeBlockedDate, removeOverride } from "../reservas-actions";
 import { AvailabilityEditor } from "../availability";
 import { SpecialHoursForm, TimeBlockForm } from "./special-dates";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 const dayLabel = (key: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
@@ -57,7 +57,7 @@ export default async function SchedulePage() {
                 <form action={removeOverride}>
                   <input type="hidden" name="date" value={date} />
                   <input type="hidden" name="kind" value="HOURS" />
-                  <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-sand" aria-label={`Quitar la fecha especial del ${dayLabel(date, { day: "numeric", month: "long" })}`}><X className="h-4 w-4" /></button>
+                  <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-sand" aria-label={t("Quitar la fecha especial del {date}", { date: dayLabel(date, { day: "numeric", month: "long" }) })}><X className="h-4 w-4" /></button>
                 </form>
               </li>
             ))}

@@ -3,10 +3,10 @@
 import type { ReactNode } from "react";
 import type { Element } from "@/components/models/data/astrology";
 import type { AstroLayer } from "@/lib/lesson-blocks";
-import { C, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, pieceT, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
 import { GeoFigure, lifePath, numberFig, sunElement, type E } from "./geo";
 import { NIGHT, NIGHT_GOLD, NightChips, NightDefs, NightPanel, OptionChips, STAR, usePrefix } from "./night";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Leer cualquier oráculo, por partes: cómo hacer una lectura, cómo preguntar, las tiradas, los símbolos, los
@@ -228,32 +228,48 @@ export function oracleMine(layer: OracleLayer, { c }: LayerCtx): string[] {
 export function oraclePiece(layer: OracleLayer, key: string, ctx: LayerCtx): SystemPiece {
   const own = oracleMine(layer, ctx).includes(key);
   const lp = lifePath(ctx.c?.profile.date);
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
   switch (layer) {
     case "orc-spreads": {
       const [id, i] = key.split("-");
       const s = SPREADS[id];
       const p = s.pos[Number(i)];
-      return { glyph: String(Number(i) + 1), name: p.name, kicker: `${s.label} · carta ${Number(i) + 1} de ${s.pos.length}`, meaning: `${p.hint}\n\n${s.text}\n\nLa carta que caiga aquí se lee desde esta pregunta. Si te cuesta, pregúntate: «¿qué tiene que ver esta carta con ${p.name.toLowerCase()}?».`, personal: null };
+      // El año (doce): las posiciones se numeran solas («El mes 3»).
+      const month = /^El mes (\d+)$/.exec(p.name)?.[1];
+      return {
+        glyph: String(Number(i) + 1),
+        name: month ? t("El mes {n}", { n: month }) : t(p.name),
+        kicker: t("{spread} · carta {n} de {total}", { spread: t(s.label), n: Number(i) + 1, total: s.pos.length }),
+        meaning: [month ? t("Lo que trae el mes {n} del ciclo, contando desde hoy.", { n: month }) : t(p.hint), t(s.text), t("La carta que caiga aquí se lee desde esta pregunta. Si te cuesta, pregúntate: «¿qué tiene que ver esta carta con {pos}?».", { pos: low(month ? t("El mes {n}", { n: month }) : t(p.name)) })].join("\n\n"),
+        personal: null,
+      };
     }
     case "orc-symbols": {
       const s = SYMBOLS[key];
-      return { glyph: "", name: s.name, kicker: "Un símbolo que aparece en muchas barajas", meaning: `${s.text}\n\nLos símbolos son un lenguaje común a muchas tradiciones, pero lo que un símbolo significa para ti también cuenta: si una imagen te dice otra cosa, escúchala.`, personal: null };
+      return { glyph: "", name: t(s.name), kicker: t("Un símbolo que aparece en muchas barajas"), meaning: t(`${s.text}\n\nLos símbolos son un lenguaje común a muchas tradiciones, pero lo que un símbolo significa para ti también cuenta: si una imagen te dice otra cosa, escúchala.`), personal: null };
     }
     case "orc-colors": {
       const s = COLORS[key];
-      return { glyph: "", name: s.name, kicker: "Lo que dice el color de una carta", meaning: `${s.text}\n\nFíjate en el color que domina en la tirada: es el tono de la respuesta, incluso antes de leer cada carta.`, personal: own && lp ? `Tu número de vida es el ${lp.n}: este es tu color.` : null };
+      return { glyph: "", name: t(s.name), kicker: t("Lo que dice el color de una carta"), meaning: t(`${s.text}\n\nFíjate en el color que domina en la tirada: es el tono de la respuesta, incluso antes de leer cada carta.`), personal: own && lp ? t("Tu número de vida es el {n}: este es tu color.", { n: lp.n }) : null };
     }
     case "orc-numbers": {
       const n = NUMBERS[key];
-      return { glyph: key, name: n.name, kicker: n.kicker, meaning: `${n.meaning}\n\nMuchas barajas numeran sus cartas, y los números también aparecen en las imágenes (tres pájaros, siete estrellas). Si en una tirada se repite un número, su mensaje se refuerza.`, personal: own && lp ? `Tu número de vida es el ${lp.n}${lp.master ? ` (vienes del ${lp.master})` : ""}: este es tu número.` : null };
+      return {
+        glyph: key,
+        name: t(n.name),
+        kicker: t(n.kicker),
+        meaning: t(`${n.meaning}\n\nMuchas barajas numeran sus cartas, y los números también aparecen en las imágenes (tres pájaros, siete estrellas). Si en una tirada se repite un número, su mensaje se refuerza.`),
+        personal: own && lp ? (lp.master ? t("Tu número de vida es el {n} (vienes del {m}): este es tu número.", { n: lp.n, m: lp.master }) : t("Tu número de vida es el {n}: este es tu número.", { n: lp.n })) : null,
+      };
     }
     case "orc-elements": {
       const e = ELEMENTS[key];
-      return { glyph: "", name: e.name, kicker: e.kicker, meaning: `${e.text}\n\nCuenta cuántas cartas de cada elemento hay en una tirada: el que más se repite dice dónde está la respuesta, y el que falta, qué te convendría traer.`, personal: own ? "Tu Sol está en un signo de este elemento: es tu forma natural de responder." : null };
+      return { glyph: "", name: t(e.name), kicker: t(e.kicker), meaning: t(`${e.text}\n\nCuenta cuántas cartas de cada elemento hay en una tirada: el que más se repite dice dónde está la respuesta, y el que falta, qué te convendría traer.`), personal: own ? t("Tu Sol está en un signo de este elemento: es tu forma natural de responder.") : null };
     }
     default: {
-      const t = TX[layer][key] ?? { name: key, kicker: "", meaning: "" };
-      return { glyph: "", name: t.name, kicker: t.kicker, meaning: t.meaning, personal: null };
+      const tx = TX[layer][key] ?? { name: key, kicker: "", meaning: "" };
+      return { glyph: "", name: t(tx.name), kicker: t(tx.kicker), meaning: t(tx.meaning), personal: null };
     }
   }
 }
@@ -332,10 +348,11 @@ function SpreadView({ p, keys, selected, tap }: { p: string; keys: string[]; sel
 
 /** Una rueda de cartas pequeñas numeradas (pasos), con la elegida en el centro, grande. */
 function StepsRing({ p, keys, selected, tap, names }: { p: string; keys: string[]; selected: string; tap: Tap; names: Record<string, T> }) {
+  const tt = useT();
   const n = keys.length;
   const i0 = keys.indexOf(selected);
   return (
-    <svg viewBox="0 0 340 340" className={svgCls} role="group" aria-label="Los pasos">
+    <svg viewBox="0 0 340 340" className={svgCls} role="group" aria-label={tt("Los pasos")}>
       <CardDefs p={p} />
       <circle cx={C} cy={C} r="128" fill="none" stroke="rgb(233 204 142 / .3)" strokeDasharray="2 5" />
       {keys.map((k, i) => {
@@ -394,6 +411,7 @@ function SymbolGrid({ p, keys, selected, tap }: { p: string; keys: string[]; sel
 }
 
 function NumberWheel({ p, keys, selected, tap, own }: { p: string; keys: string[]; selected: string; tap: Tap; own: Set<string> }) {
+  const tt = useT();
   const n = Number(selected);
   const R = 92;
   const els: E[] =
@@ -401,7 +419,7 @@ function NumberWheel({ p, keys, selected, tap, own }: { p: string; keys: string[
     : n === 10 ? [{ d: `M${C - R} ${C}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`, tags: ["10"] }, { d: `M${C - 4} ${C}a4 4 0 1 0 8 0a4 4 0 1 0 -8 0`, tags: ["10"], fill: NIGHT_GOLD }, ...numberFig(9).slice(1).map((e) => ({ ...e, tags: ["10"] }))]
     : numberFig(n);
   return (
-    <svg viewBox="0 0 340 340" className={svgCls} role="group" aria-label="Los números">
+    <svg viewBox="0 0 340 340" className={svgCls} role="group" aria-label={tt("Los números")}>
       <CardDefs p={p} />
       <g key={selected}>
         <GeoFigure els={els} selected={selected} order={keys} mode="only" />
@@ -570,9 +588,10 @@ function SignalScene({ p, selected }: { p: string; selected: string }) {
 }
 
 function CreateFan({ p, keys, selected, tap }: { p: string; keys: string[]; selected: string; tap: Tap }) {
+  const tt = useT();
   const n = keys.length;
   return (
-    <svg viewBox="0 0 340 280" className={svgCls} role="group" aria-label="Crea tu propio oráculo">
+    <svg viewBox="0 0 340 280" className={svgCls} role="group" aria-label={tt("Crea tu propio oráculo")}>
       <CardDefs p={p} />
       {keys.map((k, i) => {
         const a = -42 + (i * 84) / (n - 1);

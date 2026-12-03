@@ -7,7 +7,7 @@ import { Flash } from "@/components/ui/flash";
 import type { AccessEndChoice } from "@/lib/access-end";
 import { grantAccess, type ActionState } from "../../productos/actions";
 import { AccessEndFields } from "../../productos/[id]/access-manager";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type GiveProduct = {
   id: string;

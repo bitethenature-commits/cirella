@@ -1,13 +1,12 @@
 import { PrismaClient } from "@prisma/client";
-import sharp from "sharp";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Editor visual de la newsletter y «Personalizar mi panel» en la web personal (puerto 3101, iPhone 13):
- *   · la dueña monta una newsletter con portada (foto de fondo), un texto con palabras resaltadas y
- *     fondo, destacado, vídeo (con su portada ▶) y un botón bonito con fondo detrás, la ve en «Vista previa» y se manda una prueba con ese mismo HTML;
- *   · en Ajustes elige los colores «Tierra», sube «Newsletter» al segundo puesto y oculta «Códigos»:
- *     al recargar sigue así (barra de abajo, «Más» y colores) y «Restaurar» lo deja como venía.
+ * El aspecto de la newsletter y el «Diseño de mi panel» en la web personal (puerto 3101):
+ *   · la dueña empieza una newsletter con la plantilla «Noche y oro», la ve en «Cómo le llega» y se manda una
+ *     prueba con ese mismo aspecto;
+ *   · en Ajustes › Diseño de mi panel cambia el color de las pestañas, sube «Newsletter» y oculta «Ofertas»:
+ *     al recargar sigue así, y «Panel de siempre» lo deja como venía.
  * Deja los datos de demostración como estaban.
  */
 
@@ -28,140 +27,68 @@ test.afterAll(async () => {
 
 async function loginAna(page: Page) {
   await page.goto("/login");
-  await page.locator("form", { hasText: "Cirella" }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.locator("form").filter({ has: page.getByText("Cirella", { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
-const addBlock = async (page: Page, name: RegExp) => {
-  await page.getByRole("button", { name: "Añadir bloque" }).click();
-  await page.getByRole("group", { name: "Añadir bloque" }).getByRole("button", { name }).click();
-};
+/** Un campo del editor por su nombre (el que se ve: la vista previa puede llevar otro igual). */
+const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true }).filter({ visible: true }).first();
 
-test.describe.serial("Editor visual y panel a su gusto", () => {
-  test("newsletter con portada, destacado, vídeo y botón: vista previa y prueba", async ({ page }) => {
+test.describe.serial("Aspecto de la newsletter y panel a su gusto", () => {
+  test("newsletter con la plantilla «Noche y oro»: vista previa y prueba con el mismo aspecto", async ({ page }) => {
     await loginAna(page);
     await page.goto("/panel/newsletter");
-    await page.getByRole("button", { name: "Nueva newsletter" }).click();
+    await page.getByRole("button", { name: "Noche y oro" }).click();
     await page.waitForURL(/\/panel\/newsletter\/c[a-z0-9]+$/);
-    await page.getByLabel("Asunto").fill(`Luna llena ${TAG}`);
+    const campaignId = new URL(page.url()).pathname.split("/").pop()!;
+    await field(page, "Asunto").fill(`Luna llena ${TAG}`);
+    await field(page, "Texto").fill(`Esta luna te invito a soltar. ==Lo que ya no es tuyo== se va. ${TAG}`);
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect.poll(async () => (await prisma.campaign.findUnique({ where: { id: campaignId } }))?.subject).toBe(`Luna llena ${TAG}`);
 
-    // Estilo general: fondo de alrededor oscuro y títulos con Cormorant.
-    await page.getByRole("button", { name: /Estilo del email/ }).click();
-    await page.getByLabel("Fondo de alrededor (código)").fill("#14163A");
-    await page.getByLabel("Tipo de letra de los títulos").selectOption("cormorant");
-
-    const png = (color: string) => sharp({ create: { width: 1200, height: 600, channels: 3, background: color } }).png().toBuffer();
-
-    // Portada con foto de fondo.
-    await addBlock(page, /^Portada/);
-    await page.locator('input[type=file][aria-label="Foto de fondo"]').setInputFiles({ name: "luna.png", mimeType: "image/png", buffer: await png("#2b2160") });
-    await expect(page.locator('[data-block="hero"] img')).toHaveAttribute("src", /\/media\/[a-z0-9]+\/[a-f0-9]{20}\.jpg$/);
-    await page.getByLabel("Título de la portada").fill(`Luna en Tauro ${TAG}`);
-    await page.getByLabel("Subtítulo").fill("Lo que trae y cómo aprovecharla");
-    await page.getByLabel("Qué se ve en la foto (texto alternativo)").fill("El cielo de noche");
-
-    // El texto de siempre: unas palabras resaltadas con «Resaltar» y fondo de color detrás del bloque.
-    const text = page.locator('[data-block="text"]').first();
-    const area = page.getByLabel("Texto", { exact: true });
-    await area.fill("Plazas abiertas para noviembre");
-    await area.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 15));
-    await text.getByRole("button", { name: "Resaltar" }).click();
-    await expect(area).toHaveValue("==Plazas abiertas== para noviembre");
-    await text.getByText("Colores y letra").click();
-    await text.getByLabel("Fondo del bloque (código)").fill("#F1EEFB");
-    await text.getByLabel("Esquinas redondeadas").check();
-
-    // Destacado.
-    await addBlock(page, /^Destacado/);
-    await page.getByLabel("Título del destacado").fill("Ritual de esta semana");
-    await page.getByLabel("Texto del destacado", { exact: true }).fill("Escribe tres cosas que quieres soltar.");
-
-    // Vídeo de YouTube: sin internet no llega su miniatura, así que se sube una portada (le ponemos el ▶).
-    await addBlock(page, /^Vídeo/);
-    const video = page.locator('[data-block="video"]');
-    await video.getByLabel("Enlace del vídeo").fill("https://youtu.be/dQw4w9WgXcQ");
-    await video.getByLabel("Texto del enlace").fill("Mira la meditación");
-    await video.locator('input[type=file][aria-label="Portada del vídeo"]').setInputFiles({ name: "portada.png", mimeType: "image/png", buffer: await png("#0e1024") });
-    await expect(video.locator("img")).toHaveAttribute("src", /\/media\/[a-z0-9]+\/[a-f0-9]{20}\.jpg$/, { timeout: 20_000 });
-
-    // Botón de todo el ancho y solo borde.
-    await addBlock(page, /^Botón/);
-    const button = page.locator('[data-block="button"]').last();
-    await button.getByLabel("Texto del botón").fill("Reservar mi lectura");
-    await button.getByRole("textbox", { name: "Enlace", exact: true }).fill("/ana/human-design-reading");
-    await button.getByText("Forma y colores").click();
-    await button.getByRole("button", { name: "Solo borde" }).click();
-    await button.getByLabel("Todo el ancho").check();
-    await button.getByLabel("Fondo detrás del botón (código)").fill("#F4EFE4");
-
-    // Ordenar con ↑: la portada, arriba del todo.
-    const up = page.locator('[data-block="hero"]').getByRole("button", { name: "Subir" });
-    for (let i = 0; i < 6 && (await up.isEnabled()); i++) await up.click();
-    await expect(page.locator("[data-block]").first()).toHaveAttribute("data-block", "hero");
-    await expect(page.getByTestId("save-state")).toHaveText(/Guardado/, { timeout: 20_000 });
-
-    await page.getByRole("tab", { name: "Vista previa" }).click();
-    const frame = page.frameLocator('iframe[title="Vista previa del email"]');
-    await expect(frame.getByRole("heading", { name: `Luna en Tauro ${TAG}` })).toBeVisible();
-    await expect(frame.getByText("Ritual de esta semana")).toBeVisible();
-    await expect(frame.getByRole("link", { name: /Mira la meditación/ }).last()).toHaveAttribute("href", "https://youtu.be/dQw4w9WgXcQ");
-    await expect(frame.getByRole("link", { name: "Reservar mi lectura" })).toBeVisible();
-    await page.getByRole("button", { name: "Ordenador" }).click();
-    await expect(frame.getByText("Darme de baja")).toBeVisible();
-    await page.getByRole("tab", { name: "Editar" }).click();
+    await page.getByRole("tab", { name: "Cómo le llega" }).click();
+    const frame = page.frameLocator("iframe").first();
+    await expect(frame.getByText(/Esta luna te invito a soltar/)).toBeVisible();
+    await page.getByRole("tab", { name: "Escribir encima" }).click();
 
     await page.getByRole("button", { name: "Enviarme una prueba" }).click();
     await expect(page.getByText(/Prueba enviada a ana@cirella.app/)).toBeVisible();
     const mail = await prisma.emailMessage.findFirstOrThrow({ where: { template: "NEWSLETTER_TEST", subject: { contains: TAG } } });
-    expect(mail.html).toMatch(/background="http:\/\/localhost:\d+\/media\/[a-z0-9]+\/[a-f0-9]{20}\.jpg"/);
-    expect(mail.html).toContain("v:rect");
-    expect(mail.html).toContain('bgcolor="#14163A"');
-    expect(mail.html).toContain("Ritual de esta semana");
-    expect(mail.html).toContain('href="https://youtu.be/dQw4w9WgXcQ"');
-    expect(mail.html).toContain("border:2px solid");
-    expect(mail.html).toContain("Cormorant+Garamond");
-    expect(mail.html).toContain('background-color:#FCEFB4;padding:0 2px;border-radius:3px">Plazas abiertas</span>');
-    expect(mail.html).toContain('bgcolor="#F1EEFB"');
-    expect(mail.html).toContain('bgcolor="#F4EFE4"');
+    expect(mail.html).toContain("Esta luna te invito a soltar");
+    // El aspecto de la plantilla viaja en el email: su color de fondo (guardado en la newsletter) va en el HTML.
+    const campaign = await prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
+    const bg = JSON.stringify(campaign.design).match(/"bg":"(#[0-9a-fA-F]{6})"/)?.[1];
+    expect(bg, "la plantilla tiene un color de fondo").toBeTruthy();
+    expect(mail.html.toLowerCase()).toContain(bg!.toLowerCase());
   });
 
-  test("Personalizar mi panel: colores «Tierra», Newsletter segunda y Códigos oculta; se mantiene al recargar", async ({ page }) => {
+  test("Diseño de mi panel: color de las pestañas, Newsletter más arriba y Ofertas oculta; «Panel de siempre» lo deshace", async ({ page }) => {
     await loginAna(page);
     await page.goto("/panel/ajustes");
     const look = page.getByTestId("panel-look");
-    await look.getByRole("button", { name: /Tierra/ }).click();
-    // Vista previa en vivo: el panel entero ya lleva el acento.
-    await expect(page.locator("[data-panel-root]")).toHaveAttribute("style", /--panel-accent:\s*#B4583F/i);
-
-    const order = look.getByTestId("nav-order");
-    for (let i = 0; i < 10; i++) {
-      const second = await order.locator("li").nth(1).getAttribute("data-nav");
-      if (second === "/panel/newsletter") break;
-      await look.getByRole("button", { name: "Subir Newsletter" }).click();
-    }
-    await expect(order.locator("li").nth(1)).toHaveAttribute("data-nav", "/panel/newsletter");
-    await look.getByRole("button", { name: "Ocultar Códigos" }).click();
-    await look.getByRole("button", { name: "Guardar mi panel" }).click();
-    await expect(look.getByText(/Guardado: así se verá tu panel/)).toBeVisible();
+    await look.getByRole("textbox", { name: "Pestañas del menú (los bordes del panel) (código)" }).fill("#E3EADF");
+    // Newsletter va debajo de Personas (su borde, abajo a la izquierda): una vez arriba la pone primera.
+    // Al bajar hasta ellos en una página tan larga Playwright no los ve quietos a tiempo: se pulsan directamente.
+    await page.getByRole("button", { name: "Subir Newsletter" }).dispatchEvent("click");
+    await page.getByRole("button", { name: "Ocultar Ofertas" }).dispatchEvent("click");
+    await page.getByRole("button", { name: "Guardar mi panel" }).dispatchEvent("click");
+    await expect.poll(async () => JSON.stringify((await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } })).panelPrefs ?? null)).toContain("#E3EADF");
 
     await page.reload();
-    await expect(page.locator("[data-panel-root]")).toHaveAttribute("style", /--panel-accent:\s*#B4583F/i);
-    const bottom = page.locator("nav.fixed");
-    await expect(bottom.getByRole("link").nth(1)).toHaveAttribute("href", "/panel/newsletter");
-    await expect(bottom.getByRole("link").nth(4)).toHaveAttribute("href", "/panel/mas");
-    await page.goto("/panel/mas");
-    await expect(page.locator("main").getByRole("link", { name: "Newsletter" })).toBeVisible();
-    await expect(page.locator("main").getByRole("link", { name: "Códigos" })).toHaveCount(0);
+    const people = page.getByRole("navigation", { name: "Personas" });
+    await expect(people.getByRole("link").first()).toHaveAttribute("href", "/panel/newsletter");
+    await expect(page.getByRole("link", { name: "Ofertas", exact: true })).toHaveCount(0);
     // La sección oculta sigue funcionando si se entra directamente.
-    expect((await page.goto("/panel/codigos"))?.status()).toBe(200);
+    expect((await page.goto("/panel/ofertas"))?.status()).toBe(200);
 
-    // «Restaurar»: el panel de siempre.
+    // «Panel de siempre»: el de antes.
     await page.goto("/panel/ajustes");
-    page.once("dialog", (d) => d.accept());
-    await page.getByTestId("panel-look").getByRole("button", { name: "Restaurar" }).click();
-    await expect(page.getByText(/vuelve a ser como venía/)).toBeVisible();
+    await page.getByRole("button", { name: "Panel de siempre" }).dispatchEvent("click");
+    const confirm = page.getByRole("dialog", { name: "Confirmar" });
+    if (await confirm.isVisible().catch(() => false)) await confirm.getByRole("button").last().click();
+    await expect.poll(async () => JSON.stringify((await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } })).panelPrefs ?? null)).not.toContain("#E3EADF");
     await page.reload();
-    expect((await page.locator("[data-panel-root]").getAttribute("style")) ?? "").not.toContain("--panel-accent");
-    await expect(page.locator("nav.fixed").getByRole("link").nth(1)).toHaveAttribute("href", "/panel/productos");
+    await expect(page.getByRole("link", { name: "Ofertas", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Personas" }).getByRole("link").first()).toHaveAttribute("href", "/panel/clientes");
   });
 });

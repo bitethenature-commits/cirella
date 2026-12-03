@@ -9,7 +9,7 @@ import { tenantDb } from "@/lib/tenant";
 import { PageHeader } from "../../../../ui";
 import { requireNewsletterOwner } from "../../../guard";
 import { AutomaticEmailEditor } from "./editor";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export const dynamic = "force-dynamic";
 

@@ -15,10 +15,13 @@ import { resolveTheme, themeStyle, themeAttrs } from "@/lib/templates";
 import { tenantDb } from "@/lib/tenant";
 import { Badge, PageHeader } from "../ui";
 import { createProduct, deleteProduct, moveProduct } from "../productos/actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Sesiones y lecturas" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Sesiones y lecturas") };
+}
 
 /**
  * «Sesiones y lecturas»: las lecturas y las sesiones 1:1, con la misma carta que sale en la web (con los

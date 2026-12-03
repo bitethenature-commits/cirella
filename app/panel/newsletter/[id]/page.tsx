@@ -23,7 +23,7 @@ import { cancelCampaignAction, deleteDraft, duplicateCampaign, pauseCampaignActi
 import { requireNewsletterOwner } from "../guard";
 import { CAMPAIGN_STATUS, segmentLabel } from "../labels";
 import { CampaignEditor } from "./campaign-editor";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { CalendarClock, X } from "lucide-react";
 import { reschedulePost } from "./actions";
 import { WhenPicker, type PickerMoon } from "./when-picker";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * «Cambiar día» de una programada (o «Programar» de un borrador) en Programados: abre ahí mismo el

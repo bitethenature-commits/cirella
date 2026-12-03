@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * Lista de ciudades de GeoNames (public/assets/ciudades/ciudades-v1.json, generada con scripts/gen-cities.ts;
  * licencia CC BY 4.0, https://www.geonames.org): se descarga una vez, al abrir un buscador, y se busca en el

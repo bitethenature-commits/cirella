@@ -9,10 +9,13 @@ import { asDeckStatus } from "@/lib/oracle-rules";
 import { tenantDb } from "@/lib/tenant";
 import { Badge, PageHeader } from "../ui";
 import { deleteDeck, moveDeck, toggleDeck } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Barajas" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Barajas") };
+}
 
 /**
  * «Barajas»: sus barajas de oráculo propias. Una baraja publicada se puede elegir en el bloque

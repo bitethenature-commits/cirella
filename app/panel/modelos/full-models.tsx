@@ -11,7 +11,7 @@ import { customChartSchema, type CustomChartData } from "@/lib/lesson-blocks";
 import { GEOMETRY_FIGURES, GEOMETRY_LABEL, type GeometryFigure, type ModelKind } from "@/lib/page-blocks";
 import { addPartToLesson } from "./actions";
 import { ModelThumb } from "./model-thumb";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 // La geometría sagrada solo se dibuja al abrirla: se carga aparte.
 const SacredGeometry = dynamic(() => import("@/components/models/sacred-geometry").then((m) => m.SacredGeometry));

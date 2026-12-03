@@ -331,11 +331,19 @@ Los archivos viven en disco (`./storage`) en desarrollo y en Cloudflare R2 (juri
 
 **Visores** (`components/media`, punto de entrada `MediaView`): el vídeo usa la URL firmada de 3 h y la renueva solo (`/api/download/[id]?inline=1&format=json`); el PDF (pdf.js 6.3.289, recursos copiados a `public/assets/pdfjs/<versión>/` por `prebuild`/`predev`), las imágenes privadas y el audio de la web personal llegan por `GET /api/stream/[fileId]`, desde la misma web, comprobando el acceso en cada petición con Range (tramos de 8 MiB, tipo de la lista, `nosniff`, CORP `same-origin`, CSP `sandbox`). El visor de un archivo comprado es `/cuenta/archivos/[fileId]`. Los enlaces de YouTube y Vimeo se incrustan con `lib/video-embed.ts` (youtube-nocookie, código de privacidad de Vimeo y `dnt=1`); otro enlace se abre fuera («Abrir el vídeo»).
 
-**Calendario de Reservas** (`app/panel/reservas/calendar.tsx`, datos en `lib/calendar-diary.ts`): el cielo sale de `lib/astro-calendar.ts` (astronomy-engine 2.1.19, MIT; geocéntrico y tropical; Quirón, Ceres, Palas, Juno, Vesta y Eris de tablas de JPL Horizons 2000–2050 generadas con `scripts/gen-body-tables.ts`; Nodo Norte y Lilith medios con las fórmulas de Meeus). Nada de esto consulta servicios de fuera en marcha.
+**El cielo** (lunas, eclipses, conjunciones, estaciones y posiciones de cada día): sale de `lib/astro-calendar.ts` (astronomy-engine 2.1.19, MIT; geocéntrico y tropical; Quirón, Ceres, Palas, Juno, Vesta y Eris de tablas de JPL Horizons 2000–2050 generadas con `scripts/gen-body-tables.ts`; Nodo Norte y Lilith medios con las fórmulas de Meeus). Nada de esto consulta servicios de fuera en marcha.
 
 **Texto con formato** (`lib/rich-text.ts`, «MD» al estilo de WhatsApp): `**negrita**`, `_cursiva_`, `## encabezado`, listas, citas, líneas, `[texto](enlace)` e imágenes propias. Se edita con `RichTextEditor` y se pinta con `RichContent` (web) o `richToEmailHtml` (emails, con el dominio real de cada enlace). Cada campo tiene su columna `…Format`: null = texto de antes, que se pinta exactamente igual que siempre.
 
 ---
+
+### Idiomas (textos fijos)
+
+Los textos fijos del código se traducen con un diccionario (`lib/i18n/dict.ts`; la clave es el texto en español). En el servidor está entero (`lib/i18n/dict-all.ts`). Al navegador de la web pública solo va lo de la web y lo compartido: los diccionarios del panel, los emails y los modelos de los cursos (casi el 80 %) los carga el código de esas partes (`lib/i18n/client-panel.tsx`, `lib/i18n/client-models.tsx` y `lib/i18n/dict-models.ts` en los cálculos de los modelos). Los textos de esas partes que se usan también fuera de ellas van copiados en `lib/i18n/dict/shared.ts`; si se añade uno, `npm run i18n:shared` lo vuelve a generar (la prueba unitaria `i18n-reparto` avisa). Reglas en `lib/i18n/dict-split.ts`. La portada de la plataforma (`app/page.tsx`, su cabecera y pie y las ventajas de los planes) se traduce en el servidor con `getT` y tiene su propio diccionario (`lib/i18n/dict/landing.ts`), que tampoco viaja al navegador.
+
+Una frase con huecos se escribe entera como clave (`t("Lecciones de «{name}»", { name })`, `<Tr s="…" vars={…} />`), no a trozos: así cada idioma ordena las palabras a su manera. Con `<Tr … tv />` también se traducen los huecos que son texto fijo (un signo, una fase de la luna).
+
+Los textos de las piezas de los modelos de los cursos (lo que sale al tocar una pieza) se montan con los datos de cada carta: cada capa usa `pieceT(ctx)` (`components/course/layers/common.ts`), que traduce cada frase con sus huecos al idioma de la página, y `listT` para las listas («a, b und c»). Un texto de varios párrafos que no está entero en el diccionario se traduce párrafo a párrafo. La prueba unitaria `modelos-idiomas` recorre todas las piezas en alemán e inglés y avisa si alguna queda en español.
 
 ## Pruebas
 
@@ -349,7 +357,6 @@ npm run test:concurrency        # dos compras simultáneas del mismo hueco → u
 npm run test:pages              # páginas extra y bloques: aislamiento, direcciones, saneamiento, borrador/publicado, pie, botón en la portada y el vídeo de la página (web personal y plataforma)
 npm run test:community          # comunidad: cursos incluidos, fin de acceso (cron y en cada visita), publicaciones programadas, adjuntos, avisos por email, bajas, comentarios y «me gusta»
 npm run test:calendar           # calendario propio: fechas especiales, horizonte, horas guardadas al pagar, zona de la clienta, avisos, talleres, sesiones dadas a mano y entregas
-npm run test:calendar-diary     # calendario de Reservas: notas del diario y lo de cada día del mes (con aislamiento)
 npm run test:reliability        # reintentos de emails, outbox de eventos, cerrojo del cron, renovaciones idempotentes, vigilante
 npm run test:payments           # entrega única ante avisos repetidos, guardián de importe, renovaciones fallidas y cuenta de cobro
 npm run test:refunds            # reembolsos (a la vez, pendientes, fallidos, avisos de la pasarela), desistimiento y cambios de reserva

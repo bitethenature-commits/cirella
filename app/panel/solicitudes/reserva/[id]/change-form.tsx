@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 import { Flash } from "@/components/ui/flash";
 import { changeBooking, type ChangeState } from "../../reservas-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 type Intent = "reschedule" | "cancel_refund" | "cancel_only";
 

@@ -1,3 +1,7 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
+import { makeT, type TFn } from "@/lib/i18n/dict";
+import type { Locale } from "@/lib/i18n/config";
 // Portado de la web antigua (src/content). Datos puros de los modelos interactivos.
 /* -------------------------------------------------------------------------- *
  *  Astrología — los componentes de una carta natal.
@@ -168,17 +172,32 @@ const MODALITY_WAY: Record<Modality, string> = {
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** «Venus en Escorpio»: el planeta, dicho con el lenguaje del signo (su elemento y su cualidad). */
-export function bodyInSignText(body: BodyInfo, sign: Sign) {
-  return `${upperFirst(body.theme)} habla el idioma de ${sign.name}: «${sign.keyword}». Signo de ${sign.element} ${sign.modality}, lo vive ${ELEMENT_WAY[sign.element]}, ${MODALITY_WAY[sign.modality]}.`
+/** Los huecos de las frases de un signo, en el idioma de `t`. */
+const signVars = (sign: Sign, t: TFn) => ({
+  sign: t(sign.name),
+  keyword: t(sign.keyword),
+  element: t(sign.element),
+  modality: t(sign.modality),
+  elementWay: t(ELEMENT_WAY[sign.element]),
+  modalityWay: t(MODALITY_WAY[sign.modality]),
+})
+
+/** «Venus en Escorpio»: el planeta, dicho con el lenguaje del signo (su elemento y su cualidad). En el idioma `locale`. */
+export function bodyInSignText(body: BodyInfo, sign: Sign, locale: Locale = "es") {
+  const t = makeT(locale)
+  return t("{theme} habla el idioma de {sign}: «{keyword}». Signo de {element} {modality}, lo vive {elementWay}, {modalityWay}.", { theme: upperFirst(t(body.theme)), ...signVars(sign, t) })
 }
 
-/** «Venus en la Casa VIII»: dónde se juega. */
-export function bodyInHouseText(body: BodyInfo, house: House) {
-  return `En la ${house.name} (${house.keyword.toLowerCase()}), ${body.theme} se juega sobre todo en este terreno: ${lowerFirst(house.meaning)}`
+/** «Venus en la Casa VIII»: dónde se juega. En alemán, sin pasar a minúscula (los sustantivos van en mayúscula). */
+export function bodyInHouseText(body: BodyInfo, house: House, locale: Locale = "es") {
+  const t = makeT(locale)
+  const low = (s: string) => (locale === "de" ? s : s.toLowerCase())
+  const lowFirst = (s: string) => (locale === "de" ? s : lowerFirst(s))
+  return t("En la {house} ({keyword}), {theme} se juega sobre todo en este terreno: {meaning}", { house: t(house.name), keyword: low(t(house.keyword)), theme: t(body.theme), meaning: lowFirst(t(house.meaning)) })
 }
 
 /** «Ascendente en Escorpio». */
-export function angleInSignText(sign: Sign) {
-  return `Con el idioma de ${sign.name}: «${sign.keyword}». Signo de ${sign.element} ${sign.modality}: ${ELEMENT_WAY[sign.element]}, ${MODALITY_WAY[sign.modality]}.`
+export function angleInSignText(sign: Sign, locale: Locale = "es") {
+  const t = makeT(locale)
+  return t("Con el idioma de {sign}: «{keyword}». Signo de {element} {modality}: {elementWay}, {modalityWay}.", signVars(sign, t))
 }

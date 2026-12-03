@@ -11,7 +11,7 @@ import { PRODUCT_TYPE_LABEL, type ProductType } from "@/lib/types";
 import { dateKeyInTz, formatInTz, formatSessionDate } from "@/lib/tz";
 import { Badge, PersonDot } from "../ui";
 import { clearRequestSlotAction, confirmRequestAction, declineRequestAction, deleteRequestAction, reopenRequestAction, rescheduleRequestAction } from "../solicitudes/actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /** Lo que hace falta de cada solicitud pendiente (lib/requests.ts). */

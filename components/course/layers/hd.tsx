@@ -6,11 +6,12 @@ import { KEY_BY_N } from "@/components/models/data/gene-keys";
 import { HD_BODY_ES, HD_BODY_GLYPH, type HdBody } from "@/lib/human-design-names";
 import type { HumanDesign } from "@/lib/human-design-calc";
 import { HD_SIDE_BODIES, LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
-import { CREAM, DESIGN_RED, GOLD, INK, LINE, MUTED, SAND, VS, listEs, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { CREAM, DESIGN_RED, GOLD, INK, LINE, MUTED, SAND, VS, listEs, listT, pieceT, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { makeT, type TFn } from "@/lib/i18n/dict";
 import { NIGHT, NIGHT_GOLD, NIGHT_RED, NightChips, NightDefs, NightPanel, STAR, Stars, usePrefix } from "./night";
 import { ExampleBodygraph, TYPE_EXAMPLES } from "./hd-examples";
 import { HD_AUTHORITIES, HD_AUTHORITY_KEY, HD_PLANET_TEXT, HD_PROFILES, HD_SIDE_TEXT, HD_TYPES, HD_TYPE_KEY, profileAngle, type HdAuthorityKey, type HdTypeKey } from "./texts";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Las capas de Human Design: los 9 centros, las 64 puertas, los 36 canales, los planetas a cada lado
@@ -37,10 +38,10 @@ const bodyOf = (k: string) => k.slice(2) as HdBody;
 const fmt = (a: { gate: number; line: number }) => `${a.gate}.${a.line}`;
 
 /** Qué planetas (y de qué lado) activan una puerta en la carta. */
-function activatorsOf(hd: HumanDesign, gate: number) {
+function activatorsOf(hd: HumanDesign, gate: number, t: TFn = makeT("es")) {
   const out: string[] = [];
   for (const side of ["personality", "design"] as const)
-    for (const b of HD_SIDE_BODIES) if (hd[side][b].gate === gate) out.push(`tu ${HD_BODY_ES[b]} de ${SIDE_ES[side]} (${fmt(hd[side][b])})`);
+    for (const b of HD_SIDE_BODIES) if (hd[side][b].gate === gate) out.push(t("tu {body} de {side} ({at})", { body: t(HD_BODY_ES[b]), side: t(SIDE_ES[side]), at: fmt(hd[side][b]) }));
   return out;
 }
 
@@ -88,18 +89,21 @@ export function hdMine(layer: HdLayer, { c }: LayerCtx): string[] {
   }
 }
 
-export function hdPiece(layer: HdLayer, key: string, { c }: LayerCtx): SystemPiece {
-  const hd = c?.humanDesign ?? null;
+export function hdPiece(layer: HdLayer, key: string, ctx: LayerCtx): SystemPiece {
+  const hd = ctx.c?.humanDesign ?? null;
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
+  const activators = (gate: number) => (hd ? activatorsOf(hd, gate, t) : []);
   switch (layer) {
     case "hd-centres": {
       const ce = CENTRE_BY_ID[key as CentreId];
       const defined = hd?.definedCentres.has(key as CentreId);
       return {
         glyph: "",
-        name: ce.name,
-        kicker: `${ce.alias} · ${KIND_LABEL[ce.kind]}`,
-        meaning: `${ce.role}\n\n${ce.defined}\n\n${ce.open}`,
-        personal: hd ? (defined ? "En tu carta está definido: es una energía constante y fiable en ti." : "En tu carta está abierto: aquí recibes y amplificas la energía de otras personas.") : null,
+        name: t(ce.name),
+        kicker: `${t(ce.alias)} · ${t(KIND_LABEL[ce.kind])}`,
+        meaning: `${t(ce.role)}\n\n${t(ce.defined)}\n\n${t(ce.open)}`,
+        personal: hd ? (defined ? t("En tu carta está definido: es una energía constante y fiable en ti.") : t("En tu carta está abierto: aquí recibes y amplificas la energía de otras personas.")) : null,
       };
     }
     case "hd-gates": {
@@ -109,15 +113,19 @@ export function hdPiece(layer: HdLayer, key: string, { c }: LayerCtx): SystemPie
       const gk = KEY_BY_N.get(n);
       const partner = chans.map((ch) => {
         const other = ch.a === n ? ch.b : ch.a;
-        return `la ${other} (${GATE_BY_N.get(other)!.name}), en el canal de ${ch.name}`;
+        return t("la {gate} ({name}), en el canal de {channel}", { gate: other, name: t(GATE_BY_N.get(other)!.name), channel: t(ch.name) });
       });
-      const by = hd ? activatorsOf(hd, n) : [];
+      const by = activators(n);
       return {
         glyph: String(n),
-        name: `Puerta ${n} · ${g.name}`,
-        kicker: `${CENTRE_BY_ID[g.centre].name} · ${KIND_LABEL[CENTRE_BY_ID[g.centre].kind]}`,
-        meaning: `${g.theme}\n\nSe une con ${listEs(partner)}.${gk ? `\n\nEn las Gene Keys es la llave ${n}: de ${gk.shadow} (sombra) a ${gk.gift} (don) y ${gk.siddhi} (siddhi).` : ""}`,
-        personal: hd ? (by.length ? `La activa ${listEs(by)}.` : "No está activada en tu carta: es una energía que recibes de otras personas o de los tránsitos.") : null,
+        name: t("Puerta {n} · {name}", { n, name: t(g.name) }),
+        kicker: `${t(CENTRE_BY_ID[g.centre].name)} · ${t(KIND_LABEL[CENTRE_BY_ID[g.centre].kind])}`,
+        meaning: [
+          t(g.theme),
+          t("Se une con {list}.", { list: listT(partner, t) }),
+          gk ? t("En las Gene Keys es la llave {n}: de {shadow} (sombra) a {gift} (don) y {siddhi} (siddhi).", { n, shadow: t(gk.shadow), gift: t(gk.gift), siddhi: t(gk.siddhi) }) : "",
+        ].filter(Boolean).join("\n\n"),
+        personal: hd ? (by.length ? t("La activa {list}.", { list: listT(by, t) }) : t("No está activada en tu carta: es una energía que recibes de otras personas o de los tránsitos.")) : null,
       };
     }
     case "hd-channels": {
@@ -129,41 +137,50 @@ export function hdPiece(layer: HdLayer, key: string, { c }: LayerCtx): SystemPie
       const one = has(ch.a) ? ch.a : has(ch.b) ? ch.b : null;
       return {
         glyph: "",
-        name: `${ch.a}-${ch.b} · ${ch.name}`,
-        kicker: `${CIRCUIT_LABEL[ch.circuit]} · ${CENTRE_BY_ID[ga.centre].name} ↔ ${CENTRE_BY_ID[gb.centre].name}`,
-        meaning: `${ch.gift}\n\nUne la puerta ${ch.a} (${ga.name}: ${ga.theme.toLowerCase()}) con la ${ch.b} (${gb.name}: ${gb.theme.toLowerCase()}).\n\nUn canal definido es una energía fija en ti: los dos centros que une se definen.`,
+        name: `${ch.a}-${ch.b} · ${t(ch.name)}`,
+        kicker: `${t(CIRCUIT_LABEL[ch.circuit])} · ${t(CENTRE_BY_ID[ga.centre].name)} ↔ ${t(CENTRE_BY_ID[gb.centre].name)}`,
+        meaning: [
+          t(ch.gift),
+          t("Une la puerta {a} ({nameA}: {themeA}) con la {b} ({nameB}: {themeB}).", { a: ch.a, nameA: t(ga.name), themeA: low(t(ga.theme)), b: ch.b, nameB: t(gb.name), themeB: low(t(gb.theme)) }),
+          t("Un canal definido es una energía fija en ti: los dos centros que une se definen."),
+        ].join("\n\n"),
         personal: hd
           ? defined
-            ? "Está definido en tu carta: es una fuerza constante tuya."
+            ? t("Está definido en tu carta: es una fuerza constante tuya.")
             : one
-              ? `Tienes la puerta ${one}: una puerta colgante. Cuando alguien trae la ${one === ch.a ? ch.b : ch.a}, el canal se enciende entre las dos.`
-              : "No está en tu carta."
+              ? t("Tienes la puerta {gate}: una puerta colgante. Cuando alguien trae la {other}, el canal se enciende entre las dos.", { gate: one, other: one === ch.a ? ch.b : ch.a })
+              : t("No está en tu carta.")
           : null,
       };
     }
     case "hd-planets": {
       const side = sideOf(key);
       const b = bodyOf(key);
-      const t = HD_PLANET_TEXT[b];
+      const tx = HD_PLANET_TEXT[b];
       const a = hd?.[side][b];
       const g = a ? GATE_BY_N.get(a.gate) : null;
       return {
         glyph: HD_BODY_GLYPH[b] + VS,
-        name: `${HD_BODY_ES[b]} · ${SIDE_ES[side]}`,
-        kicker: t.role,
-        meaning: `${t.meaning}\n\n${HD_SIDE_TEXT[side]}`,
-        personal: a && g ? `Tu ${HD_BODY_ES[b]} de ${SIDE_ES[side]} está en la puerta ${fmt(a)} · ${g.name}: ${g.theme.toLowerCase()}` : null,
+        name: `${t(HD_BODY_ES[b])} · ${t(SIDE_ES[side])}`,
+        kicker: t(tx.role),
+        meaning: `${t(tx.meaning)}\n\n${t(HD_SIDE_TEXT[side])}`,
+        personal: a && g ? t("Tu {body} de {side} está en la puerta {at} · {name}: {theme}", { body: t(HD_BODY_ES[b]), side: t(SIDE_ES[side]), at: fmt(a), name: t(g.name), theme: low(t(g.theme)) }) : null,
       };
     }
     case "hd-types": {
-      const t = HD_TYPES[key as HdTypeKey];
+      const ty = HD_TYPES[key as HdTypeKey];
       const mine = hd && HD_TYPE_KEY[hd.reading.type] === key;
       return {
         glyph: "",
-        name: t.name,
-        kicker: t.share,
-        meaning: `Estrategia: ${t.strategy}.\nFirma (cuando vive su diseño): ${t.signature}.\nTema del no-ser (cuando no): ${t.notSelf}.\nAura: ${t.aura}.\n\n${t.meaning}`,
-        personal: hd ? (mine ? `Eres ${t.name}. ${hd.reading.typeNote}` : `Tú eres ${hd.reading.type}.`) : null,
+        name: t(ty.name),
+        kicker: t(ty.share),
+        meaning: [
+          t("Estrategia: {text}.", { text: t(ty.strategy) }),
+          t("Firma (cuando vive su diseño): {text}.", { text: t(ty.signature) }),
+          t("Tema del no-ser (cuando no): {text}.", { text: t(ty.notSelf) }),
+          t("Aura: {text}.", { text: t(ty.aura) }),
+        ].join("\n") + `\n\n${t(ty.meaning)}`,
+        personal: hd ? (mine ? `${t("Eres {type}.", { type: t(ty.name) })} ${t(hd.reading.typeNote)}` : t("Tú eres {type}.", { type: t(hd.reading.type) })) : null,
       };
     }
     case "hd-authorities": {
@@ -171,23 +188,23 @@ export function hdPiece(layer: HdLayer, key: string, { c }: LayerCtx): SystemPie
       const mine = hd && HD_AUTHORITY_KEY[hd.reading.authority] === key;
       return {
         glyph: "",
-        name: `Autoridad ${a.name.toLowerCase()}`,
-        kicker: a.how,
-        meaning: a.meaning,
-        personal: hd ? (mine ? `Es tu autoridad. ${hd.reading.authorityNote}` : `Tu autoridad es ${hd.reading.authority.toLowerCase()}.`) : null,
+        name: t("Autoridad {name}", { name: low(t(a.name)) }),
+        kicker: t(a.how),
+        meaning: t(a.meaning),
+        personal: hd ? (mine ? `${t("Es tu autoridad.")} ${t(hd.reading.authorityNote)}` : t("Tu autoridad es {name}.", { name: low(t(hd.reading.authority)) })) : null,
       };
     }
     case "hd-lines": {
       const n = Number(key);
       const l = LINES[n - 1];
       const p = hd?.profile;
-      const mine = p ? [p.personality === n ? "consciente (tu Sol de personalidad)" : null, p.design === n ? "inconsciente (tu Sol de diseño)" : null].filter(Boolean) : [];
+      const mine = p ? [p.personality === n ? t("consciente (tu Sol de personalidad)") : null, p.design === n ? t("inconsciente (tu Sol de diseño)") : null].filter((x): x is string => !!x) : [];
       return {
         glyph: String(n),
-        name: `Línea ${n} · ${l.name}`,
-        kicker: l.theme,
-        meaning: l.meaning,
-        personal: p ? (mine.length ? `Es tu línea ${mine.join(" y ")}. Tu perfil es ${p.label}.` : `Tu perfil es ${p.label}: esta línea no está en él.`) : null,
+        name: t("Línea {n} · {name}", { n, name: t(l.name) }),
+        kicker: t(l.theme),
+        meaning: t(l.meaning),
+        personal: p ? (mine.length ? t("Es tu línea {which}. Tu perfil es {profile}.", { which: mine.join(` ${t("y")} `), profile: t(p.label) }) : t("Tu perfil es {profile}: esta línea no está en él.", { profile: t(p.label) })) : null,
       };
     }
     case "hd-profiles": {
@@ -196,10 +213,10 @@ export function hdPiece(layer: HdLayer, key: string, { c }: LayerCtx): SystemPie
       const mine = hd && `${hd.profile.personality}/${hd.profile.design}` === key;
       return {
         glyph: key,
-        name: `Perfil ${key}`,
-        kicker: `${pr.name} · ${profileAngle(key)}`,
-        meaning: `${pr.meaning}\n\nConsciente (línea ${a}): ${LINES[a - 1].name.toLowerCase()}, ${LINES[a - 1].theme.toLowerCase()}. Inconsciente (línea ${b}): ${LINES[b - 1].name.toLowerCase()}, ${LINES[b - 1].theme.toLowerCase()}.`,
-        personal: hd ? (mine ? "Es tu perfil." : `Tu perfil es ${hd.profile.label}.`) : null,
+        name: t("Perfil {key}", { key }),
+        kicker: `${t(pr.name)} · ${t(profileAngle(key))}`,
+        meaning: `${t(pr.meaning)}\n\n${t("Consciente (línea {a}): {nameA}, {themeA}. Inconsciente (línea {b}): {nameB}, {themeB}.", { a, nameA: low(t(LINES[a - 1].name)), themeA: low(t(LINES[a - 1].theme)), b, nameB: low(t(LINES[b - 1].name)), themeB: low(t(LINES[b - 1].theme)) })}`,
+        personal: hd ? (mine ? t("Es tu perfil.") : t("Tu perfil es {profile}.", { profile: t(hd.profile.label) })) : null,
       };
     }
   }
@@ -440,6 +457,7 @@ function Legend({ hd }: { hd: HumanDesign | null }) {
 }
 
 export function HdDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProps & { layer: HdLayer }) {
+  const tt = useT();
   const t = useT();
   const hd = ctx.c?.humanDesign ?? null;
   const own = new Set(mine);
@@ -454,7 +472,7 @@ export function HdDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
     case "hd-gates":
       return (
         <NightPanel>
-          <MiniBodygraph hd={hd} selectedGate={Number(selected)} dimGate={(n) => !inKeys.has(String(n))} tapGate={(n) => tap(String(n), `Puerta ${n}`)} />
+          <MiniBodygraph hd={hd} selectedGate={Number(selected)} dimGate={(n) => !inKeys.has(String(n))} tapGate={(n) => tap(String(n), tt("Puerta {n}", { n }))} />
           <Legend hd={hd} />
         </NightPanel>
       );
@@ -466,7 +484,7 @@ export function HdDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
             hd={hd}
             selectedChannel={selected}
             dimGate={(n) => !!ch && n !== ch.a && n !== ch.b}
-            tapChannel={(k) => (inKeys.has(k) ? tap(k, `Canal ${k} · ${CHANNEL_BY_KEY.get(k)?.name}`) : {})}
+            tapChannel={(k) => (inKeys.has(k) ? tap(k, tt("Canal {key} · {name}", { key: k, name: tt(CHANNEL_BY_KEY.get(k)?.name ?? "") })) : {})}
           />
           <Legend hd={hd} />
         </NightPanel>
@@ -580,6 +598,7 @@ export function HdDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
 
 /** Las 6 líneas como un hexagrama (la 1 abajo). */
 function LinesStack({ selected, own, tap }: { selected: string; own: Set<string>; tap: Tap }) {
+  const tt = useT();
   const t = useT();
   const p = usePrefix();
   return (
@@ -592,7 +611,7 @@ function LinesStack({ selected, own, tap }: { selected: string; own: Set<string>
         const m = own.has(k);
         const y = 26 + i * 50;
         return (
-          <g key={n} {...tap(k, `Línea ${n}`)}>
+          <g key={n} {...tap(k, tt("Línea {n}", { n }))}>
             <rect x="20" y={y - 4} width="280" height="42" rx="12" fill={on ? "rgb(233 204 142 / .12)" : "transparent"} />
             {on && <rect x="62" y={y + 6} width="200" height="22" rx="6" fill={NIGHT_GOLD} opacity="0.45" filter={`url(#${p}blur)`} />}
             <text x="40" y={y + 17} textAnchor="middle" dominantBaseline="central" fontSize="22" fontFamily="Georgia, serif" fill={on || m ? NIGHT_GOLD : STAR} fillOpacity={on || m ? 1 : 0.7}>
@@ -695,6 +714,7 @@ function TypesDiagram({ selected, own, tap }: { selected: string; own: Set<strin
 }
 
 function ProfilesDiagram({ selected, own, tap }: { selected: string; own: Set<string>; tap: Tap }) {
+  const tt = useT();
   const t = useT();
   const rows = [
     { label: "Ángulo derecho · personal", keys: ["1/3", "1/4", "2/4", "2/5", "3/5", "3/6", "4/6"] },
@@ -715,7 +735,7 @@ function ProfilesDiagram({ selected, own, tap }: { selected: string; own: Set<st
               return (
                 <span
                   key={k}
-                  {...tap(k, `Perfil ${k}`)}
+                  {...tap(k, tt("Perfil {key}", { key: k }))}
                   className="grid h-14 w-14 place-items-center rounded-2xl border text-center font-[Georgia,serif] text-[1.15rem] leading-none transition"
                   style={{
                     background: on ? "linear-gradient(135deg, #F0D9A4, #C8A86E)" : "radial-gradient(circle at 35% 25%, rgb(255 255 255 / .14), rgb(255 255 255 / .03))",

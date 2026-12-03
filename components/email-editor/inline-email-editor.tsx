@@ -44,7 +44,7 @@ import {
 import { cornerCss, patternCss } from "@/lib/email-patterns";
 import { BlockSettings } from "./block-editor";
 import { StylePanel } from "./style-panel";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Las variables, en palabras: lo que se cambia solo en cada email. */
 const VAR_LABEL: Record<keyof EmailVars, string> = {

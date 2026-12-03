@@ -6,7 +6,7 @@ import { spreadLongitudes } from "@/lib/natal-chart";
 import { C, VS, pt, sector, type Tap } from "./common";
 import { aspectOf, type Planet, type Pos } from "./astro2-calc";
 import { DegreeTicks, WK_GOLD as GOLD, WK_INK as INK, WheelBase, WheelDefs, useWheelIds } from "./wheel-kit";
-import { useT, Tr } from "@/lib/i18n/client";
+import { useT, Tr } from "@/lib/i18n/client-models";
 
 /**
  * La doble rueda de la sinastría y de los tránsitos, con el aire de la carta natal: los signos con sus grados,

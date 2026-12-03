@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * «Oráculo de la Luna»: una baraja propia de 28 cartas, una por cada noche del ciclo. Cada carta tiene
  * un nombre, una palabra clave, un mensaje breve, una pregunta para quedarse pensando y un motivo que

@@ -10,6 +10,7 @@ import {
   fileUsage,
   LESSON_PARTS_JSON_MAX,
   LESSON_PARTS_TOO_MANY,
+  MAX_LESSON_PARTS,
   LESSON_PARTS_UNREADABLE,
   LESSON_TEXT_MAX,
   LESSON_TEXT_TOO_LONG,
@@ -30,7 +31,8 @@ const err = (r: ReturnType<typeof parseLessonParts>) => (r.ok ? null : r.error);
 
 test("parseLessonParts: TEXT MD, FILE y EMBED en su orden", () => {
   const r = parse([{ kind: "FILE", fileId: "f1" }, { kind: "TEXT", body: "## Hola", format: "MD" }, { kind: "EMBED", url: "https://youtu.be/abcdefghijk" }]);
-  eq(r, { ok: true, parts: [{ kind: "FILE", fileId: "f1" }, { kind: "TEXT", body: "## Hola", format: "MD" }, { kind: "EMBED", url: "https://youtu.be/abcdefghijk" }] });
+  // Cada parte lleva su diseño propio (null = el de la lección).
+  eq(r, { ok: true, parts: [{ kind: "FILE", fileId: "f1", design: null }, { kind: "TEXT", body: "## Hola", format: "MD", design: null }, { kind: "EMBED", url: "https://youtu.be/abcdefghijk", design: null }] });
 });
 
 test("parseLessonParts: formato '' o 'HTML' → null; sin formato → undefined", () => {
@@ -42,7 +44,7 @@ test("parseLessonParts: formato '' o 'HTML' → null; sin formato → undefined"
 test("parseLessonParts: quita los textos en blanco y conserva los espacios del texto de verdad", () => {
   const r = parse([{ kind: "TEXT", body: "  \n\n " }, { kind: "TEXT", body: "\n" }, { kind: "TEXT", body: "  hola  mundo" }]);
   ok(r.ok);
-  eq(JSON.stringify(r.parts), JSON.stringify([{ kind: "TEXT", body: "  hola  mundo" }]));
+  eq(JSON.stringify(r.parts), JSON.stringify([{ kind: "TEXT", body: "  hola  mundo", design: null }]));
 });
 
 test("parseLessonParts: JSON roto o que no es una lista", () => {
@@ -58,9 +60,9 @@ test("parseLessonParts: tipo desconocido, FILE sin id o con id de más de 40", (
   ok(err(parse([{ kind: "FILE", fileId: "x".repeat(41) }])));
 });
 
-test("parseLessonParts: 13 partes, un texto de 20 001 caracteres y un JSON enorme", () => {
-  eq(err(parse(Array.from({ length: 13 }, () => ({ kind: "FILE", fileId: "f" })))), LESSON_PARTS_TOO_MANY);
-  ok(parse(Array.from({ length: 12 }, () => ({ kind: "FILE", fileId: "f" }))).ok);
+test(`parseLessonParts: ${MAX_LESSON_PARTS + 1} partes, un texto de 20 001 caracteres y un JSON enorme`, () => {
+  eq(err(parse(Array.from({ length: MAX_LESSON_PARTS + 1 }, () => ({ kind: "FILE", fileId: "f" })))), LESSON_PARTS_TOO_MANY);
+  ok(parse(Array.from({ length: MAX_LESSON_PARTS }, () => ({ kind: "FILE", fileId: "f" }))).ok);
   eq(err(parse([{ kind: "TEXT", body: "a".repeat(LESSON_TEXT_MAX + 1) }])), LESSON_TEXT_TOO_LONG);
   ok(parse([{ kind: "TEXT", body: "a".repeat(LESSON_TEXT_MAX) }]).ok);
   ok(err(parseLessonParts(" ".repeat(LESSON_PARTS_JSON_MAX + 1))));
@@ -69,7 +71,7 @@ test("parseLessonParts: 13 partes, un texto de 20 001 caracteres y un JSON enorm
 test("parseLessonParts EMBED: rechaza javascript:, data:, ftp:// y sin esquema; recorta https y http", () => {
   for (const url of ["javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "ftp://x", "www.youtube.com/watch?v=abcdefghijk"])
     eq(err(parse([{ kind: "EMBED", url }])), EMBED_URL_ERROR, url);
-  eq(parse([{ kind: "EMBED", url: "  https://youtu.be/abcdefghijk  " }]), { ok: true, parts: [{ kind: "EMBED", url: "https://youtu.be/abcdefghijk" }] });
+  eq(parse([{ kind: "EMBED", url: "  https://youtu.be/abcdefghijk  " }]), { ok: true, parts: [{ kind: "EMBED", url: "https://youtu.be/abcdefghijk", design: null }] });
   ok(parse([{ kind: "EMBED", url: "http://example.com/v" }]).ok);
 });
 

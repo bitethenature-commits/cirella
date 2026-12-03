@@ -1,5 +1,5 @@
 "use client";
-import { useT, Tr } from "@/lib/i18n/client";
+import { useT, Tr } from "@/lib/i18n/client-models";
 
 /**
  * Las 64 llaves (o puertas) en una cuadrícula de 8 × 8, para elegir una a la izquierda del modelo: la elegida en

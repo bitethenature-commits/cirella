@@ -13,7 +13,7 @@ const FLAGS = { personal: true, sales: false, showBookings: true };
 test("un orden guardado antes de Cursos y Comunidad: las dos salen al final", () => {
   const before = panelNav(FLAGS).filter((i) => i.href !== "/panel/cursos" && i.href !== "/panel/comunidad").map((i) => i.href);
   const nav = { order: before, hidden: [] };
-  eq(panelNavFor(FLAGS, nav).map((i) => i.href).slice(-2), ["/panel/cursos", "/panel/comunidad"]);
+  eq(panelNavFor(FLAGS, nav).map((i) => i.href).slice(-2), ["/panel/comunidad", "/panel/cursos"]); // en su orden del menú
 });
 
 test("sin preferencias: ninguna variable (el panel de siempre) y el menú de siempre", () => {

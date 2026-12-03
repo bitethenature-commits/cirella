@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { nextMoonDates, type MoonDate } from "@/lib/moon-dates";
 import { dateKeyInTz, formatInTz } from "@/lib/tz";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /** Días entre dos fechas (por el día del calendario en su zona, no por horas). */
 function daysUntil(at: Date, now: Date, tz: string) {

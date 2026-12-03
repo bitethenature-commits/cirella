@@ -123,7 +123,7 @@ export function PdfViewer({ fileId, name }: { fileId: string; name: string }) {
   const toolbar = (
     <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white px-3 py-2 text-sm">
       <span className="tabular-nums text-muted" aria-live="polite">
-        {total ? `Página ${current} de ${total}` : t("Cargando el PDF…")}
+        {total ? t("Página {current} de {total}", { current, total }) : t("Cargando el PDF…")}
       </span>
       <div className="ml-auto flex items-center gap-1">
         <button type="button" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sand disabled:opacity-40" aria-label={t("Alejar")} disabled={zoom <= 0.5} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}>
@@ -212,6 +212,8 @@ function PdfPageView({
   onVisible: (n: number) => void;
   root: React.RefObject<HTMLDivElement | null>;
 }) {
+  const t = useT();
+  const pageLabel = t("Página {n}", { n });
   const holder = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const fit = width > 0 ? width / base.w : 1;
@@ -257,7 +259,7 @@ function PdfPageView({
       canvas.height = Math.floor(viewport.height);
       canvas.style.width = "100%";
       canvas.style.height = "100%";
-      canvas.setAttribute("aria-label", `Página ${n}`);
+      canvas.setAttribute("aria-label", pageLabel);
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       task = page.render({ canvas, canvasContext: ctx, viewport });
@@ -274,7 +276,7 @@ function PdfPageView({
       cancelled = true;
       task?.cancel();
     };
-  }, [doc, n, visible, far, fit, zoom, width]);
+  }, [doc, n, visible, far, fit, zoom, width, pageLabel]);
 
   // Lejos de la página actual: se libera el lienzo.
   useEffect(() => {

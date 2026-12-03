@@ -164,7 +164,7 @@ test("withAllSections: las secciones nuevas entran visibles tras la anterior del
   const old = ["links", "products", "sessions", "courses", "memberships", "testimonials", "faq", "contact"].map((key) => ({ key, enabled: true })) as never;
   const keys = withAllSections(old).map((s) => s.key);
   // Cada sección que falta entra detrás de la que la precede en el orden por defecto de la portada nueva.
-  eq(keys, ["links", "bubbles", "posts", "portal", "offers", "about", "systems", "readings", "products", "sessions", "courses", "codes", "blocks", "memberships", "testimonials", "faq", "newsletter", "contact"]);
+  eq(keys, ["links", "bubbles", "posts", "portal", "offers", "gifts", "about", "systems", "readings", "products", "sessions", "courses", "codes", "blocks", "memberships", "testimonials", "faq", "newsletter", "contact"]);
   // Respeta el orden elegido y no duplica.
   const custom = withAllSections([{ key: "faq", enabled: false }, { key: "links", enabled: true }, { key: "faq", enabled: true }]);
   eq(custom.filter((s) => s.key === "faq").length, 1);

@@ -12,7 +12,7 @@ import { TIER_CTA_MAX, TIER_FEATURES_MAX, TIER_ICON_KEYS, TIER_INTRO_MAX, type T
 import type { TierFeature } from "@/lib/tier-features";
 import type { TierLook } from "@/lib/tier-look";
 import { saveTierCard, type TierCardState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type EditableTier = {
   /** Ventas o suscripciones (para el aviso de borrar). */

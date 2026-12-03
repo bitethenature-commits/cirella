@@ -9,7 +9,7 @@ import { EmailPreview } from "@/components/email-editor/email-preview";
 import type { AutomationTrigger } from "@/lib/automation-catalog";
 import type { EmailDesign, EmailVars, SocialNetwork } from "@/lib/email-blocks";
 import { previewAutomaticEmail, restoreOriginalEmail, saveAutomaticEmail, sendAutomaticTest } from "../actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Editor de un email automático: asunto (vacío = el de siempre) y texto con el editor visual, con la

@@ -9,7 +9,7 @@ import { addDaysToKey, dateKeyInTz, formatDate, timeInTz } from "@/lib/tz";
 import { Pager, PersonDot } from "../ui";
 import { deleteSubscriber } from "../newsletter/suscriptoras/actions";
 import { deleteCustomerAction } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 const PAGE = 100;
 const HERE = "/panel/clientes";

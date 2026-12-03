@@ -7,7 +7,7 @@ import { UPLOAD_CANCELLED, uploadFile } from "@/components/ui/upload-client";
 import { formatDuration, formatSize, MediaHealth } from "@/components/media/media-health";
 import { PRIVATE_ACCEPT } from "@/lib/file-types";
 import { addLinkFile, deleteFile } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 type F = {
   id: string;

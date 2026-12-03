@@ -372,6 +372,8 @@ function readLink(line: string, i: number): { end: number; text: string; href: s
 }
 
 const COLOR_TAIL = /^\{(#[0-9a-fA-F]{6})\}/;
+/** Lo más lejos que readColor busca el «]» que cierra el color. */
+const COLOR_SCAN_MAX = LINK_TEXT_MAX + LINK_HREF_MAX;
 
 /**
  * Intenta leer «[texto]{#RRGGBB}» empezando en `i` (un «[»): el texto puede llevar enlaces dentro («[[x](url)]{#…}»),
@@ -380,7 +382,7 @@ const COLOR_TAIL = /^\{(#[0-9a-fA-F]{6})\}/;
 function readColor(line: string, i: number): { end: number; text: string; color: string } | null {
   let depth = 1;
   let j = i + 1;
-  const max = Math.min(line.length, i + 1 + LINK_TEXT_MAX + LINK_HREF_MAX);
+  const max = Math.min(line.length, i + 1 + COLOR_SCAN_MAX);
   for (; j < max; j++) {
     const ch = line[j];
     if (ch === "\\") {
@@ -435,6 +437,8 @@ function autolinkPieces(text: string, out: Piece[]) {
 function scanPieces(line: string, links: boolean, colors: boolean): Piece[] {
   const out: Piece[] = [];
   let buf = "";
+  // Dónde está el siguiente «]{#» (el final de un color); -1 si ya no hay ninguno.
+  let nextColorTail = colors ? line.indexOf("]{#") : -1;
   const flush = () => {
     if (!buf) return;
     if (links) autolinkPieces(buf, out);
@@ -458,7 +462,12 @@ function scanPieces(line: string, links: boolean, colors: boolean): Piece[] {
         continue;
       }
     }
-    if (colors && ch === "[") {
+    // Solo si hay un «]{#» a su alcance: sin él, readColor recorrería ~2 300 caracteres por cada «[»
+    // (un texto de 20 000 «[» tardaba un cuarto de segundo).
+    if (colors && ch === "[" && nextColorTail !== -1) {
+      if (nextColorTail < i) nextColorTail = line.indexOf("]{#", i);
+    }
+    if (colors && ch === "[" && nextColorTail !== -1 && nextColorTail - i <= COLOR_SCAN_MAX) {
       const col = readColor(line, i);
       if (col) {
         flush();

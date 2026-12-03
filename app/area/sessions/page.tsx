@@ -187,7 +187,7 @@ ${user.email}`;
       icon={<Archive className="h-6 w-6 text-gold" strokeWidth={1.3} />}
       eyebrow={<AreaText k="past.eyebrow" />}
       title={<AreaText k="past.title" />}
-      line={recordings.length ? (recordings.length === 1 ? "1 círculo guardado" : `${recordings.length} círculos guardados`) : "Aquí se guardan los círculos a los que vayas"}
+      line={recordings.length ? (recordings.length === 1 ? "1 círculo guardado" : t("{n} círculos guardados", { n: recordings.length })) : "Aquí se guardan los círculos a los que vayas"}
       cta={
         <>
           <AreaText k="past.cta" /> <ArrowRight className="h-3.5 w-3.5" />

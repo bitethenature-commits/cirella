@@ -17,10 +17,13 @@ import { PageHeader } from "../../ui";
 import { saveLegalIdentityForm } from "./actions";
 import { LegalDocsEditor } from "./legal-docs-editor";
 import { LegalIdentityFields } from "./legal-identity-fields";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Datos legales" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Datos legales") };
+}
 
 export default async function LegalSettingsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const t = await getT();

@@ -10,7 +10,7 @@ import { appUrl } from "./env";
 import { dispatchEvents, recordEvents } from "./events";
 import { readEmailChangeData, readRegisterData, type EmailChangeData, type RegisterData } from "./login-token-data";
 import { syncConsent } from "./newsletter";
-import { requestLocale, inMail } from "@/lib/i18n/email";
+import { recipientLocale, requestLocale, withMailLocale } from "@/lib/i18n/email";
 
 export { readEmailChangeData, readRegisterData, type EmailChangeData, type RegisterData };
 
@@ -62,7 +62,10 @@ export async function sendMagicLink(
     },
   });
   const url = `${appUrl()}/auth/magic?token=${token}`;
-  const mail = await inMail(email, () =>
+  // Lo pide siempre ella misma (entrar, crear su cuenta, cambiar su email): si su dirección aún no tiene idioma,
+  // el de la web en la que está. El cambio de email va a una dirección nueva: el idioma de la cuenta que lo pide.
+  const changeFrom = purpose === "CHANGE_EMAIL" && ctx.data && "fromEmail" in ctx.data ? ctx.data.fromEmail : null;
+  const mail = await withMailLocale(await recipientLocale(changeFrom || email, await requestLocale()), () =>
     purpose === "CHANGE_EMAIL"
       ? emailChangeConfirmEmail({ url, creatorName: creator?.displayName })
       : magicLinkEmail({ url, creatorName: creator?.displayName, purpose, name: ctx.name, via: ctx.data && "via" in ctx.data ? ctx.data.via : undefined }),

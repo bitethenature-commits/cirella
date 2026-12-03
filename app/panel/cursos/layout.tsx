@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import type { ReactNode } from "react";
 
-export const metadata: Metadata = { title: "Cursos" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Cursos") };
+}
 
 /**
  * Cursos y su hoja de la derecha («Ajustes» o «Dar acceso» de un curso), cada una en su propia dirección

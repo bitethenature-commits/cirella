@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { asksIntake, intakeAsText, readIntakeAnswers, readIntakeConfig } from "@/lib/intake";
 import { tenantDb } from "@/lib/tenant";
 import { clearIntake, setIntakeByOwner } from "../../solicitudes/reservas-actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /** Datos para la lectura de un pedido (el material se envía por email, la web no lo guarda). */

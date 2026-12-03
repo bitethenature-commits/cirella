@@ -13,10 +13,13 @@ import { dateKeyInTz, formatDate } from "@/lib/tz";
 import { Badge, PageHeader } from "../ui";
 import { endOffer } from "./actions";
 import { OfferForm, type OfferProduct } from "./offer-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Ofertas" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Ofertas") };
+}
 
 const KIND: Record<string, string> = { COURSE: "Curso", SESSION: "Sesión", MEMBERSHIP: "Membresía", DIGITAL: "Lectura" };
 

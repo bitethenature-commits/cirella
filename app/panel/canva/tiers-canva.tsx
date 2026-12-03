@@ -13,7 +13,7 @@ import type { TierFeature } from "@/lib/tier-features";
 import type { WebTier, WebTiers } from "@/lib/web-tiers";
 import { createCanvaTier, saveCanvaTier } from "./actions";
 import type { SaveState } from "./canva-ui";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * «Hacerte miembro» en Mi página: la sección de los niveles con cada nivel escrito encima, tal como sale en la web.
@@ -151,6 +151,7 @@ function TierEditor({
   onBadge: (v: string) => void;
   onDesign: () => void;
 }) {
+  const tl = useT();
   const [emblemOpen, setEmblemOpen] = useState(false);
   const [iconOpen, setIconOpen] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -319,7 +320,7 @@ function TierEditor({
                   setIconOpen((o) => (o === i ? null : i));
                 }}
                 className="portal-emblem tp-gold mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition hover:brightness-125"
-                aria-label={`Cambiar el icono de «${f.title || "esta línea"}»`}
+                aria-label={f.title ? tl("Cambiar el icono de «{name}»", { name: f.title }) : tl("Cambiar el icono de esta línea")}
                 aria-expanded={iconOpen === i}
               >
                 <Icon className="h-4 w-4" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { useT, Tr } from "@/lib/i18n/client";
+import { useT, Tr } from "@/lib/i18n/client-models";
 
 /**
  * El cielo de noche de los dibujos del modelo por partes (Human Design, Gene Keys…): un panel negro,

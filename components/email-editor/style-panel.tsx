@@ -5,7 +5,7 @@ import { useState } from "react";
 import { DEFAULT_EMAIL_STYLE, EMAIL_FONT_KEYS, EMAIL_FONTS, STYLE_LABEL, type EmailFontKey, type EmailStyle } from "@/lib/email-blocks";
 import { CORNER_LABEL, CORNER_POSITIONS, PATTERN_KEYS, PATTERN_LABEL, patternCss, STRENGTH_LABEL, type CornerPos, type PatternKey, type PatternStrength } from "@/lib/email-patterns";
 import { ColorField } from "./color-field";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * «Estilo del email», por partes: el fondo (color y geometría), la tarjeta (color, adorno de geometría

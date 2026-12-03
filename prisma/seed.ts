@@ -31,6 +31,7 @@ import { DEMO_MARKER_KEY, assertSafeToSeed } from "./seed-guard";
 import { appUrl, storageDir } from "../lib/env";
 import { storeEmailImage, storeImage, storeProcessedImage, storeVideoCover } from "../lib/images";
 import { campaignEmail } from "../lib/email/newsletter-templates";
+import { DEFAULT_EMAIL_STYLE } from "../lib/email-blocks";
 import { unsubscribeHeaders, unsubscribeUrl } from "../lib/newsletter-tokens";
 import { newsletterConsentText } from "../lib/newsletter-rules";
 import { formatLegalAddress } from "../lib/legal";
@@ -770,7 +771,7 @@ async function seedAnaNewsletter(anaId: string, o: { circleId: string; astroId: 
   const pageVideo = ((ana.pageDraft as unknown as PageConfig).blocks ?? []).find((b) => b.kind === "video" && b.upload);
   const videoSrc = pageVideo && pageVideo.kind === "video" && pageVideo.upload ? pageVideo.upload.src : "";
   const video = { t: "video", url: videoSrc ? "" : "https://youtu.be/dQw4w9WgXcQ", src: videoSrc, cover: cover.url, title: "Mira la meditación de luna llena", caption: "Dura 8 minutos" };
-  const lunaStyle = { bg: "#14163A", content: "#FFFFFF", text: "#3B3950", heading: "#14163A", link: "#4B3FA0", accent: "#4B3FA0", headingFont: "cormorant", bodyFont: "georgia", radius: "l", width: 600 };
+  const lunaStyle = { ...DEFAULT_EMAIL_STYLE, bubble: "#F1EEFB", bg: "#14163A", content: "#FFFFFF", text: "#3B3950", heading: "#14163A", link: "#4B3FA0", accent: "#4B3FA0", headingFont: "cormorant", bodyFont: "georgia", radius: "l", width: 600 };
   const sentDesign = {
     v: 1,
     style: lunaStyle,

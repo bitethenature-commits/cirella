@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Copy, Eye, FileText, GripVertical, Loader2, MoreHor
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { PART_ICON } from "@/components/media/part-icons";
 import { useHoverTip } from "@/components/ui/hover-tip";
-import { dripDayFor, dripDayLabel, type DripSettings } from "@/lib/course-drip";
+import { dripDayFor, dripDayText, type DripSettings } from "@/lib/course-drip";
 import type { PartView } from "@/lib/lesson-parts";
 import {
   addStudioLesson,
@@ -21,7 +21,7 @@ import {
   setLessonPublished,
   type StudioResult,
 } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Un capítulo de una lección larga (su título y sus minutos). */
 export type BoardChapter = { title: string };
@@ -105,6 +105,7 @@ export function StructureBoard({
   /** Mover un capítulo de la lección abierta: lo hace el editor (la lección se guarda entera desde allí). */
   onMoveChapter?: (from: number, to: number) => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const headingId = useId();
   const [mods, setMods] = useState(modules);
@@ -355,7 +356,7 @@ export function StructureBoard({
   const dripLabels = useMemo(() => {
     const out = new Map<string, string>();
     if (!drip.mode) return out;
-    mods.flatMap((m) => m.lessons).filter((l) => l.published).forEach((l, i) => out.set(l.id, dripDayLabel(dripDayFor(drip, i, l.dripDays))));
+    mods.flatMap((m) => m.lessons).filter((l) => l.published).forEach((l, i) => out.set(l.id, dripDayText(dripDayFor(drip, i, l.dripDays), t)));
     return out;
   }, [mods, drip]);
 
@@ -375,7 +376,7 @@ export function StructureBoard({
           {/* En el índice estrecho del ordenador no caben: solo en el móvil (y en «Estructura»). */}
           <p
             className={`flex flex-wrap gap-1.5 text-xs ${compact ? "lg:hidden" : "mt-2"}`}
-            title={compact ? "Arrastra el número de un módulo, una lección o un capítulo para cambiar el orden." : "Arrastra desde los puntitos o usa las flechas para cambiar el orden."}
+            title={compact ? t("Arrastra el número de un módulo, una lección o un capítulo para cambiar el orden.") : t("Arrastra desde los puntitos o usa las flechas para cambiar el orden.")}
           >
             <span className="studio-count">{mods.length} {mods.length === 1 ? <Tr s={"módulo"} /> : <Tr s={"módulos"} />}</span>
             <span className="studio-count">{total} {total === 1 ? <Tr s={"lección"} /> : "lecciones"}</span>
@@ -450,24 +451,24 @@ export function StructureBoard({
                   aria-hidden
                   className="grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-faint hover:bg-sand hover:text-ink active:cursor-grabbing"
                   onPointerDown={(e) => startDrag(e, "module", m.id)}
-                  title="Arrastra para mover el módulo"
+                  title={t("Arrastra para mover el módulo")}
                   data-drag-module
                 >
                   <GripVertical className="h-4 w-4" />
                 </button>
                 <span className="studio-num shrink-0" aria-label={`Módulo ${mi + 1}`}><Tr s={ROMAN[mi] ?? mi + 1} /></span>
                 <ModuleName id={m.id} title={m.title} onSaved={(r) => setMsg(r)} />
-                <button type="button" className={iconBtn} disabled={mi === 0} onClick={() => moveModule(mi, -1)} aria-label={`Subir el módulo «${m.title}»`} data-move-module="up">
+                <button type="button" className={iconBtn} disabled={mi === 0} onClick={() => moveModule(mi, -1)} aria-label={t("Subir el módulo «{name}»", { name: m.title })} data-move-module="up">
                   <ArrowUp className="h-4 w-4" />
                 </button>
-                <button type="button" className={iconBtn} disabled={mi === mods.length - 1} onClick={() => moveModule(mi, 1)} aria-label={`Bajar el módulo «${m.title}»`} data-move-module="down">
+                <button type="button" className={iconBtn} disabled={mi === mods.length - 1} onClick={() => moveModule(mi, 1)} aria-label={t("Bajar el módulo «{name}»", { name: m.title })} data-move-module="down">
                   <ArrowDown className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   className={`${iconBtn} hover:text-rose`}
                   disabled={pending}
-                  aria-label={`Eliminar el módulo «${m.title}»`}
+                  aria-label={t("Eliminar el módulo «{name}»", { name: m.title })}
                   onClick={async () => {
                     if (!(await askConfirm(m.lessons.length ? `¿Eliminar «${m.title}» y sus ${m.lessons.length} lecciones? Tus alumnas perderán su progreso en ellas.` : `¿Eliminar «${m.title}»?`))) return;
                     const hadCurrent = !!current && m.lessons.some((l) => l.id === current.lessonId);
@@ -511,7 +512,7 @@ export function StructureBoard({
                           aria-hidden
                           className="grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-faint hover:bg-sand hover:text-ink active:cursor-grabbing"
                           onPointerDown={(e) => startDrag(e, "lesson", l.id)}
-                          title="Arrastra para mover la lección"
+                          title={t("Arrastra para mover la lección")}
                           data-drag-lesson
                         >
                           <GripVertical className="h-4 w-4" />
@@ -691,7 +692,7 @@ export function StructureBoard({
                         : "btn btn-ghost btn-sm"
                     }
                     disabled={busy === `add-${m.id}`}
-                    aria-label={`Añadir lección a «${m.title}»`}
+                    aria-label={t("Añadir lección a «{name}»", { name: m.title })}
                     onClick={() =>
                       run(`add-${m.id}`, () => addStudioLesson(productId, m.id), (r) => {
                         if (r.lessonId) go(`${editBase}/${r.lessonId}?nueva=1`);
@@ -721,13 +722,14 @@ export function StructureBoard({
 }
 
 function AddModuleButton({ productId, count, onSaved, tipOn }: { productId: string; count: number; onSaved: (r: StudioResult) => void; tipOn: ReturnType<typeof useHoverTip>["on"] }) {
+  const t = useT();
   const [saving, start] = useTransition();
   return (
     <button
       type="button"
       className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted transition hover:bg-sand/60 hover:text-ink lg:h-[2.1rem] lg:min-h-0 lg:w-[2.1rem] lg:justify-center lg:border lg:border-dashed lg:border-[#d9bf8c]/50 lg:px-0 lg:hover:border-[#d9bf8c]"
       disabled={saving}
-      aria-label={`Añadir el módulo ${count + 1}`}
+      aria-label={t("Añadir el módulo {n}", { n: count + 1 })}
       onClick={() => start(async () => onSaved(await addStudioModule(productId, "")))}
       {...tipOn({ sub: `Módulo ${ROMAN[count] ?? count + 1}`, title: "Añadir módulo" })}
     >

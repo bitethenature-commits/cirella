@@ -203,7 +203,7 @@ test.describe.serial("Verificación en dos pasos de la dueña", () => {
   test("la alumna entra como siempre, sin código", async ({ page }) => {
     await page.goto("/login");
     await page.locator("form", { hasText: "Laura Martín" }).getByRole("button").click();
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+    await page.waitForURL((u) => !u.pathname.endsWith("/login"));
     await expect(page).toHaveURL(/\/area/);
   });
 });

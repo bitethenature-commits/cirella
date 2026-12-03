@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * Próximas lunas nuevas y llenas y eclipses (lib/astro-calendar.ts; un eclipse ocupa el sitio de su luna), para proponer la fecha de un círculo de la
  * luna o de un directo: «Luna llena en Tauro · jue 5 nov». El círculo se propone a las 20:00 del día

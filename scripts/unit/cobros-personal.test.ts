@@ -110,10 +110,10 @@ test("la plataforma sigue exigiendo el webhook de Connect y la clave publicable"
 
 // ── Productos de pago en la web personal ──
 
-test("accessModesFor: la web personal que cobra ofrece el pago en la web primero (también sesiones)", () => {
+test("accessModesFor: la web personal ofrece PAID primero (también sesiones), cobre o no («Con solicitud» si no cobra)", () => {
   eq(accessModesFor("personal", "COURSE", true), ["PAID", "FREE_EMAIL", "EXTERNAL"]);
   eq(accessModesFor("personal", "SESSION", true), ["PAID", "EXTERNAL"]);
-  eq(accessModesFor("personal", "COURSE", false), ["FREE_EMAIL", "EXTERNAL"]);
+  eq(accessModesFor("personal", "COURSE", false), ["PAID", "FREE_EMAIL", "EXTERNAL"]);
   eq(defaultAccessMode("personal", "MEMBERSHIP", true), "PAID");
   eq(resolveAccessMode("PAID", "FREE_EMAIL", "personal", "COURSE", true), "PAID");
   eq(resolveAccessMode(undefined, "PAID", "personal", "SESSION", true), "PAID");

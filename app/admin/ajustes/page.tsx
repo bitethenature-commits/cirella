@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { isPersonalMode } from "@/lib/site-mode";
 import { PageHeader } from "../../panel/ui";
 import { savePersonalSettings, saveSettings } from "../actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export default async function AdminSettings({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {

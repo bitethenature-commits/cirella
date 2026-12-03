@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Un signo de la rueda: su temporada del último año y lo que pasó en ella. */
 export type WheelSector = {
@@ -197,13 +197,15 @@ function DegreeTicks() {
 
 /** «Hoy»: un punto dorado en el borde de fuera, con su rayita hasta el anillo. */
 function TodayMark({ deg }: { deg: number }) {
+  const t = useT();
   const a = pt(deg, R_SIGN);
   const b = pt(deg, R_OUT + 2);
   return (
     <g pointerEvents="none">
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#F0D9A4" strokeWidth="1.2" />
       <circle cx={b.x} cy={b.y} r="3.2" fill="#F0D9A4" stroke="#A9874A" strokeWidth="0.8">
-        <title><Tr s={"Hoy"} /></title>
+        {/* <title> solo admite texto (React 19): con <Tr> el cliente no coincide con el servidor. */}
+        <title>{t("Hoy")}</title>
       </circle>
     </g>
   );

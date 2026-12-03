@@ -6,7 +6,7 @@ import { ConfirmForm } from "@/components/ui/confirm-form";
 import { COMMENT_MAX } from "@/lib/community-rules";
 import { blockCommenter, deleteCommentAsOwner, hideComment, ownerReply, type ReplyState } from "./actions";
 import { deleteLessonCommentAsOwner, hideLessonComment, ownerLessonReply } from "../cursos/comentarios/actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Comentarios de una publicación (Comunidad) o de una lección (Cursos › Comentarios). */
 type Place = "post" | "lesson";

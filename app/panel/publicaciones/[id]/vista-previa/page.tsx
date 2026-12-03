@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreatorShell } from "@/components/creator-page/creator-shell";
@@ -8,10 +9,13 @@ import { POST_STATE_LABEL, postState } from "@/lib/posts";
 import { getPublicCreator } from "@/lib/public";
 import { tenantDb } from "@/lib/tenant";
 import { formatDate } from "@/lib/tz";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Vista previa", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Vista previa"), robots: { index: false } };
+}
 
 /** Vista previa de una publicación (también de un borrador), con el diseño de la página. Solo la dueña. */
 export default async function PostPreviewPage({ params }: { params: Promise<{ id: string }> }) {

@@ -4,7 +4,7 @@ import { Flash } from "@/components/ui/flash";
 import { CardImageFramer } from "@/components/panel/card-image-framer";
 import { DECK_DESCRIPTION_MAX, DECK_NAME_MAX } from "@/lib/oracle-rules";
 import { saveDeck, type DeckActionState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type EditableDeck = { id: string | null; name: string; description: string; backImageUrl: string | null; backFrame: string | null };
 

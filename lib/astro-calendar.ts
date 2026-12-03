@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * Cielo del mes para el calendario de la dueña: lunas nuevas y llenas, eclipses, conjunciones,
  * estaciones (cuando un cuerpo se pone retrógrado o directo) y los cambios de signo de la Luna.

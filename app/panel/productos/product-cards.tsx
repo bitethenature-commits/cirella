@@ -12,7 +12,7 @@ import { DeleteButton } from "@/components/ui/delete-button";
 import { deleteMessage } from "@/lib/delete-copy";
 import { Badge } from "../ui";
 import { deleteProduct, moveProduct } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /**

@@ -76,8 +76,9 @@ test("compatibilidad: los bloques de antes se leen tal cual y sin estilo salen c
   eq(d, old as EmailDesign);
   eq(d.style, undefined);
   const out = renderDesignHtml(d, { baseUrl: BASE });
-  ok(out.includes("font-size:24px") && out.includes("color:#0E1024") && out.includes('border-top:1px solid #E9E2D3'), out);
-  ok(out.includes('bgcolor="#0E1024"') && out.includes("color:#F6F1E7"), "el botón de siempre: tinta y crema");
+  // Sin estilo propio, el de siempre (DEFAULT_EMAIL_STYLE): títulos crema dorada, separador y botón dorados.
+  ok(out.includes("font-size:24px") && out.includes(`color:${DEFAULT_EMAIL_STYLE.heading}`) && out.includes('border-top:1px solid #6E5B3A'), out);
+  ok(out.includes(`bgcolor="${DEFAULT_EMAIL_STYLE.accent}"`) && out.includes("color:#0E1024"), "el botón de siempre: dorado con tinta");
 });
 
 test("readStyle: lo que falta o no vale, el de siempre", () => {
@@ -155,7 +156,7 @@ test("separador: línea, discontinuo y estrellitas con color", () => {
 test("lintDesign: contraste bajo, vídeo sin portada, redes vacías", () => {
   const w = lintDesign(
     design([
-      { id: "t", t: "title", text: "Hola", align: "left", size: "s", color: "#EEEEEE" },
+      { id: "t", t: "title", text: "Hola", align: "left", size: "s", color: "#222222" }, // oscuro sobre la tarjeta oscura de siempre
       { id: "v", t: "video", url: "https://youtu.be/dQw4w9WgXcQ", src: "", cover: "", title: "" },
       { id: "r", t: "social", links: {}, align: "center" },
       { id: "x", t: "text", body: "Un texto con suficientes letras para que no sea solo imágenes, de verdad." },

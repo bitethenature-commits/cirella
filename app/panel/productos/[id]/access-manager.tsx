@@ -7,7 +7,7 @@ import { Flash } from "@/components/ui/flash";
 import { ACCESS_END_CHOICES, ACCESS_END_LABEL, accessEndFrom, lastDayText, REMIND_BEFORE_DAYS, type AccessEndChoice } from "@/lib/access-end";
 import { dateKeyInTz } from "@/lib/tz";
 import { grantAccess, revokeAccess, setAccessEnd, type ActionState } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type AccessRow = {
   orderId: string;
@@ -25,13 +25,14 @@ export type AccessRow = {
 
 /** «Duración del acceso» + «Hasta un día concreto…», con la frase de lo que va a pasar. */
 export function AccessEndFields({ timeZone, idPrefix, choice, setChoice, date, setDate }: { timeZone: string; idPrefix: string; choice: AccessEndChoice; setChoice: (c: AccessEndChoice) => void; date: string; setDate: (d: string) => void }) {
+  const t = useT();
   const today = useMemo(() => dateKeyInTz(new Date(), timeZone), [timeZone]);
   const r = accessEndFrom({ choice, date, now: new Date(), timeZone });
   const sentence =
     choice === "none"
       ? "Tendrá acceso sin fecha de fin (hasta que se lo quites)."
       : r.ok && r.until
-        ? `Tendrá acceso hasta el ${lastDayText(r.until, timeZone)} (incluido). Le avisaremos ${REMIND_BEFORE_DAYS} días antes y ese día se cerrará solo.`
+        ? t("Tendrá acceso hasta el {date} (incluido). Le avisaremos {n} días antes y ese día se cerrará solo.", { date: lastDayText(r.until, timeZone), n: REMIND_BEFORE_DAYS })
         : choice === "date" && date && !r.ok
           ? r.error
           : null;

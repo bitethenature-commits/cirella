@@ -9,7 +9,7 @@ import { CHAPTER_GO, CHAPTER_NOW } from "./chapter-events";
 import { PieceFrame } from "./course-look";
 import { LessonBlock, type BlockContext } from "./lesson-blocks";
 import { LessonParts, type PlayerPart } from "./lesson-parts";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-models";
 
 export type ChapterContext = {
   /** Perfil propio de la alumna en «Mi energía» (null si aún no lo ha guardado). */

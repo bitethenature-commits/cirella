@@ -15,10 +15,13 @@ import { homeFoldPath } from "@/lib/site-sections";
 import { tenantDb } from "@/lib/tenant";
 import { Badge, PageHeader } from "../ui";
 import { deletePortalItem, movePortalItem, setPortalDays, togglePortalItem } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Portal de Noticias" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Portal de Noticias") };
+}
 
 /**
  * «Portal de Noticias»: lo que publica gratis para quien está suscrita a su newsletter y tiene cuenta

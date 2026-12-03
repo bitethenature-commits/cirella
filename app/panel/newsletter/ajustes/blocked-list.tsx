@@ -3,7 +3,7 @@ import { ConfirmForm } from "@/components/ui/confirm-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatDateTime } from "@/lib/tz";
 import { unblock } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export const BLOCK_REASON: Record<string, string> = { BOUNCE: "Rebote: la dirección no existe", COMPLAINT: "Lo marcó como spam", BLOCK: "Bloqueada por ti" };

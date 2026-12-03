@@ -138,24 +138,24 @@ export function SectionTools({
   return (
     <>
       <div ref={ref} data-canva-ui className="canva-tools absolute left-0 z-30 flex -translate-x-1/2 flex-col gap-1 md:left-auto md:right-full md:mr-4 md:translate-x-0" style={{ top }}>
-        {arrows && <ArrowPair axis="y" prevLabel={`Subir «${label}»`} nextLabel={`Bajar «${label}»`} onPrev={up} onNext={down} />}
+        {arrows && <ArrowPair axis="y" prevLabel={t("Subir «{name}»", { name: t(label) })} nextLabel={t("Bajar «{name}»", { name: t(label) })} onPrev={up} onNext={down} />}
       </div>
       {right && (
         <div data-canva-ui className="canva-tools absolute right-0 z-30 flex translate-x-1/2 flex-col items-start gap-1 md:left-full md:right-auto md:ml-4 md:translate-x-0" style={{ top }}>
           <div className="flex flex-col gap-1 md:flex-row">
             {onToggle && (
-              <Dot label={hidden ? `Mostrar «${label}» en la web` : `Ocultar «${label}»`} onClick={onToggle}>
+              <Dot label={hidden ? t("Mostrar «{name}» en la web", { name: t(label) }) : t("Ocultar «{name}»", { name: t(label) })} onClick={onToggle}>
                 {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </Dot>
             )}
             {onRemove && (
-              <Dot label={t(removeLabel ?? `Quitar «${label}» (vuelve con el +)`)} onClick={onRemove} className="hover:!bg-rose-900/80">
+              <Dot label={removeLabel ? t(removeLabel) : t("Quitar «{name}» (vuelve con el +)", { name: t(label) })} onClick={onRemove} className="hover:!bg-rose-900/80">
                 <X className="h-3.5 w-3.5" />
               </Dot>
             )}
             {/* En el móvil, «Diseño» es otro círculo (sus estilos van dentro). */}
             {onDesign && (
-              <Dot label={`Diseño de «${label}»`} onClick={onDesign} className="md:hidden">
+              <Dot label={t("Diseño de «{name}»", { name: t(label) })} onClick={onDesign} className="md:hidden">
                 <Palette className="h-3.5 w-3.5" />
               </Dot>
             )}
@@ -164,7 +164,7 @@ export function SectionTools({
           {/* «Diseño» arriba y, bajo una raya, sus estilos (Título dorado, Panel dorado, Tarjeta, Sin burbuja). */}
           {(extra || onDesign) && (
             <div className="hidden flex-col items-start gap-1 md:flex">
-              {onDesign && <ToolPill icon={Palette} label={t("Diseño")} title={`Diseño de «${label}»: letras, colores, tarjetas…`} onClick={onDesign} />}
+              {onDesign && <ToolPill icon={Palette} label={t("Diseño")} title={t("Diseño de «{name}»: letras, colores, tarjetas…", { name: t(label) })} onClick={onDesign} />}
               {onDesign && extra && <span aria-hidden className="my-1 h-px self-stretch bg-[#e9cc8e]/40" />}
               {extra}
             </div>
@@ -301,7 +301,8 @@ export function OrderItem({
   children: ReactNode;
 }) {
   const row = axis === "x";
-  const name = label ? ` «${label}»` : "";
+  const t = useT();
+  const nm = label ? t(label) : "";
   return (
     // El color de la raya, por si va en una lista con rayas entre medias (las preguntas).
     <div className="canva-order relative" data-dim={dim ? "" : undefined} style={{ borderColor: "var(--c-line)" }}>
@@ -314,18 +315,18 @@ export function OrderItem({
       >
         <ArrowPair
           axis={axis}
-          prevLabel={row ? `Mover${name} a la izquierda` : `Subir${name}`}
-          nextLabel={row ? `Mover${name} a la derecha` : `Bajar${name}`}
+          prevLabel={row ? (nm ? t("Mover «{name}» a la izquierda", { name: nm }) : t("Mover a la izquierda")) : nm ? t("Subir «{name}»", { name: nm }) : t("Subir")}
+          nextLabel={row ? (nm ? t("Mover «{name}» a la derecha", { name: nm }) : t("Mover a la derecha")) : nm ? t("Bajar «{name}»", { name: nm }) : t("Bajar")}
           onPrev={first ? null : () => onMove(-1)}
           onNext={last ? null : () => onMove(1)}
         />
         {onToggle && (
-          <Dot label={hidden ? `Mostrar${name} en la web` : `Ocultar${name}`} onClick={onToggle}>
+          <Dot label={hidden ? (nm ? t("Mostrar «{name}» en la web", { name: nm }) : t("Mostrar en la web")) : nm ? t("Ocultar «{name}»", { name: nm }) : t("Ocultar")} onClick={onToggle}>
             {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </Dot>
         )}
         {onRemove && (
-          <Dot label={`Quitar${name} (vuelve con el +)`} onClick={onRemove}>
+          <Dot label={nm ? t("Quitar «{name}» (vuelve con el +)", { name: nm }) : t("Quitar (vuelve con el +)")} onClick={onRemove}>
             <X className="h-3.5 w-3.5" />
           </Dot>
         )}

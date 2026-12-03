@@ -40,7 +40,7 @@ test("renewalKey usa la fecha ISO del periodo", () =>
 test("planFeeKey usa la fecha ISO de la renovación", () => eq(planFeeKey("c1", t0), `plan:c1:${t0.toISOString()}`));
 
 // ── Remitente ──
-test("formatFrom limpia comillas, <>, CR y LF", () => eq(formatFrom('Cirella "Luna" <x>\r\n', "hola@cirella.app"), '"Cirella x" <hola@cirella.app>'));
+test("formatFrom limpia comillas, <>, CR y LF", () => eq(formatFrom('Cirella "Luna" <x>\r\n', "hola@cirella.app"), '"Cirella Luna x" <hola@cirella.app>'));
 test("formatFrom recorta a 60 caracteres", () => eq(formatFrom("a".repeat(80), "h@c.app"), `"${"a".repeat(60)}" <h@c.app>`));
 test("formatFrom sin nombre usa Cirella", () => eq(formatFrom(" <> ", "h@c.app"), '"Cirella" <h@c.app>'));
 test("parseFromAddress con nombre", () => eq(parseFromAddress("Cirella <hola@cirella.app>"), { name: "Cirella", address: "hola@cirella.app" }));

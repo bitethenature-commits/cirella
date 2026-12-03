@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { formatDuration, formatSize } from "@/components/media/media-health";
 import { ADD_PART, type AddPartKind } from "@/lib/lesson-parts";
 import type { EditorFile } from "./part-card";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 const NOUN: Record<AddPartKind, string> = { VIDEO: "vídeos", AUDIO: "audios", PDF: "PDF", IMAGE: "imágenes", OTHER: "otros archivos" };
 

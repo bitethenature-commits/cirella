@@ -22,9 +22,11 @@ export function useT() {
 /**
  * Un texto fijo traducido, para usar dentro de cualquier componente (también los del servidor, que no tienen
  * hooks): `<Tr s="Escríbeme" />` o `<Tr s="Pago en {host}" vars={{ host }} />`. Fuera de la web (el Canva, el
- * panel) sale en español mientras el panel no tenga idiomas.
+ * panel) sale en español mientras el panel no tenga idiomas. Con `tv`, también se traducen los huecos que son texto
+ * (`<Tr s="{kind} en {sign}" vars={{ kind: "Luna nueva", sign: "Escorpio" }} tv />`).
  */
-export function Tr({ s, vars }: { s: string | null | undefined; vars?: TrVars }) {
+export function Tr({ s, vars, tv = false }: { s: string | null | undefined; vars?: TrVars; tv?: boolean }) {
   const locale = useLocale();
-  return <>{s ? tr(locale, s, vars) : s}</>;
+  const v = tv && vars ? Object.fromEntries(Object.entries(vars).map(([k, x]) => [k, typeof x === "string" ? tr(locale, x) : x])) : vars;
+  return <>{s ? tr(locale, s, v) : s}</>;
 }

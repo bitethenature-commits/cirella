@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/tz";
 import { Badge } from "../ui";
 import { deleteOrderAction, denySignupMember, renewSignupMember } from "./actions";
 import { RENEW_SOON_DAYS, type SignupRow } from "./signups-data";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /** Lo que es cada cosa, en palabras. */
 export const kindOf = (r: SignupRow) =>

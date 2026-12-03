@@ -6,7 +6,7 @@ import { m4a } from "../scripts/fixtures/iso-media";
 
 /**
  * Comunidad de Cirella (web personal, puerto 3101):
- *   · programa una publicación con un audio desde el estudio Comunidad (/panel/comunidad, al que lleva
+ *   · programa una publicación con un audio desde el estudio de Membresía (/panel/comunidad, al que lleva
  *     «Nueva publicación» de la ficha); al llegar su hora, el aviso por email sale a sus
  *     miembros con un enlace personal que abre la publicación (audio, ♥; comentar pide entrar);
  *   · comentarios y moderación: comenta Lucía, responde Cirella («Autora»), Cirella borra y, desde el Muro
@@ -38,11 +38,14 @@ async function login(page: Page, email: string) {
   await page.fill("#email", email);
   await page.fill("#password", "demo1234");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
-const href = (html: string, label: string) => html.match(new RegExp(`<a href="([^"]+)"[^>]*>${label}</a>`))?.[1]?.replace(/&amp;/g, "&") ?? "";
-const localValue = (d: Date) => d.toLocaleString("sv-SE", { timeZone: MADRID }).slice(0, 16).replace(" ", "T");
+/** El primer enlace del email cuya dirección encaja (los botones llevan su texto dentro de otras etiquetas). */
+const href = (html: string, url: RegExp) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")).find((u) => url.test(u)) ?? "";
+
+/** Las confirmaciones son una ventana de la propia página (components/ui/ask-confirm.ts): su botón de seguir. */
+const accept = (page: Page) => page.getByRole("dialog", { name: "Confirmar" }).getByRole("button").last().click();
 
 async function newPage(browser: Browser) {
   const ctx = await browser.newContext({ baseURL: PERSONAL, timezoneId: MADRID });
@@ -95,22 +98,30 @@ test.describe.serial("Comunidad: publicaciones, avisos, comentarios y fin de acc
     await page.goto(`/panel/productos/${circleId}`);
     await expect(page.getByText("Publicaciones de la comunidad")).toBeVisible();
     await page.getByRole("link", { name: "Nueva publicación" }).click();
-    await page.waitForURL(/\/panel\/membership\?nivel=/);
+    await page.waitForURL(/\/panel\/comunidad\?nivel=/);
     // El compositor sale abierto y con el nivel de la ficha elegido.
-    await expect(page.getByRole("radio", { name: /Luna completa/ })).toBeChecked();
-    await page.getByLabel("Título").fill(`${TAG} Meditación de luna llena`);
-    await page.getByLabel("Texto de la publicación").fill("Escúchala esta noche con una vela encendida.");
-    await page.getByTestId("post-attachments-input").setInputFiles({ name: "meditacion.m4a", mimeType: "audio/mp4", buffer: m4a({ durationSec: 840 }) });
-    await expect(page.locator('[data-attachment="AUDIO"]')).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Audio" })).toBeChecked();
-    await page.locator('label:has(input[value="schedule"])').click();
-    await page.getByLabel("Día y hora").fill(localValue(new Date(Date.now() + 3600_000)));
-    await expect(page.getByText(/Se publicará el .* \(hora de Madrid\)/)).toBeVisible();
-    await page.getByRole("button", { name: "Programar", exact: true }).click();
-    await page.waitForURL(/\/panel\/membership\?tab=programadas/);
-    await expect(page.getByText(/Programada para el/).first()).toBeVisible();
-    postId = (await prisma.membershipPost.findFirstOrThrow({ where: { title: `${TAG} Meditación de luna llena` } })).id;
-    await expect(page.locator(`[data-queue-post="${postId}"]`)).toBeVisible();
+    const composer = page.getByRole("form", { name: "Nueva publicación" });
+    await expect(composer.getByRole("radio", { name: /Luna completa/ })).toBeChecked();
+    // El título del muro y el de la publicación abierta son el mismo.
+    await composer.getByRole("textbox", { name: "Título" }).first().fill(`${TAG} Meditación de luna llena`);
+    await composer.getByRole("textbox", { name: "La frase de la tarjeta" }).fill("Para escuchar esta noche.");
+    await composer.getByRole("textbox", { name: "Texto", exact: true }).fill("Escúchala esta noche con una vela encendida.");
+    const chooser = page.waitForEvent("filechooser");
+    await composer.getByRole("button", { name: "Audio", exact: true }).click();
+    await (await chooser).setFiles({ name: "meditacion.m4a", mimeType: "audio/mp4", buffer: m4a({ durationSec: 840 }) });
+    await expect(composer.locator('input[name="attachmentIds"]')).toHaveCount(1);
+    // El primer audio pone el tipo «Podcast».
+    await expect(composer.getByRole("radio", { name: "Podcast" })).toBeChecked();
+    await composer.getByRole("radio", { name: /^Programar/ }).click();
+    // El calendario (lib/when-picker): un día del mes que viene y la hora.
+    await composer.getByRole("button", { name: "Mes siguiente" }).click();
+    await composer.locator("button[aria-label]:not([disabled])").filter({ hasText: /^\d{1,2}$/ }).nth(2).click();
+    await composer.getByLabel("Hora").fill("10:00");
+    await composer.getByRole("button", { name: /^Programar/ }).click();
+    await expect.poll(async () => (await prisma.membershipPost.findFirst({ where: { title: `${TAG} Meditación de luna llena` } }))?.id ?? null).not.toBeNull();
+    const created = await prisma.membershipPost.findFirstOrThrow({ where: { title: `${TAG} Meditación de luna llena` } });
+    postId = created.id;
+    expect(created.publishedAt!.getTime()).toBeGreaterThan(Date.now());
 
     // Antes de su hora, la miembro no la ve aunque conozca la dirección del archivo.
     const file = await prisma.productFile.findFirstOrThrow({ where: { postId } });
@@ -127,7 +138,7 @@ test.describe.serial("Comunidad: publicaciones, avisos, comentarios y fin de acc
     expect(mail.html).toContain("Incluye: 1 audio (14 min)");
 
     const { ctx, page: member } = await newPage(browser);
-    await member.goto(href(mail.html, "Leer la publicación"));
+    await member.goto(href(mail.html, /\/auth\/link\?t=/));
     await expect(member.getByRole("heading", { name: `${TAG} Meditación de luna llena` })).toBeVisible();
     expect(await member.locator("audio").first().getAttribute("src")).toMatch(/^\/api\/stream\//);
     await member.getByRole("button", { name: "Me gusta" }).click();
@@ -159,16 +170,16 @@ test.describe.serial("Comunidad: publicaciones, avisos, comentarios y fin de acc
     const reply = await prisma.membershipComment.findFirstOrThrow({ where: { postId, parentId: comment.id } });
     await expect.poll(() => prisma.emailMessage.count({ where: { dedupeKey: `reply:${reply.id}`, to: "lucia@example.com" } })).toBe(1);
 
-    owner.page.once("dialog", (d) => d.accept());
     await owner.page.locator(`#c-${comment.id}`).getByRole("button", { name: "Borrar comentario" }).first().click();
+    await accept(owner.page);
     await expect(owner.page.getByText("Comentario eliminado")).toBeVisible();
 
     // Moderación desde el Muro del estudio, en la propia publicación.
-    await owner.page.goto(`/panel/comunidad?nivel=${circleId}`);
+    await owner.page.goto(`/panel/comunidad?tab=muro&nivel=${circleId}`);
     const card = owner.page.locator(`[data-studio-post="${postId}"]`);
     await card.getByRole("button", { name: /Comentarios/ }).click();
-    owner.page.once("dialog", (d) => d.accept());
     await card.getByRole("button", { name: "No dejar comentar a Lucía T." }).click();
+    await accept(owner.page);
     await expect(card.getByText("No puede comentar").first()).toBeVisible();
     await owner.ctx.close();
 
@@ -178,7 +189,7 @@ test.describe.serial("Comunidad: publicaciones, avisos, comentarios y fin de acc
 
   test("Baja de los avisos y vuelta a activarlos", async ({ page }) => {
     const mail = await prisma.emailMessage.findFirstOrThrow({ where: { to: "lucia@example.com", template: "MEMBER_POST", dedupeKey: `post:${postId}:${lucia.id}` } });
-    await page.goto(href(mail.html, "Darme de baja"));
+    await page.goto(href(mail.html, /\/unsubscribe\/membership/));
     await page.getByRole("button", { name: "Darme de baja" }).click();
     await expect(page.getByRole("heading", { name: "Listo" })).toBeVisible();
     const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } });
@@ -220,7 +231,7 @@ test.describe.serial("Comunidad: publicaciones, avisos, comentarios y fin de acc
     const access = await prisma.access.findFirstOrThrow({ where: { userId: user.id, productId: circleId } });
     await prisma.access.update({ where: { id: access.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
     const viewer = await newPage(browser);
-    await viewer.page.goto(href(granted.html, "Entrar en la comunidad"));
+    await viewer.page.goto(href(granted.html, /\/auth\/link\?t=/));
     await expect(viewer.page.getByText(/Lo último|Pronto habrá|Ver publicaciones/)).toHaveCount(0);
     await viewer.ctx.close();
     runJob("caducidades");
@@ -274,7 +285,7 @@ test.describe.serial("Comunidad: publicaciones, avisos, comentarios y fin de acc
     await page.fill("#email", "lucia@example.com");
     await page.fill("#password", "demo1234");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+    await page.waitForURL((u) => !u.pathname.endsWith("/login"));
     await page.goto(`${PLATFORM}/area/membership/${circleId}`);
     await page.getByRole("link", { name: /Luna nueva en Libra/ }).click();
     await expect(page.getByText(/Mis tres intenciones ya están escritas/)).toBeVisible();

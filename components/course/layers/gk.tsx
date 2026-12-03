@@ -4,10 +4,10 @@ import { useId, useState } from "react";
 import { GK_CENTER, GK_VIEWBOX, KEY_BY_N, PATH_EDGES, SEQUENCES, SEQUENCE_BY_ID, SPHERE_BY_ID, SPHERES, inSequence, type SequenceId, type Sphere } from "@/components/models/data/gene-keys";
 import { GATE_BY_N, CENTRE_BY_ID } from "@/components/models/data/human-design";
 import { LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
-import { listEs, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
+import { listEs, listT, pieceT, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
 import { GK_LINES } from "./texts";
 import { KeyGrid } from "./key-grid";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Las capas de las Gene Keys: las esferas del Camino Dorado (con los números de la alumna dentro), las tres
@@ -71,19 +71,25 @@ export function gkMine(layer: GkLayer, { c }: LayerCtx): string[] {
   return [];
 }
 
-export function gkPiece(layer: GkLayer, key: string, { option, c, notes }: LayerCtx): SystemPiece {
+export function gkPiece(layer: GkLayer, key: string, ctx: LayerCtx): SystemPiece {
+  const { option, c, notes } = ctx;
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
   switch (layer) {
     case "gk-spheres": {
       const s = SPHERE_BY_ID[key];
       const seqId = option && option !== "all" ? (option as SequenceId) : s.sequence;
       const role = s.sequence !== seqId && s.also?.sequence === seqId ? s.also : null;
       const k = c ? KEY_BY_N.get(c.geneKeys.keys[key]) : null;
+      const line = c ? c.geneKeys.lines[key] : 0;
       return {
         glyph: k ? String(k.n) : "",
-        name: role ? `${role.name} (${s.name})` : s.name,
-        kicker: `${SEQUENCE_BY_ID[seqId].name} · ${s.source}`,
-        meaning: `${role?.meaning ?? s.meaning}\n\nContempla: ${role?.contemplation ?? s.contemplation}`,
-        personal: k ? `Tu llave ${k.n}.${c!.geneKeys.lines[key]}: de ${k.shadow} (sombra) a ${k.gift} (don) y ${k.siddhi} (siddhi). Línea ${c!.geneKeys.lines[key]}: ${GK_LINES[c!.geneKeys.lines[key] - 1].name.toLowerCase()}.` : null,
+        name: role ? `${t(role.name)} (${t(s.name)})` : t(s.name),
+        kicker: `${t(SEQUENCE_BY_ID[seqId].name)} · ${t(s.source)}`,
+        meaning: `${t(role?.meaning ?? s.meaning)}\n\n${t("Contempla: {text}", { text: t(role?.contemplation ?? s.contemplation) })}`,
+        personal: k
+          ? t("Tu llave {at}: de {shadow} (sombra) a {gift} (don) y {siddhi} (siddhi). Línea {line}: {name}.", { at: `${k.n}.${line}`, shadow: t(k.shadow), gift: t(k.gift), siddhi: t(k.siddhi), line, name: low(t(GK_LINES[line - 1].name)) })
+          : null,
       };
     }
     case "gk-sequences": {
@@ -91,10 +97,10 @@ export function gkPiece(layer: GkLayer, key: string, { option, c, notes }: Layer
       const spheres = SPHERES.filter((s) => inSequence(s, seq.id));
       return {
         glyph: "",
-        name: seq.name,
-        kicker: `${seq.subtitle} · ${seq.question}`,
-        meaning: `${seq.description}\n\nSus esferas: ${listEs(spheres.map((s) => nameIn(s, seq.id)))}.`,
-        personal: c ? `Tus llaves aquí: ${spheres.map((s) => `${nameIn(s, seq.id)} ${c.geneKeys.keys[s.id]}.${c.geneKeys.lines[s.id]}`).join(" · ")}.` : null,
+        name: t(seq.name),
+        kicker: `${t(seq.subtitle)} · ${t(seq.question)}`,
+        meaning: `${t(seq.description)}\n\n${t("Sus esferas: {list}.", { list: listT(spheres.map((s) => t(nameIn(s, seq.id))), t) })}`,
+        personal: c ? t("Tus llaves aquí: {list}.", { list: spheres.map((s) => `${t(nameIn(s, seq.id))} ${c.geneKeys.keys[s.id]}.${c.geneKeys.lines[s.id]}`).join(" · ") }) : null,
       };
     }
     case "gk-keys": {
@@ -105,10 +111,18 @@ export function gkPiece(layer: GkLayer, key: string, { option, c, notes }: Layer
       const where = spheresWith(c, n);
       return {
         glyph: String(n),
-        name: `Llave ${n} · ${k.gift}`,
-        kicker: `${k.shadow} → ${k.gift} → ${k.siddhi}`,
-        meaning: `Sombra: ${k.shadow}. Don: ${k.gift}. Siddhi: ${k.siddhi}.\n\nSu compañera de programación es la llave ${p.n} (de ${p.shadow} a ${p.gift} y ${p.siddhi}): están enfrente en la rueda y se equilibran. Contemplar una ayuda a abrir la otra.${gate ? `\n\nEn Human Design es la puerta ${n}, ${gate.name}, en el centro ${CENTRE_BY_ID[gate.centre].name}.` : ""}`,
-        personal: c ? (where.length ? `Está en tu ${listEs(where.map((s) => `${s.name} (línea ${c.geneKeys.lines[s.id]})`))}.` : "No está en tu perfil hologenético.") : null,
+        name: t("Llave {n} · {gift}", { n, gift: t(k.gift) }),
+        kicker: `${t(k.shadow)} → ${t(k.gift)} → ${t(k.siddhi)}`,
+        meaning: [
+          t("Sombra: {shadow}. Don: {gift}. Siddhi: {siddhi}.", { shadow: t(k.shadow), gift: t(k.gift), siddhi: t(k.siddhi) }),
+          t("Su compañera de programación es la llave {n} (de {shadow} a {gift} y {siddhi}): están enfrente en la rueda y se equilibran. Contemplar una ayuda a abrir la otra.", { n: p.n, shadow: t(p.shadow), gift: t(p.gift), siddhi: t(p.siddhi) }),
+          gate ? t("En Human Design es la puerta {n}, {name}, en el centro {centre}.", { n, name: t(gate.name), centre: t(CENTRE_BY_ID[gate.centre].name) }) : "",
+        ].filter(Boolean).join("\n\n"),
+        personal: c
+          ? where.length
+            ? t("Está en tu {list}.", { list: listT(where.map((s) => t("{name} (línea {line})", { name: t(s.name), line: c.geneKeys.lines[s.id] })), t) })
+            : t("No está en tu perfil hologenético.")
+          : null,
       };
     }
     case "gk-spectrum": {
@@ -117,12 +131,24 @@ export function gkPiece(layer: GkLayer, key: string, { option, c, notes }: Layer
       const k = KEY_BY_N.get(n)!;
       const where = spheresWith(c, n);
       const note = notes?.[f]?.trim();
+      const v = { n, shadow: t(k.shadow), gift: t(k.gift), siddhi: t(k.siddhi) };
+      const lv = { shadow: low(t(k.shadow)), gift: low(t(k.gift)), siddhi: low(t(k.siddhi)) };
       return {
         glyph: String(n),
-        name: `${sp.name} de la llave ${n}: ${k[f]}`,
-        kicker: sp.kicker,
-        meaning: `${sp.meaning}\n\nEn la llave ${n}, la escalera sube así: de ${k.shadow} (sombra) a ${k.gift} (don) y a ${k.siddhi} (siddhi). ${f === "shadow" ? `Aquí la energía es ${k.shadow.toLowerCase()}: no es un error, es el punto de partida.` : f === "gift" ? `Cuando contemplas tu ${k.shadow.toLowerCase()} sin huir, aparece ${k.gift.toLowerCase()}.` : `Más allá del esfuerzo, ${k.gift.toLowerCase()} se vuelve ${k.siddhi.toLowerCase()}.`}${note ? `\n\n${note}` : ""}`,
-        personal: c ? (where.length ? `Es tu llave de ${listEs(where.map((s) => s.name))}.` : "No está en tu perfil hologenético.") : null,
+        name: t("{level} de la llave {n}: {name}", { level: t(sp.name), n, name: t(k[f]) }),
+        kicker: t(sp.kicker),
+        meaning: [
+          t(sp.meaning),
+          `${t("En la llave {n}, la escalera sube así: de {shadow} (sombra) a {gift} (don) y a {siddhi} (siddhi).", v)} ${
+            f === "shadow"
+              ? t("Aquí la energía es {shadow}: no es un error, es el punto de partida.", lv)
+              : f === "gift"
+                ? t("Cuando contemplas tu {shadow} sin huir, aparece {gift}.", lv)
+                : t("Más allá del esfuerzo, {gift} se vuelve {siddhi}.", lv)
+          }`,
+          note ?? "",
+        ].filter(Boolean).join("\n\n"),
+        personal: c ? (where.length ? t("Es tu llave de {list}.", { list: listT(where.map((s) => t(s.name)), t) }) : t("No está en tu perfil hologenético.")) : null,
       };
     }
     case "gk-lines": {
@@ -131,10 +157,10 @@ export function gkPiece(layer: GkLayer, key: string, { option, c, notes }: Layer
       const where = c ? SPHERES.filter((s) => c.geneKeys.lines[s.id] === n) : [];
       return {
         glyph: String(n),
-        name: `Línea ${n} · ${l.name}`,
-        kicker: "Cómo vives la llave en esa esfera",
-        meaning: l.meaning,
-        personal: c ? (where.length ? `La tienen tu ${listEs(where.map((s) => `${s.name} (${c.geneKeys.keys[s.id]}.${n})`))}.` : "Ninguna de tus esferas tiene esta línea.") : null,
+        name: t("Línea {n} · {name}", { n, name: t(l.name) }),
+        kicker: t("Cómo vives la llave en esa esfera"),
+        meaning: t(l.meaning),
+        personal: c ? (where.length ? t("La tienen tu {list}.", { list: listT(where.map((s) => `${t(s.name)} (${c.geneKeys.keys[s.id]}.${n})`), t) }) : t("Ninguna de tus esferas tiene esta línea.")) : null,
       };
     }
   }
@@ -364,6 +390,7 @@ function FrequencyMark({ f, x, y, s, color }: { f: "shadow" | "gift" | "siddhi";
 }
 
 export function GkDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProps & { layer: GkLayer }) {
+  const tt = useT();
   const t = useT();
   const own = new Set(mine);
   const c = ctx.c;
@@ -386,7 +413,7 @@ export function GkDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
       return (
         <NightPanel>
           <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-            <KeyGrid selected={n} colorOf={(x) => colors.get(x) ?? null} tapKey={(x) => tap(`${x}:${f}`, `Llave ${x}`)} legend={t("En color, tus llaves (por secuencia)")} />
+            <KeyGrid selected={n} colorOf={(x) => colors.get(x) ?? null} tapKey={(x) => tap(`${x}:${f}`, tt("Llave {n}", { n: x }))} legend={t("En color, tus llaves (por secuencia)")} />
             <SpectrumLadder n={n} selected={f} tap={(fr, l) => tap(`${n}:${fr}`, l)} />
           </div>
         </NightPanel>
@@ -400,6 +427,7 @@ export function GkDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
 
 /** Las 64 llaves en una retícula de 8 × 8: las de la alumna, de cristal en el color de su secuencia; la elegida, con halo dorado, y su compañera de programación, con un filete dorado. */
 function KeysGrid({ selected, keys, tap, c }: { selected: string; keys: string[]; tap: DiagramProps["tap"]; c: LayerCtx["c"] }) {
+  const tt = useT();
   const t = useT();
   const p = usePrefix();
   const inKeys = new Set(keys);
@@ -422,7 +450,7 @@ function KeysGrid({ selected, keys, tap, c }: { selected: string; keys: string[]
           const usable = inKeys.has(k);
           const r = on ? 19 : 15.5;
           return (
-            <g key={n} {...(usable ? tap(k, `Llave ${n}`) : {})} opacity={usable ? 1 : 0.22}>
+            <g key={n} {...(usable ? tap(k, tt("Llave {n}", { n })) : {})} opacity={usable ? 1 : 0.22}>
               {on && <circle cx={cx} cy={cy} r={30} fill={`url(#${p}goldglow)`} />}
               {seq ? (
                 <>
@@ -452,6 +480,7 @@ function KeysGrid({ selected, keys, tap, c }: { selected: string; keys: string[]
 
 /** Sombra, don y siddhi como una escalera de tres peldaños: abajo la sombra, en medio el don y arriba el siddhi. */
 function SpectrumLadder({ n, selected, tap }: { n: number; selected: Freq; tap: (f: Freq, label: string) => Record<string, unknown> }) {
+  const tt = useT();
   const p = usePrefix();
   const k = KEY_BY_N.get(n)!;
   const STEPS: { f: Freq; x: number; y: number; fill: string; text: string; sub: string }[] = [
@@ -460,7 +489,7 @@ function SpectrumLadder({ n, selected, tap }: { n: number; selected: Freq; tap: 
     { f: "siddhi", x: 130, y: 54, fill: `url(#${p}lsiddhi)`, text: NIGHT, sub: "#6B5A33" },
   ];
   return (
-    <svg viewBox="0 0 320 320" className="mx-auto block h-auto w-full max-w-[26rem] select-none" role="group" aria-label={`Sombra, don y siddhi de la llave ${n}`}>
+    <svg viewBox="0 0 320 320" className="mx-auto block h-auto w-full max-w-[26rem] select-none" role="group" aria-label={tt("Sombra, don y siddhi de la llave {n}", { n })}>
       <GkDefs p={p} />
       <defs>
         <linearGradient id={`${p}lsiddhi`} x1="0" y1="0" x2="0" y2="1">
@@ -567,6 +596,7 @@ function SpectrumPyramid({ selected, tap, c, option }: { selected: string; tap: 
 
 /** Las seis líneas como un hexagrama del I Ching (la 1 abajo): a la derecha, las esferas de la alumna que la tienen. */
 function LinesHexagram({ selected, own, tap, c }: { selected: string; own: Set<string>; tap: DiagramProps["tap"]; c: LayerCtx["c"] }) {
+  const tt = useT();
   const t = useT();
   const p = usePrefix();
   return (
@@ -581,7 +611,7 @@ function LinesHexagram({ selected, own, tap, c }: { selected: string; own: Set<s
           const y = 26 + i * 50;
           const holders = c ? SPHERES.filter((s) => c.geneKeys.lines[s.id] === n) : [];
           return (
-            <g key={n} {...tap(k, `Línea ${n}`)}>
+            <g key={n} {...tap(k, tt("Línea {n}", { n }))}>
               <rect x="20" y={y - 4} width="280" height="42" rx="12" fill={on ? "rgb(233 204 142 / .12)" : "transparent"} />
               {on && <rect x="62" y={y + 6} width="134" height="22" rx="6" fill="#E9CC8E" opacity="0.45" filter={`url(#${p}blur)`} />}
               <text x="40" y={y + 17} textAnchor="middle" dominantBaseline="central" fontSize="22" fontFamily="Georgia, serif" fill={on || m ? "#E9CC8E" : STAR} fillOpacity={on || m ? 1 : 0.7}>

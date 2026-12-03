@@ -13,7 +13,7 @@ import {
   type PageConfig,
 } from "@/lib/page-config";
 import { SITE_TEXT_MAX, SITE_TEXTS, type SiteTextKey } from "@/lib/site-texts";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Los campos de cada parte de la portada (accesos, «Sobre mí», sistemas, lecturas, botones, redes, contacto,
@@ -220,7 +220,7 @@ export function LinksFields({ cfg, set, linkTargets }: WithLinks) {
           <div key={l.id} className="rounded-xl border border-line bg-white p-3">
             <div className="grid gap-2 sm:grid-cols-2">
               <input className="input h-10 text-sm" placeholder={t("Texto del botón")} value={l.label} onChange={(e) => set("links", cfg.links.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)))} />
-              <LinkInput value={l.url} ariaLabel="Enlace del botón principal" placeholder="https://… o elige una de tus páginas" targets={linkTargets} onChange={(v) => set("links", cfg.links.map((x) => (x.id === l.id ? { ...x, url: v } : x)))} />
+              <LinkInput value={l.url} ariaLabel={t("Enlace del botón principal")} placeholder={t("https://… o elige una de tus páginas")} targets={linkTargets} onChange={(v) => set("links", cfg.links.map((x) => (x.id === l.id ? { ...x, url: v } : x)))} />
             </div>
             <div className="mt-2 flex items-center gap-2 text-xs">
               <label className="flex items-center gap-1.5">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireCreator } from "@/lib/auth";
@@ -9,9 +10,12 @@ import { isPersonalMode } from "@/lib/site-mode";
 import { sitePageLinkTargets } from "@/lib/site-pages.server";
 import { PageHeader } from "../../ui";
 import { PortalForm } from "../portal-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
-export const metadata: Metadata = { title: "Nuevo en el portal" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Nuevo en el portal") };
+}
 
 export default async function NewPortalItemPage() {
   const { creator } = await requireCreator();

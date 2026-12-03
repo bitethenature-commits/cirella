@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * El cielo de un círculo de la luna: la luna nueva o llena más cercana a su fecha (±4 días), el signo
  * en el que está y una frase sobre esa energía. Lo usa la ficha del círculo en lugar de la foto.

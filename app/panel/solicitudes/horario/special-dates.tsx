@@ -6,7 +6,7 @@ import { Flash } from "@/components/ui/flash";
 import { specialHoursLabel } from "@/lib/special-hours";
 import { labelToMinutes } from "@/lib/tz";
 import { addSpecialHours, addTimeBlock, type HorarioState } from "../reservas-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * «Fechas especiales»: de un día a otro trabajas en estas franjas (en la zona que elijas: si viajas a

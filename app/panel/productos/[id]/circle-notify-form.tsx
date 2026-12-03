@@ -2,7 +2,7 @@
 import { Loader2, Send } from "lucide-react";
 import { useActionState, useState } from "react";
 import { notifyCircleRecording, type NotifyResult } from "./circle-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type NotifyPerson = { userId: string; label: string; email: string; via: string; noticedAt: string | null };
 

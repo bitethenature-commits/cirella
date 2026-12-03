@@ -1,5 +1,5 @@
 
-import { Tr } from "@/lib/i18n/client";export function AdminTable({ head, children, minWidth = 720 }: { head: string[]; children: React.ReactNode; minWidth?: number }) {
+import { Tr } from "@/lib/i18n/client-panel";export function AdminTable({ head, children, minWidth = 720 }: { head: string[]; children: React.ReactNode; minWidth?: number }) {
   return (
     <div className="card overflow-x-auto">
       <table className="w-full text-sm" style={{ minWidth }}>

@@ -5,7 +5,7 @@ import { Flash } from "@/components/ui/flash";
 import { ImageUpload, uploadImageInfo } from "@/components/ui/image-upload";
 import { CODE_BRAND_MAX, CODE_CODE_MAX, CODE_DESCRIPTION_MAX, CODE_PHOTOS_MAX, CODE_REC_TEXT_MAX, CODE_RECS_MAX, CODE_URL_MAX, type CodePhoto, type CodeRecommendation } from "@/lib/discount-codes";
 import { saveDiscountCode, saveDiscountCodeInline, type CodeActionState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 

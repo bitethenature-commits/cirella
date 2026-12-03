@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/money";
 import { CounterCard, PageHeader, PersonDot } from "../ui";
 import { renewsSoon, SignupItem } from "./signup-item";
 import { listSignups, RENEW_SOON_DAYS, signupFilters, SIGNUPS_PAGE, type SignupRow } from "./signups-data";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /** Una persona con todo lo suyo (sus inscripciones, de la más urgente a la más antigua). */

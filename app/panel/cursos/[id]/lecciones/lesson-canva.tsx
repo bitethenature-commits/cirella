@@ -42,7 +42,7 @@ import { CourseCanvaShell, type CanvaCourse, type CanvaPanel } from "./course-ca
 import { CourseDesignPanel, PieceDesignPanel, useCourseLook } from "./design-panel";
 import { BlockBar, BlockEdit, MediaBar } from "./piece-edit";
 import { InlineRich } from "./inline-rich";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type CanvaLesson = {
   id: string;
@@ -238,6 +238,7 @@ export function LessonCanva({
   /** Recién creada: el título, seleccionado para escribirlo encima. */
   fresh?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const base = `/panel/cursos/${course.id}/lecciones`;
   const viewHref = `/area/courses/${course.id}?leccion=${lesson.id}`;
@@ -815,7 +816,7 @@ export function LessonCanva({
       data-canva-ui
       className="btn btn-primary btn-sm"
       disabled={room <= 0}
-      title={hasChapters ? `Un capítulo nuevo detrás del ${ch + 1}` : "Lo que ya tiene la lección pasa a ser el capítulo 1"}
+      title={hasChapters ? t("Un capítulo nuevo detrás del {n}", { n: ch + 1 }) : t("Lo que ya tiene la lección pasa a ser el capítulo 1")}
       onClick={() => addBlock("CHAPTER")}
     >
       <Plus className="h-4 w-4" />{" "}<Tr s={"Añadir capítulo"} /></button>
@@ -1019,7 +1020,7 @@ export function LessonCanva({
               <p className="eyebrow"><Tr s={"Lección"} />{" "}{place.number}{" "}<Tr s={"de"} />{" "}{place.total}
               </p>
               <div className="flex flex-wrap items-center gap-1.5" data-canva-ui>
-                <div className="inline-flex h-7 items-center rounded-full bg-white/90 p-0.5 shadow-soft ring-1 ring-black/5" role="radiogroup" aria-label="Estado de la lección">
+                <div className="inline-flex h-7 items-center rounded-full bg-white/90 p-0.5 shadow-soft ring-1 ring-black/5" role="radiogroup" aria-label={t("Estado de la lección")}>
                   {([false, true] as const).map((v) => {
                     const on = published === v;
                     return (
@@ -1029,7 +1030,7 @@ export function LessonCanva({
                         role="radio"
                         aria-checked={on}
                         onClick={() => setPublished(v)}
-                        title={v ? "La ven tus alumnas" : "Solo la ves tú"}
+                        title={v ? t("La ven tus alumnas") : t("Solo la ves tú")}
                         className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[0.7rem] font-semibold transition ${on ? (v ? "bg-[#e7f3ec] text-[#2f6b4a]" : "bg-[#f8efdc] text-[#8a6420]") : "text-muted hover:text-ink"}`}
                       >
                         {on && <span className={`h-1.5 w-1.5 rounded-full ${v ? "bg-[#2f6b4a]" : "bg-[#c99a3c]"}`} />}

@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { courseStudents } from "@/lib/course-studio";
 import { dateKeyInTz, formatDate } from "@/lib/tz";
 import { loadStudioCourse } from "../load";
 import { StudioHeader } from "../studio-header";
 import { StudentsView } from "./students-view";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
-export const metadata: Metadata = { title: "Alumnas del curso" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Alumnas del curso") };
+}
 
 /** «hoy», «ayer», «hace 5 días» o la fecha (por días de su zona horaria). */
 function activity(at: Date, now: Date, tz: string): string {

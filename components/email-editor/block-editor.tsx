@@ -22,7 +22,7 @@ import { normalizeLinkInput } from "@/lib/rich-text-edit";
 import { videoEmbed } from "@/lib/video-embed";
 import { ColorField } from "./color-field";
 import { FontSelect, Segmented } from "./style-panel";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Los ajustes de un bloque del email (colores, tamaños, enlaces, fotos, vídeo…). Los usa el editor

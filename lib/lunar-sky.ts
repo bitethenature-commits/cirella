@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * El cielo de la Luna para el modelo del ciclo lunar (components/models/lunar-model.tsx): fase, signo,
  * distancia, lunaciones exactas, perigeos y apogeos, superlunas, eclipses, salida y puesta, la Luna

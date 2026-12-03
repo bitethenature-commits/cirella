@@ -6,7 +6,7 @@ import { LookPreview } from "@/components/email-editor/look-preview";
 import { StylePanel } from "@/components/email-editor/style-panel";
 import type { EmailStyle } from "@/lib/email-blocks";
 import { saveTemplate, startFromTemplate } from "../actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Creador de una plantilla, como un lienzo: a un lado copiar el aspecto de otra plantilla y todos los

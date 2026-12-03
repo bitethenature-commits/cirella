@@ -6,7 +6,7 @@ import { describeRequirements, payoutView, storedRequirements } from "@/lib/payo
 import { Badge } from "@/app/panel/ui";
 import { startPayoutOnboarding } from "@/app/panel/ajustes/cobros/actions";
 import { getT } from "@/lib/i18n/server";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 type PayoutCreator = Pick<Creator, "status" | "payoutProvider" | "payoutStatus" | "payoutChargesEnabled" | "payoutPayoutsEnabled" | "payoutRequirements">;
 

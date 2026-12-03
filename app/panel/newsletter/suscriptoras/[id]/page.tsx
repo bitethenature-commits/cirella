@@ -10,7 +10,7 @@ import { Badge, PageHeader, PersonDot } from "../../../ui";
 import { requireNewsletterOwner } from "../../guard";
 import { STATUS_TONE } from "../../labels";
 import { deleteSubscriber, ownerUnsubscribe, resendConfirmationAction, updateSubscriber } from "../actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";

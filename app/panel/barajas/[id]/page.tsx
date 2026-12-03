@@ -15,10 +15,13 @@ import { resolveTheme, themeStyle } from "@/lib/templates";
 import { Badge, PageHeader } from "../../ui";
 import { deleteCard, deleteDeck, moveCard, toggleDeck } from "../actions";
 import { DeckForm } from "../deck-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Baraja" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Baraja") };
+}
 
 const CARD_FLASH: Record<string, string> = { nueva: "Carta añadida.", guardada: "Carta guardada.", borrada: "Carta borrada." };
 

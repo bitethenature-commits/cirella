@@ -9,7 +9,7 @@ import { profileSummary } from "@/lib/birth-profiles-rules";
 import { BirthProfileEditor } from "./birth-profile-editor";
 import { cn } from "./model-kit";
 import { ENERGY_PATH, ModelGateScope, useModelGate, type GatedModel, type ModelGateInfo, type ModelGateState } from "./model-gate-scope";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 export type { GatedModel, ModelGateInfo } from "./model-gate-scope";
 

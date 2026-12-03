@@ -42,10 +42,13 @@ import { Composer } from "./composer";
 import { Reschedule } from "./reschedule";
 import { QueueFolders } from "./queue-folders";
 import { emptyComposerPost, loadComposerPost, loadMembers, loadQueue, loadStats, loadTiers, loadWall, wallKinds } from "./data";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Membresía" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Membresía") };
+}
 
 const TABS = [
   { key: "publicar", label: "Publicar y programar", hint: "Crear, programar y borradores", icon: CalendarClock },
@@ -239,6 +242,7 @@ async function Cards({ creator }: { creator: CreatorRow }) {
 // ── Muro ──
 
 async function Wall({ owner, tiers, tierId, composer, before, kind, search, q }: { owner: Owner; tiers: Tiers; tierId: string | null; composer: React.ReactNode; before: Date | null; kind: string | null; search: string | null; q: (o: Partial<SP>) => string }) {
+  const t = await getT();
   const tier = tierId ? tiers.find((t) => t.id === tierId) : null;
   const ids = tier ? [tier.id, ...tier.includes] : tiers.map((t) => t.id);
   const [wall, kinds] = await Promise.all([loadWall(owner, tiers, tierId, before, { kind, search }), wallKinds(owner, ids)]);
@@ -264,7 +268,7 @@ async function Wall({ owner, tiers, tierId, composer, before, kind, search, q }:
         {tierId && <input type="hidden" name="nivel" value={tierId} />}
         {kind && <input type="hidden" name="tipo" value={kind} />}
         <Search className="h-4 w-4 shrink-0 text-gold" aria-hidden />
-        <input name="buscar" defaultValue={search ?? ""} placeholder="Buscar en las publicaciones…" aria-label="Buscar en las publicaciones" className="min-w-0 flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-faint" />
+        <input name="buscar" defaultValue={search ?? ""} placeholder={t("Buscar en las publicaciones…")} aria-label={t("Buscar en las publicaciones")} className="min-w-0 flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-faint" />
         {search && (
           <Link href={q({ buscar: undefined, antes: undefined })} className="text-xs text-muted hover:text-ink"><Tr s={"Quitar"} /></Link>
         )}
@@ -318,6 +322,7 @@ async function Wall({ owner, tiers, tierId, composer, before, kind, search, q }:
 type Picker = { minAt: string; moonDates: { title: string; date: string; time: string }[]; cityLabel: string };
 
 async function Queue({ owner, tiers, composer, picker, folder }: { owner: Owner; tiers: Tiers; composer: React.ReactNode; picker: Picker; folder: "programadas" | "borradores" | null }) {
+  const t = await getT();
   const { scheduled, drafts } = await loadQueue(owner, null);
   type Row = (typeof drafts)[number];
   const card = (p: Row, state: "SCHEDULED" | "DRAFT", at: string, label: string) => (
@@ -353,7 +358,7 @@ async function Queue({ owner, tiers, composer, picker, folder }: { owner: Owner;
           {
             key: "programadas",
             title: "Lo que va a salir",
-            hint: `Programadas · nadie las ve hasta su hora (de ${tzCity(owner.timezone)})`,
+            hint: t("Programadas · nadie las ve hasta su hora (de {city})", { city: tzCity(owner.timezone) }),
             empty: "No hay nada programado aquí.",
             items: scheduled.map((p) => ({ id: p.id, tierId: p.productId, node: card(p, "SCHEDULED", p.at, `Cambiar día · ${p.label}`) })),
           },
@@ -380,6 +385,7 @@ const STATUS: Record<"active" | "canceled" | "expired", { label: string; tone: "
 };
 
 async function Members({ owner, tiers, tierId }: { owner: Owner; tiers: Tiers; tierId: string | null; q: (o: Partial<SP>) => string }) {
+  const t = await getT();
   const tier = tiers.find((t) => t.id === tierId) ?? tiers[tiers.length - 1];
   const rows = await loadMembers(owner, tier.id);
   const counts = { active: rows.filter((r) => r.status === "active").length, canceled: rows.filter((r) => r.status === "canceled").length, expired: rows.filter((r) => r.status === "expired").length };
@@ -387,7 +393,7 @@ async function Members({ owner, tiers, tierId }: { owner: Owner; tiers: Tiers; t
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Activas" value={counts.active} />
-        <Stat label="Canceladas" value={counts.canceled} hint="Hasta fin de periodo" />
+        <Stat label="Canceladas" value={counts.canceled} hint={t("Hasta fin de periodo")} />
         <Stat label="Terminadas" value={counts.expired} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

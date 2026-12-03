@@ -68,7 +68,8 @@ export const memberPostFormSchema = z
     // La frase de la tarjeta en el muro.
     summary: z.string().trim().max(SUMMARY_MAX, `La frase de la tarjeta admite ${SUMMARY_MAX} caracteres`).default(""),
     body: z.string().max(BODY_MAX, `El texto admite ${BODY_MAX.toLocaleString("es-ES")} caracteres`).default(""),
-    bodyFormat: z.unknown().transform((v) => parseTextFormat(v === undefined ? undefined : v)),
+    // .optional(): con Zod 4 un z.unknown() con transform exige la clave; sin el campo, formato de antes.
+    bodyFormat: z.unknown().optional().transform((v) => parseTextFormat(v === undefined ? undefined : v)),
     kind: z.enum(MEMBER_POST_KINDS).catch("TEXT"),
     mediaUrl: z
       .string()

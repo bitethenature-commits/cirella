@@ -5,7 +5,7 @@ import { BODY_INFO, ELEMENT_HUE, HOUSES, SIGNS, bodyInHouseText, bodyInSignText,
 import { longitude, speed, type Point } from "@/lib/astro-calendar";
 import { spreadLongitudes } from "@/lib/natal-chart";
 import { LAYER_KEYS, TEN_PLANETS, type AstroLayer } from "@/lib/lesson-blocks";
-import { C, ROMAN, degIn, listEs, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, ROMAN, degIn, listEs, listT, pieceT, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
 import { WK_GOLD as GOLD, WK_INK as INK } from "./wheel-kit";
 import { ELEMENT_TEXT, RETRO } from "./astro2-texts";
 import { aspectOf, balanceOf, planetsOf, skyAt, type Planet, type Pos } from "./astro2-calc";
@@ -13,7 +13,9 @@ import { SVG, glyph, name } from "./astro2";
 import { MODALITY_HUE } from "./astro-wheels";
 import { MODALITY_TEXT } from "./texts";
 import { WheelBase, WheelDefs, useWheelIds } from "./wheel-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useLocale, useT } from "@/lib/i18n/client-models";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
+import { makeT, type TFn } from "@/lib/i18n/dict";
 
 /**
  * Tres capas más de astrología: el balance de elementos y cualidades comparado con otra persona (dos paneles
@@ -30,9 +32,9 @@ const MODALITIES: Modality[] = ["cardinal", "fijo", "mutable"];
 const RETRO_PLANETS = ["mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"] as const;
 const POINT_OF: Record<string, Point> = { mercury: "Mercury", venus: "Venus", mars: "Mars", jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptune", pluto: "Pluto" };
 const DAY = 86_400_000;
-const fmtShort = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "");
-const fmtLong = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
-const where = (lon: number) => `${degIn(lon)} de ${SIGNS[signIndex(lon)].name}`;
+const fmtShort = (d: Date, locale: Locale = "es") => d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "short" }).replace(".", "");
+const fmtLong = (d: Date, locale: Locale = "es") => d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" });
+const where = (lon: number, t: TFn = makeT("es")) => t("{deg} de {sign}", { deg: degIn(lon), sign: t(SIGNS[signIndex(lon)].name) });
 const thisYear = () => new Date().getFullYear();
 
 /* ------------------------------------------------- planeta + signo + casa */
@@ -123,20 +125,34 @@ export function astro3Mine(layer: Astro3Layer, { c }: LayerCtx): string[] {
 
 export function astro3Piece(layer: Astro3Layer, key: string, ctx: LayerCtx): SystemPiece {
   const ps = planetsOf(ctx.c?.chart);
+  const t = pieceT(ctx);
+  const loc = ctx.locale ?? "es";
+  const nm = (id: string) => t(name(id));
   switch (layer) {
     case "astro-balance-compare": {
       const isEl = (ELEMENTS as string[]).includes(key);
       const os = planetsOf(ctx.other?.chart);
-      const who = ctx.others?.[ctx.otherIndex ?? 0]?.name ?? "la otra persona";
+      const who = ctx.others?.[ctx.otherIndex ?? 0]?.name ?? t("la otra persona");
       const mine = balanceOf(ps)[key] ?? [];
       const theirs = balanceOf(os)[key] ?? [];
-      const line = (n: string, l: string[]) => `${n}: ${l.length ? `${l.length} (${listEs(l)})` : "ninguno"}`;
+      const line = (n: string, l: string[]) => `${n}: ${l.length ? `${l.length} (${listT(l.map((x) => t(x)), t)})` : t("ninguno")}`;
+      const me = line(t("Tú"), mine);
       return {
         glyph: "",
-        name: isEl ? key : `${MODALITY_TEXT[key as Modality].name} · ${MODALITY_TEXT[key as Modality].verb}`,
-        kicker: SIGNS.filter((s) => (isEl ? s.element === key : s.modality === key)).map((s) => s.name).join(", "),
-        meaning: isEl ? ELEMENT_TEXT[key] : MODALITY_TEXT[key as Modality].meaning,
-        personal: !ps.length ? null : !os.length ? `${line("Tú", mine)}. Guarda en «Mi energía» los datos de otra persona para comparar.` : `${line("Tú", mine)}.\n${line(who, theirs)}.${mine.length === theirs.length ? "\nAquí estáis igual." : mine.length > theirs.length ? `\nTú pones más de esta energía; ${who} la encuentra en ti.` : `\n${who} pone más de esta energía; tú la encuentras en esa relación.`}`,
+        name: isEl ? t(key) : `${t(MODALITY_TEXT[key as Modality].name)} · ${t(MODALITY_TEXT[key as Modality].verb)}`,
+        kicker: SIGNS.filter((s) => (isEl ? s.element === key : s.modality === key)).map((s) => t(s.name)).join(", "),
+        meaning: isEl ? t(ELEMENT_TEXT[key]) : t(MODALITY_TEXT[key as Modality].meaning),
+        personal: !ps.length
+          ? null
+          : !os.length
+            ? `${me}. ${t("Guarda en «Mi energía» los datos de otra persona para comparar.")}`
+            : `${me}.\n${line(who, theirs)}.\n${
+                mine.length === theirs.length
+                  ? t("Aquí estáis igual.")
+                  : mine.length > theirs.length
+                    ? t("Tú pones más de esta energía; {who} la encuentra en ti.", { who })
+                    : t("{who} pone más de esta energía; tú la encuentras en esa relación.", { who })
+              }`,
       };
     }
     case "astro-retro-dates": {
@@ -146,10 +162,18 @@ export function astro3Piece(layer: Astro3Layer, key: string, ctx: LayerCtx): Sys
       const natal = ps.find((p) => p.id === key);
       return {
         glyph: glyph(key),
-        name: `${name(key)} retrógrado`,
-        kicker: r?.how ?? "",
-        meaning: `${r?.meaning ?? ""}\n\nEn ${y}: ${list.length ? list.map((p) => `del ${fmtShort(p.start)} al ${fmtShort(p.end)}`).join("; ") : "no se pone retrógrado"}.`,
-        personal: natal ? (natal.retro ? `Naciste con ${name(key)} retrógrado. ${r?.natal ?? ""}` : `Tu ${name(key)} natal es directo, en ${where(natal.lon)}.`) : null,
+        name: t("{planet} retrógrado", { planet: nm(key) }),
+        kicker: r?.how ? t(r.how) : "",
+        meaning: `${r?.meaning ? t(r.meaning) : ""}\n\n${
+          list.length
+            ? t("En {year}: {list}.", { year: y, list: list.map((p) => t("del {from} al {to}", { from: fmtShort(p.start, loc), to: fmtShort(p.end, loc) })).join("; ") })
+            : t("En {year}: no se pone retrógrado.", { year: y })
+        }`,
+        personal: natal
+          ? natal.retro
+            ? `${t("Naciste con {planet} retrógrado.", { planet: nm(key) })} ${r?.natal ? t(r.natal) : ""}`
+            : t("Tu {planet} natal es directo, en {where}.", { planet: nm(key), where: where(natal.lon, t) })
+          : null,
       };
     }
     case "astro-combos": {
@@ -166,10 +190,20 @@ export function astro3Piece(layer: Astro3Layer, key: string, ctx: LayerCtx): Sys
       const inHouse = mine && mine.house === h;
       return {
         glyph: glyph(p),
-        name: `${body.name} en ${sign.name}, casa ${ROMAN[h - 1]}`,
-        kicker: `${sign.element} ${sign.modality} · ${house.keyword}`,
-        meaning: [bodyInSignText(body, sign), noteS, bodyInHouseText(body, house), noteH].filter(Boolean).join("\n\n"),
-        personal: !mine ? null : inSign && inHouse ? `Es tu ${body.name}: en ${sign.name}, casa ${ROMAN[h - 1]}.` : `Tu ${body.name} está en ${sign.name}${mine.house ? `, casa ${ROMAN[mine.house - 1]}` : ""}.${inSign ? " El signo coincide." : ""}${inHouse ? " La casa coincide." : ""}`,
+        name: t("{planet} en {sign}, casa {house}", { planet: t(body.name), sign: t(sign.name), house: ROMAN[h - 1] }),
+        kicker: `${t(sign.element)} ${t(sign.modality)} · ${t(house.keyword)}`,
+        meaning: [bodyInSignText(body, sign, loc), noteS, bodyInHouseText(body, house, loc), noteH].filter(Boolean).join("\n\n"),
+        personal: !mine
+          ? null
+          : inSign && inHouse
+            ? t("Es tu {planet}: en {sign}, casa {house}.", { planet: t(body.name), sign: t(sign.name), house: ROMAN[h - 1] })
+            : [
+                mine.house
+                  ? t("Tu {planet} está en {sign}, casa {house}.", { planet: t(body.name), sign: t(SIGNS[signIndex(mine.lon)].name), house: ROMAN[mine.house - 1] })
+                  : t("Tu {planet} está en {sign}.", { planet: t(body.name), sign: t(SIGNS[signIndex(mine.lon)].name) }),
+                inSign ? t("El signo coincide.") : "",
+                inHouse ? t("La casa coincide.") : "",
+              ].filter(Boolean).join(" "),
       };
     }
   }
@@ -256,7 +290,9 @@ function Bars({ title, ps, selected, tap, own }: { title: string; ps: Pos[]; sel
 
 /** Los retrógrados por años: el planeta, sus fechas y la carta de cada fecha (o en doble rueda con la tuya). */
 function RetroDates({ selected, tap, ctx, own }: { selected: string; tap: Tap; ctx: LayerCtx; own: Set<string> }) {
+  const tt = useT();
   const t = useT();
+  const locale = useLocale();
   const [year, setYear] = useState(thisYear);
   const [pick, setPick] = useState(0);
   const [withChart, setWithChart] = useState(false);
@@ -273,7 +309,7 @@ function RetroDates({ selected, tap, ctx, own }: { selected: string; tap: Tap; c
       {/* Los planetas que se ponen retrógrados. */}
       <div className="mb-2 flex flex-wrap justify-center gap-1.5">
         {RETRO_PLANETS.map((p) => (
-          <span key={p} {...tap(p, `${name(p)} retrógrado`)} onClickCapture={() => setPick(0)} className="cursor-pointer rounded-full border px-2.5 py-1 text-[0.72rem] font-semibold" style={chip(p === selected)}>
+          <span key={p} {...tap(p, tt("{planet} retrógrado", { planet: tt(name(p)) }))} onClickCapture={() => setPick(0)} className="cursor-pointer rounded-full border px-2.5 py-1 text-[0.72rem] font-semibold" style={chip(p === selected)}>
             <Tr s={own.has(p) ? "★ " : ""} />
             {glyph(p)} {name(p)}
           </span>
@@ -290,7 +326,7 @@ function RetroDates({ selected, tap, ctx, own }: { selected: string; tap: Tap; c
         </button>
         {periods.map((p, i) => (
           <button key={i} type="button" onClick={() => setPick(i)} className="rounded-full border px-2.5 py-1 font-semibold tabular-nums" style={chip(p === period)}>
-            {fmtShort(p.start)} – {fmtShort(p.end)}
+            {fmtShort(p.start, locale)} – {fmtShort(p.end, locale)}
           </button>
         ))}
         {!periods.length && <span className="text-muted"><Tr s={"Ese año no se pone retrógrado."} /></span>}
@@ -298,7 +334,7 @@ function RetroDates({ selected, tap, ctx, own }: { selected: string; tap: Tap; c
       {period && (
         <>
           <RetroWheel planet={selected} sky={sky} natal={both ? natal : []} period={period} />
-          <p className="mt-1 text-center text-[0.75rem] text-ink/80"><Tr s={"Del"} />{" "}{fmtLong(period.start)}{" "}<Tr s={"al"} />{" "}{fmtLong(period.end)}{" "}<Tr s={"· de"} />{" "}{where(period.lonStart)} a {where(period.lonEnd)}
+          <p className="mt-1 text-center text-[0.75rem] text-ink/80"><Tr s={"Del"} />{" "}{fmtLong(period.start, locale)}{" "}<Tr s={"al"} />{" "}{fmtLong(period.end, locale)}{" "}<Tr s={"· de"} />{" "}{where(period.lonStart, t)}{" "}<Tr s={"a"} />{" "}{where(period.lonEnd, t)}
           </p>
           <div className="mt-2 flex justify-center">
             <button type="button" className="rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold disabled:opacity-50" style={chip(withChart)} onClick={() => setWithChart((w) => !w)} disabled={!natal.length}>
@@ -306,7 +342,7 @@ function RetroDates({ selected, tap, ctx, own }: { selected: string; tap: Tap; c
             </button>
           </div>
           {both && (
-            <p className="mt-1 text-center text-[0.68rem] text-muted"><Tr s={"Dentro, tu carta · fuera, el cielo del"} />{" "}{fmtShort(period.start)}
+            <p className="mt-1 text-center text-[0.68rem] text-muted"><Tr s={"Dentro, tu carta · fuera, el cielo del"} />{" "}{fmtShort(period.start, locale)}
               {hits.length ? ` · toca tu ${listEs(hits.map((h) => name(h.id)))}` : ""}
             </p>
           )}
@@ -318,6 +354,7 @@ function RetroDates({ selected, tap, ctx, own }: { selected: string; tap: Tap; c
 
 /** Tres listas: planetas, signos y casas. Cada toque cambia una parte de la combinación. */
 function Combos({ selected, tap, ctx }: { selected: string; tap: Tap; ctx: LayerCtx }) {
+  const tt = useT();
   const { p, s, h } = parseCombo(selected);
   const natal = ctx.c?.chart.bodies.find((x) => x.id === p);
   const btn = (on: boolean, mineHere: boolean) =>
@@ -356,7 +393,7 @@ function Combos({ selected, tap, ctx }: { selected: string; tap: Tap; ctx: Layer
           </button>
         ))}
       </div>
-      <p className="col-span-3 mt-1 text-center text-[0.68rem] text-muted"><Tr s={"★ dónde está tu"} />{" "}{name(p)}{" "}<Tr s={"· toca un planeta, un signo y una casa"} /></p>
+      <p className="col-span-3 mt-1 text-center text-[0.68rem] text-muted"><Tr s={"★ dónde está tu {planet} · toca un planeta, un signo y una casa"} vars={{ planet: tt(name(p)) }} /></p>
     </div>
   );
 }
@@ -379,6 +416,7 @@ const dm = (lon: number) => {
  * los aspectos entre los dos.
  */
 function RetroWheel({ planet, sky, natal, period }: { planet: string; sky: Pos[]; natal: Pos[]; period: RetroPeriod }) {
+  const tt = useT();
   const t = useT();
   const ids = useWheelIds();
   const two = natal.length > 0;
@@ -434,7 +472,7 @@ function RetroWheel({ planet, sky, natal, period }: { planet: string; sky: Pos[]
   const arcTo = period.lonStart < period.lonEnd ? period.lonStart + 360 : period.lonStart;
   return (
     <>
-    <svg viewBox="0 0 340 340" className={SVG} role="group" aria-label={`${name(planet)} retrógrado`}>
+    <svg viewBox="0 0 340 340" className={SVG} role="group" aria-label={tt("{planet} retrógrado", { planet: tt(name(planet)) })}>
       <WheelDefs ids={ids} />
       <WheelBase ids={ids} r={R_OUT} />
       {/* Los signos y sus grados. */}

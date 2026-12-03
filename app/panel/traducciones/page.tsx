@@ -8,10 +8,13 @@ import { collectCreatorTexts, hashText, LANGS, type Lang } from "@/lib/i18n/cont
 import { translationEnabled } from "@/lib/i18n/translate-ai";
 import { Badge, PageHeader } from "../ui";
 import { retranslateAction, saveTranslationAction, translateMissingAction } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Traducciones" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Traducciones") };
+}
 
 const LANG_NAME: Record<Lang, string> = { de: "Alemán", en: "Inglés", es: "Español" };
 

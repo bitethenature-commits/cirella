@@ -64,7 +64,8 @@ export function fortuneOf(chart: Chart | null | undefined): number | null {
 /** La casa de una longitud en la carta (si hay hora). */
 export const houseIn = (chart: Chart | null | undefined, lon: number) => (chart?.houses ? houseOf(lon, chart.houses.cusps) : undefined);
 
-export type Found = { key: string; planets: string[] };
+/** Una figura de la carta. En un stellium, `sign` y `names` (para decirlo en otro idioma). */
+export type Found = { key: string; planets: string[]; sign?: number; names?: string[] };
 
 /** Las figuras de aspectos de la carta: gran trígono, T-cuadrada, gran cruz, yod, cometa y stellium. */
 export function findPatterns(ps: Pos[]): Found[] {
@@ -102,7 +103,7 @@ export function findPatterns(ps: Pos[]): Found[] {
     }
   for (let s = 0; s < 12; s++) {
     const here = ps.filter((p) => signIndex(p.lon) === s);
-    if (here.length >= 3) out.push({ key: "stellium", planets: [`en ${SIGNS[s].name}: ${listNames(name(here))}`] });
+    if (here.length >= 3) out.push({ key: "stellium", planets: [`en ${SIGNS[s].name}: ${listNames(name(here))}`], sign: s, names: name(here) });
   }
   // Sin repetidos (la misma figura vista desde otro planeta).
   const seen = new Set<string>();

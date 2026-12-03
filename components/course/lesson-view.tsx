@@ -4,7 +4,7 @@ import { splitLead } from "@/lib/lesson-parts";
 import { ChapterLesson, type ChapterContext } from "./chapter-lesson";
 import { PieceFrame } from "./course-look";
 import { LeadPart, LessonParts, type PlayerPart } from "./lesson-parts";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-models";
 import { getT } from "@/lib/i18n/server";
 
 export type LessonViewData = {

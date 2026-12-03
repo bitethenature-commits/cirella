@@ -20,7 +20,7 @@ import { Badge } from "../../ui";
 import { OrderExtras } from "./order-extras";
 import { RefundForm } from "./refund-form";
 import { Flash } from "@/components/ui/flash";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 const REFUND_TONE: Record<string, "success" | "warning" | "danger"> = { SUCCEEDED: "success", PENDING: "warning", FAILED: "danger" };

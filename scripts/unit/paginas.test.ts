@@ -4,7 +4,8 @@
  * Funciones puras y render de los bloques (sin BD ni servidor).
  */
 import React, { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderRaw } from "react-dom/server";
+import { LocaleProvider } from "../../lib/i18n/client";
 import sharp from "sharp";
 import { ContentBlocks } from "../../components/creator-page/content-blocks";
 import { LegacyText } from "../../components/rich-text/legacy-text";
@@ -41,6 +42,10 @@ import {
 } from "../../lib/site-pages";
 import { RESERVED_PRODUCT_SLUGS } from "../../lib/slug";
 import { eq, ok, test } from "./harness";
+
+// La web va en alemán por defecto (lib/i18n/config.ts): estas pruebas miran el HTML con los textos tal cual,
+// en español, así que pintan dentro de su LocaleProvider.
+const renderToStaticMarkup = (el: React.ReactElement) => renderRaw(createElement(LocaleProvider, { locale: "es", children: el }));
 
 void React;
 const CID = "cabc1234567890";
@@ -187,7 +192,8 @@ test("imageSrcSet con el ancho real: sin variantes más grandes que la imagen", 
 
 // ── Páginas extra ──
 test("sitePagePath y sitePageSlugBase", () => {
-  eq(sitePagePath("ana", "sobre-mi", true), "/aboutme");
+  eq(sitePagePath("ana", "sobre-mi", true), "/sobre-mi");
+  eq(sitePagePath("ana", "aboutme", true), "/aboutme");
   eq(sitePagePath("ana", "sobre-mi", false), "/ana/p/sobre-mi");
   eq(sitePageSlugBase("Sobre mí"), "sobre-mi");
   eq(sitePageSlugBase("¡!", ""), "pagina");
@@ -253,7 +259,7 @@ const render = (blocks: unknown[], hidden: string[] = []) =>
 test("ContentBlocks: un bloque de antes pinta el mismo texto que LegacyText «links»", () => {
   const body = "Hola https://example.com/x\n\nSegundo";
   const html = render([{ id: "a", title: "T", body }]);
-  const legacy = renderToStaticMarkup(createElement(LegacyText, { text: body, flavor: "links", className: "cp-muted space-y-3 text-[0.95rem] leading-relaxed mt-3" }));
+  const legacy = renderToStaticMarkup(createElement(LegacyText, { text: body, flavor: "links", className: "cp-muted space-y-3 leading-relaxed text-[0.95rem] mt-3" }));
   ok(html.includes(legacy), html);
   ok(html.includes('<h3 class="cp-display'));
 });
@@ -299,8 +305,8 @@ test("ContentBlocks: foto y texto, tarjetas enlazadas, cita y trayectoria", () =
     { id: "q", kind: "quote", text: "Recordar quién eres", author: "Cirella" },
     { id: "t", kind: "timeline", title: "Mi trayectoria", items: [{ label: "2018", title: "Empiezo" }] },
   ], ["lectura"]);
-  ok(html.includes('data-side="right"') && html.includes("sm:order-last"));
-  ok(html.includes("<strong>8 años</strong>"), html);
+  ok(html.includes('data-side="right"') && html.includes(" order-last"), "foto a la derecha, también en el móvil");
+  ok(html.includes('<strong class="font-semibold">8 años</strong>'), html);
   ok(/<a href="\/ana\/p\/human-design" class="cp-card cp-card-hover/.test(html), "la tarjeta entera es el enlace");
   ok(!html.includes('href="/ana/lectura"'), "sin enlace hacia un producto oculto");
   ok(html.includes("<blockquote") && html.includes("Cirella</figcaption>"));

@@ -9,8 +9,8 @@ const SEEDED_SUBJECT = "Compra confirmada: Lectura de Human Design";
 
 async function demoLogin(page: Page, label: string) {
   await page.goto("/login");
-  await page.locator("form", { hasText: label }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.locator("form").filter({ has: page.getByText(label, { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
 test.describe.serial("Buzón protegido", () => {

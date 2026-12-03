@@ -7,10 +7,13 @@ import { isPersonalMode } from "@/lib/site-mode";
 import { sitePageLinkTargets } from "@/lib/site-pages.server";
 import { PageHeader } from "../../ui";
 import { PostForm } from "../post-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Nueva publicación" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Nueva publicación") };
+}
 
 export default async function NewPostPage() {
   const t = await getT();

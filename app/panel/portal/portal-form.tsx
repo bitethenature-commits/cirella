@@ -7,7 +7,7 @@ import { UPLOAD_CANCELLED, uploadFile } from "@/components/ui/upload-client";
 import { LinkInput, type LinkTarget } from "@/components/panel/blocks/link-input";
 import { mediaKindFor, PORTAL_BODY_MAX, PORTAL_KIND_LABEL, PORTAL_KINDS, PORTAL_PHOTOS_MAX, PORTAL_SUMMARY_MAX, PORTAL_TITLE_MAX, type PortalKind } from "@/lib/portal-rules";
 import { savePortalItem, type PortalActionState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type EditablePortalItem = {
   id: string | null;

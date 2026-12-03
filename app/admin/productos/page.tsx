@@ -9,7 +9,7 @@ import { Badge, PageHeader } from "../../panel/ui";
 import { setProductStatusAdmin } from "../actions";
 import { AdminTable, td } from "../ui";
 import { platformOnly } from "../platform-only";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {

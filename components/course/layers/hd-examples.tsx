@@ -4,7 +4,8 @@ import { useMemo, useState, type ComponentProps } from "react";
 import { humanDesignAt, type HumanDesign } from "@/lib/human-design-calc";
 import { MiniBodygraph } from "./hd";
 import { NightChips } from "./night";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useLocale, useT } from "@/lib/i18n/client-models";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 
 /**
  * Bodygraphs de ejemplo para los modelos donde enseñar el propio no basta (la definición, los 5 tipos):
@@ -40,7 +41,7 @@ export function exampleHd(iso: string): HumanDesign {
   return hd;
 }
 
-const fmt = (iso: string) => new Date(`${iso}:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const fmt = (iso: string, locale: Locale) => new Date(`${iso}:00Z`).toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** El bodygraph de un ejemplo de la pieza elegida; tocarla otra vez enseña el siguiente. */
 export function ExampleBodygraph({
@@ -59,6 +60,8 @@ export function ExampleBodygraph({
   /** Cómo se pinta el ejemplo (colores de las islas, nombres de los centros…). */
   extra?: (hd: HumanDesign) => Partial<ComponentProps<typeof MiniBodygraph>>;
 }) {
+  const locale = useLocale();
+  const t = useT();
   const [idx, setIdx] = useState(0);
   const [last, setLast] = useState(selected);
   if (last !== selected) {
@@ -80,7 +83,7 @@ export function ExampleBodygraph({
       <MiniBodygraph hd={hd} {...(hd && extra ? extra(hd) : {})} />
       <NightChips items={items} selected={selected} mine={own} tap={tapChip} />
       {iso && (
-        <p className="pb-1 text-center text-[0.66rem]" style={{ color: "rgb(251 246 236 / .65)" }}><Tr s={"Ejemplo"} />{" "}{(idx % n) + 1}{" "}<Tr s={"de"} />{" "}{n}{" "}<Tr s={"· nacimiento del"} />{" "}{fmt(iso)}{" "}<Tr s={"· toca otra vez «"} /><Tr s={label} /><Tr s={"» para ver otro"} /></p>
+        <p className="pb-1 text-center text-[0.66rem]" style={{ color: "rgb(251 246 236 / .65)" }}><Tr s={"Ejemplo {i} de {n} · nacimiento del {date} · toca otra vez «{label}» para ver otro"} vars={{ i: (idx % n) + 1, n, date: fmt(iso, locale), label: t(label) }} /></p>
       )}
     </>
   );

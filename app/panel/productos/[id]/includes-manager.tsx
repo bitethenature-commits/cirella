@@ -4,7 +4,7 @@ import { BookOpen, Loader2, UsersRound } from "lucide-react";
 import { startTransition, useActionState } from "react";
 import { Flash } from "@/components/ui/flash";
 import { saveInclusions, type ActionState } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type IncludeOption = { id: string; type: string; title: string; emoji: string | null; draft: boolean; lessons: number };
 

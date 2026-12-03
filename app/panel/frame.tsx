@@ -7,7 +7,7 @@ import { Check, ChevronUp, Copy, ExternalLink, LogOut, Settings, ShieldCheck, Sh
 import { PanelLanguage } from "@/components/panel/panel-language";
 import type { PanelNavPrefs } from "@/lib/panel-prefs";
 import { EDGE_LABEL, frameSlot, panelNavFor, type FrameSlot, type PanelNavFlags, type PanelNavItem } from "./nav-items";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 // Por tramos: «/panel/pagina» no se marca en «/panel/paginas».
 const isActive = (path: string, href: string) => (href === "/panel" ? path === "/panel" : path === href || path.startsWith(`${href}/`));

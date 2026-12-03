@@ -5,7 +5,7 @@ import { BODIES, CHAKRA_INFO, GRANTHIS, K_CHAKRAS, NADIS, POSITIONS, SERPENT, te
 import { SubtleBody } from "./kundalini-figure";
 import { NightStage } from "./layer-explorer";
 import { ModelFrame, PanelBody, PanelHeading, PanelIdle, ToolButton } from "./model-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * El modelo principal de Kundalini. Dos partes:

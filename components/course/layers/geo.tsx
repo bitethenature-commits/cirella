@@ -3,9 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { SIGNS, type Element } from "@/components/models/data/astrology";
 import type { AstroLayer } from "@/lib/lesson-blocks";
-import { C, signIndex, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
+import { C, pieceT, signIndex, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
 import { Astrolabe, NIGHT_GOLD, NightChips, NightDefs, NightPanel, STAR, usePrefix } from "./night";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Geometría sagrada por partes: del punto y el círculo a la vesica, la flor de la vida, el cubo de Metatrón,
@@ -179,14 +179,26 @@ export function geoMine(layer: GeoLayer, { c }: LayerCtx): string[] {
 }
 
 export function geoPiece(layer: GeoLayer, key: string, ctx: LayerCtx): SystemPiece {
-  const t = TX[layer][key] ?? { name: key, kicker: "", meaning: "" };
+  const tx = TX[layer][key] ?? { name: key, kicker: "", meaning: "" };
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
   const own = geoMine(layer, ctx).includes(key);
   const el = sunElement(ctx.c);
+  const lp = lifePath(ctx.c?.profile.date);
   let personal: string | null = null;
-  if (own && (layer === "geo-numbers" || layer === "geo-tree")) personal = `${lifeLine(ctx.c)}: ${layer === "geo-numbers" ? "esta es tu forma." : "esta es tu esfera en el árbol."}`;
-  if (own && (layer === "geo-platonic" || layer === "geo-metatron") && el) personal = `Tu Sol está en un signo de ${el.toLowerCase()}: esta es tu forma.`;
+  if (own && lp && (layer === "geo-numbers" || layer === "geo-tree")) {
+    const tree = layer === "geo-tree";
+    personal = lp.master
+      ? tree
+        ? t("Tu número de vida es el {n} (vienes del {m}, un número maestro): esta es tu esfera en el árbol.", { n: lp.n, m: lp.master })
+        : t("Tu número de vida es el {n} (vienes del {m}, un número maestro): esta es tu forma.", { n: lp.n, m: lp.master })
+      : tree
+        ? t("Tu número de vida es el {n}: esta es tu esfera en el árbol.", { n: lp.n })
+        : t("Tu número de vida es el {n}: esta es tu forma.", { n: lp.n });
+  }
+  if (own && (layer === "geo-platonic" || layer === "geo-metatron") && el) personal = t("Tu Sol está en un signo de {element}: esta es tu forma.", { element: low(t(el)) });
   const extra = layer === "geo-tree" ? TREE_NOTE : layer === "geo-platonic" ? PLATONIC_NOTE : "";
-  return { glyph: layer === "geo-numbers" ? key : "", name: t.name, kicker: t.kicker, meaning: t.meaning + extra, personal };
+  return { glyph: layer === "geo-numbers" ? key : "", name: t(tx.name), kicker: t(tx.kicker), meaning: t(tx.meaning + extra), personal };
 }
 
 /* ------------------------------------------------------------ cómo se dibuja */

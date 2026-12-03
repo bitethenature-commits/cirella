@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { requireCreator } from "@/lib/auth";
 import { listBirthProfiles } from "@/lib/birth-profiles";
 import { tenantDb } from "@/lib/tenant";
@@ -13,7 +14,10 @@ import { PageHeader } from "../ui";
 import { ModelsCatalog, type LayerRow } from "./catalog";
 import type { FullUse } from "./full-models";
 
-export const metadata: Metadata = { title: "Modelos" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Modelos") };
+}
 
 /**
  * «Modelos»: todos los modelos de la web en un sitio, por tipo. Los modelos completos (los del bloque

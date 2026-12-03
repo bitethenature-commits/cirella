@@ -1,6 +1,6 @@
 import { Badge } from "@/app/panel/ui";
 import { LEGAL_FIELD_LABEL, legalIdentityMissing, type LegalIdentity } from "@/lib/legal";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /** «Completos» o «Faltan: NIF, dirección…» de la identidad legal de la creadora. */
 export function LegalIdentityStatus({ creator }: { creator: Partial<LegalIdentity> }) {

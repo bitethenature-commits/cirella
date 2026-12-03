@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * La carta natal calculada: de la hora local de nacimiento y el lugar a las posiciones, los ángulos,
  * las casas y los aspectos. Puro (sin React, sin red): lo usan la carta interactiva

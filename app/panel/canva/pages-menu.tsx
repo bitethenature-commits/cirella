@@ -8,7 +8,7 @@ import { SITE_PAGE_STATE_LABEL, type SitePageState } from "@/lib/site-pages";
 import { deleteSitePageAction, moveSitePageAction } from "../paginas/actions";
 import { canvaHref } from "./canva-ui";
 import { AREA_PAGES, LEGAL_PAGES, pageLabel, WEB_PAGES, type PanelPage } from "./web-pages";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 const TONE: Record<SitePageState, string> = {
   DRAFT: "bg-[#f8efdc] text-[#8a6420]",

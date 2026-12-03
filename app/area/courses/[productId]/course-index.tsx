@@ -96,7 +96,7 @@ export function CourseIndex({
               )}
             </p>
             {/* Sus lecciones, un poco a la derecha, colgando de una línea que baja desde su número. */}
-            <ol className="ml-4 mt-1 space-y-0.5 border-l border-gold/30 pl-1.5" aria-label={`Lecciones de «${m.title}»`}>
+            <ol className="ml-4 mt-1 space-y-0.5 border-l border-gold/30 pl-1.5" aria-label={t("Lecciones de «{name}»", { name: t(m.title) })}>
               {m.lessons.map((l) => {
                 n++;
                 const num = n;

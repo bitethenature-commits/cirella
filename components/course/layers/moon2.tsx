@@ -5,7 +5,9 @@ import { BODY_INFO, ELEMENT_HUE, HOUSES, SIGNS } from "@/components/models/data/
 import { EIGHT_PHASES, FULL_MOON_IN_SIGN } from "@/components/models/data/moon";
 import { LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
 import { planetsOf, sep } from "./astro2-calc";
-import { C, ROMAN, VS, listEs, norm, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, ROMAN, VS, listEs, listT, norm, pieceT, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { makeT, type TFn } from "@/lib/i18n/dict";
+import { INTL_LOCALE } from "@/lib/i18n/config";
 import {
   monthBounds,
   FULL_MEANING,
@@ -35,7 +37,7 @@ import { EarthGlobe, SolarEclipse, SunGlobe } from "./celestial";
 import { MOON_NATAL_HOUSE, MOON_NATAL_SIGN } from "./texts";
 import { DegreeTicks } from "./wheel-kit";
 import { NIGHT, NIGHT_GOLD, NIGHT_RED, NightChips, NightPanel, STAR, Stars, usePrefix } from "./night";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT, useLocale } from "@/lib/i18n/client-models";
 
 /**
  * La Luna a fondo, en 8 capas: las lunas llenas del año con su nombre, los eclipses (y si tocan tu carta), la
@@ -119,14 +121,15 @@ const NODE_TEXT = {
 const moonLonOf = (c: LayerCtx["c"]) => c?.chart.bodies.find((b) => b.id === "moon")?.lon ?? c?.natalMoon.moonLon ?? null;
 const natalNodeOf = (c: LayerCtx["c"]) => c?.chart.bodies.find((b) => b.id === "node")?.lon ?? null;
 const cuspsOf = (c: LayerCtx["c"]) => c?.chart.houses?.cusps ?? null;
-const signAt = (lon: number) => `${Math.floor(norm(lon) % 30)}° de ${SIGNS[signIndex(lon)].name}`;
+const signAt = (lon: number, t: TFn = makeT("es")) => t("{deg} de {sign}", { deg: `${Math.floor(norm(lon) % 30)}°`, sign: t(SIGNS[signIndex(lon)].name) });
 const phaseName = (elong: number) => EIGHT_PHASES[Math.floor(((elong + 22.5) % 360) / 45)];
 
 /** Qué planetas de su carta toca un punto (en conjunción u oposición, con 5° de margen). */
-function touches(c: LayerCtx["c"], lon: number, orb = 5) {
+function touches(c: LayerCtx["c"], lon: number, orb = 5, t: TFn = makeT("es")) {
   return planetsOf(c?.chart).flatMap((p) => {
     const d = sep(p.lon, lon);
-    return d <= orb ? [`tu ${BODY_INFO[p.id as keyof typeof BODY_INFO].name} (conjunción)`] : 180 - d <= orb ? [`tu ${BODY_INFO[p.id as keyof typeof BODY_INFO].name} (oposición)`] : [];
+    const planet = t(BODY_INFO[p.id as keyof typeof BODY_INFO].name);
+    return d <= orb ? [t("tu {planet} ({aspect})", { planet, aspect: t("conjunción") })] : 180 - d <= orb ? [t("tu {planet} ({aspect})", { planet, aspect: t("oposición") })] : [];
   });
 }
 const houseText = (c: LayerCtx["c"], lon: number) => {
@@ -206,15 +209,24 @@ export function moon2Mine(layer: Moon2Layer, { c, shift }: LayerCtx): string[] {
   }
 }
 
-export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: LayerCtx): SystemPiece {
+export function moon2Piece(layer: Moon2Layer, key: string, ctx: LayerCtx): SystemPiece {
+  const { c, notes, shift } = ctx;
   const sh = shift ?? 0;
   const i = Number(key);
+  const t = pieceT(ctx);
+  const loc = ctx.locale ?? "es";
+  const low = (s: string) => (loc === "de" ? s : s.toLowerCase());
+  const when = (d: Date) => fmtWhen(d, loc);
+  const short = (d: Date) => fmtShort(d, loc);
+  const sg = (n: number) => t(SIGNS[n].name);
+  const at = (lon: number) => signAt(lon, t);
+  const hits = (lon: number) => touches(c, lon, 5, t);
   switch (layer) {
     case "moon-combos": {
       // En el editor, las claves son los textos de la dueña («s:3», «h:4»).
       if (key.includes(":")) {
         const [kind, n] = key.split(":");
-        return { glyph: kind === "s" ? SIGNS[Number(n)].glyph + VS : ROMAN[Number(n) - 1], name: kind === "s" ? `Luna en ${SIGNS[Number(n)].name}` : `Luna en la casa ${ROMAN[Number(n) - 1]}`, kicker: "", meaning: "", personal: null };
+        return { glyph: kind === "s" ? SIGNS[Number(n)].glyph + VS : ROMAN[Number(n) - 1], name: kind === "s" ? t("Luna en {sign}", { sign: sg(Number(n)) }) : t("Luna en la casa {house}", { house: ROMAN[Number(n) - 1] }), kicker: "", meaning: "", personal: null };
       }
       const { s, h } = parseMoonCombo(key);
       const sign = SIGNS[s];
@@ -225,38 +237,55 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
       const mine = m && signIndex(m.lon) === s && m.house === h;
       return {
         glyph: "☽" + VS,
-        name: `Luna en ${sign.name}, casa ${ROMAN[h - 1]}`,
-        kicker: `${sign.element} ${sign.modality} · ${house.keyword}`,
-        meaning: [MOON_NATAL_SIGN[s], noteS, MOON_NATAL_HOUSE[h - 1], noteH].filter(Boolean).join("\n\n"),
-        personal: mine ? `Es tu Luna natal: en ${sign.name}, casa ${ROMAN[h - 1]}.` : null,
+        name: t("Luna en {sign}, casa {house}", { sign: t(sign.name), house: ROMAN[h - 1] }),
+        kicker: `${t(sign.element)} ${t(sign.modality)} · ${t(house.keyword)}`,
+        meaning: [t(MOON_NATAL_SIGN[s]), noteS, t(MOON_NATAL_HOUSE[h - 1]), noteH].filter(Boolean).join("\n\n"),
+        personal: mine ? t("Es tu Luna natal: en {sign}, casa {house}.", { sign: t(sign.name), house: ROMAN[h - 1] }) : null,
       };
     }
     case "moon-full13": {
       const l = fullMoonsOfYear(thisYear() + sh)[i];
       if (!l) break;
       const s = signIndex(l.moonLon);
-      const extra = [l.blue ? "Es una luna azul: la segunda luna llena del mes." : "", l.supermoon ? "Es superluna: se verá más grande y brillante." : "", l.micro ? "Es microluna: la luna llena más lejana del año." : "", l.eclipse ? `Con eclipse de Luna ${ECLIPSE_TYPE[l.eclipse.type]}.` : ""].filter(Boolean).join(" ");
-      const t = touches(c, l.moonLon);
+      const extra = [
+        l.blue ? t("Es una luna azul: la segunda luna llena del mes.") : "",
+        l.supermoon ? t("Es superluna: se verá más grande y brillante.") : "",
+        l.micro ? t("Es microluna: la luna llena más lejana del año.") : "",
+        l.eclipse ? t("Con eclipse de Luna {type}.", { type: t(ECLIPSE_TYPE[l.eclipse.type]) }) : "",
+      ].filter(Boolean).join(" ");
+      const tc = hits(l.moonLon);
       const h = houseText(c, l.moonLon);
       return {
         glyph: "",
-        name: l.blue ? "Luna Azul" : FULL_NAMES[l.month],
-        kicker: `${fmtWhen(l.at)} · en ${SIGNS[s].name}`,
-        meaning: `${l.blue ? "Una luna azul no es azul: es la segunda luna llena de un mismo mes, algo que pasa cada dos o tres años." : FULL_MEANING[l.month]}${extra ? `\n\n${extra}` : ""}\n\n${FULL_MOON_IN_SIGN[s]}`,
-        personal: !c ? null : [h ? `Ilumina tu casa ${h}.` : "", t.length ? `Toca ${listEs(t)}: esta luna llena es para ti.` : ""].filter(Boolean).join(" ") || "No toca ningún planeta de tu carta.",
+        name: l.blue ? t("Luna Azul") : t(FULL_NAMES[l.month]),
+        kicker: t("{when} · en {sign}", { when: when(l.at), sign: sg(s) }),
+        meaning: [
+          l.blue ? t("Una luna azul no es azul: es la segunda luna llena de un mismo mes, algo que pasa cada dos o tres años.") : t(FULL_MEANING[l.month]),
+          extra,
+          t(FULL_MOON_IN_SIGN[s]),
+        ].filter(Boolean).join("\n\n"),
+        personal: !c
+          ? null
+          : [h ? t("Ilumina tu casa {n}.", { n: h }) : "", tc.length ? t("Toca {list}: esta luna llena es para ti.", { list: listT(tc, t) }) : ""].filter(Boolean).join(" ") || t("No toca ningún planeta de tu carta."),
       };
     }
     case "moon-eclipses": {
       const e = eclipsesSoon(sh)[i];
       if (!e) break;
-      const t = touches(c, e.lon);
+      const tc = hits(e.lon);
       const h = houseText(c, e.lon);
       return {
         glyph: e.body === "solar" ? "☉" + VS : "☽" + VS,
-        name: `Eclipse ${e.body === "solar" ? "de Sol" : "de Luna"} ${ECLIPSE_TYPE[e.type]}`,
-        kicker: `${fmtWhen(e.at)} · ${signAt(e.lon)}`,
-        meaning: `${ECLIPSE_TEXT[e.body]}\n\n${sep(e.lon, nodeAt(e.at)) < 90 ? "Cae cerca del Nodo Norte: abre caminos nuevos y empuja hacia lo que viniste a aprender." : "Cae cerca del Nodo Sur: cierra etapas y suelta lo que ya no hace falta."}\n\nLos eclipses caen siempre cerca de los nodos lunares, por parejas, cada unos seis meses. Su efecto se nota durante meses, sobre todo si tocan un punto de tu carta.`,
-        personal: !c ? null : [h ? `Cae en tu casa ${h}: ${HOUSES[h - 1].keyword.toLowerCase()}.` : "", t.length ? `Toca ${listEs(t)}: es un eclipse importante para ti.` : "No toca de cerca ningún planeta tuyo."].filter(Boolean).join(" "),
+        name: e.body === "solar" ? t("Eclipse de Sol {type}", { type: t(ECLIPSE_TYPE[e.type]) }) : t("Eclipse de Luna {type}", { type: t(ECLIPSE_TYPE[e.type]) }),
+        kicker: `${when(e.at)} · ${at(e.lon)}`,
+        meaning: [
+          t(ECLIPSE_TEXT[e.body]),
+          sep(e.lon, nodeAt(e.at)) < 90 ? t("Cae cerca del Nodo Norte: abre caminos nuevos y empuja hacia lo que viniste a aprender.") : t("Cae cerca del Nodo Sur: cierra etapas y suelta lo que ya no hace falta."),
+          t("Los eclipses caen siempre cerca de los nodos lunares, por parejas, cada unos seis meses. Su efecto se nota durante meses, sobre todo si tocan un punto de tu carta."),
+        ].join("\n\n"),
+        personal: !c
+          ? null
+          : [h ? t("Cae en tu casa {n}: {keyword}.", { n: h, keyword: low(t(HOUSES[h - 1].keyword)) }) : "", tc.length ? t("Toca {list}: es un eclipse importante para ti.", { list: listT(tc, t) }) : t("No toca de cerca ningún planeta tuyo.")].filter(Boolean).join(" "),
       };
     }
     case "moon-void": {
@@ -266,10 +295,12 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
       const on = v.start.getTime() <= now && now < v.end.getTime();
       return {
         glyph: "",
-        name: `${fmtShort(v.start)}: ${fmtSpan(v.end.getTime() - v.start.getTime())} fuera de curso`,
-        kicker: `Desde el ${fmtWhen(v.start)} hasta el ${fmtWhen(v.end)}`,
-        meaning: `La Luna está «fuera de curso» desde su último aspecto mayor en un signo hasta que entra en el siguiente. Lo que se empieza en esas horas tiende a no llegar a nada, o a salir distinto de lo esperado. Son buenas para descansar, terminar, limpiar y meditar; no para firmar ni empezar.\n\n${v.last ? `Su último aspecto es una ${v.last.aspect} con ${VOC_ES[v.last.planet]}, en ${SIGNS[v.sign].name}.` : `Va por ${SIGNS[v.sign].name}.`} Después entra en ${SIGNS[v.nextSign].name}.`,
-        personal: on ? "Ahora mismo la Luna está fuera de curso." : null,
+        name: t("{date}: {span} fuera de curso", { date: short(v.start), span: fmtSpan(v.end.getTime() - v.start.getTime()) }),
+        kicker: t("Desde el {from} hasta el {to}", { from: when(v.start), to: when(v.end) }),
+        meaning: `${t("La Luna está «fuera de curso» desde su último aspecto mayor en un signo hasta que entra en el siguiente. Lo que se empieza en esas horas tiende a no llegar a nada, o a salir distinto de lo esperado. Son buenas para descansar, terminar, limpiar y meditar; no para firmar ni empezar.")}\n\n${
+          v.last ? t("Su último aspecto es una {aspect} con {planet}, en {sign}.", { aspect: t(v.last.aspect), planet: t(VOC_ES[v.last.planet]), sign: sg(v.sign) }) : t("Va por {sign}.", { sign: sg(v.sign) })
+        } ${t("Después entra en {sign}.", { sign: sg(v.nextSign) })}`,
+        personal: on ? t("Ahora mismo la Luna está fuera de curso.") : null,
       };
     }
     case "moon-transit-houses": {
@@ -280,10 +311,10 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
       const now = stays[0]?.house === n;
       return {
         glyph: String(n),
-        name: `La Luna en tu casa ${n}`,
-        kicker: HOUSES[n - 1].keyword,
-        meaning: `La Luna da la vuelta a tus doce casas en unos 27 días: dos o tres días en cada una. Por donde pasa, pone el foco de tus emociones.\n\n${TRANSIT_HOUSE[n - 1]}`,
-        personal: !c ? null : !cusps ? "Necesitas tu hora de nacimiento para saber tus casas." : s ? (now ? `Ahora está aquí, hasta el ${fmtWhen(s.to)}.` : `Llega el ${fmtWhen(s.from)} y se queda hasta el ${fmtWhen(s.to)}.`) : null,
+        name: t("La Luna en tu casa {n}", { n }),
+        kicker: t(HOUSES[n - 1].keyword),
+        meaning: `${t("La Luna da la vuelta a tus doce casas en unos 27 días: dos o tres días en cada una. Por donde pasa, pone el foco de tus emociones.")}\n\n${t(TRANSIT_HOUSE[n - 1])}`,
+        personal: !c ? null : !cusps ? t("Necesitas tu hora de nacimiento para saber tus casas.") : s ? (now ? t("Ahora está aquí, hasta el {to}.", { to: when(s.to) }) : t("Llega el {from} y se queda hasta el {to}.", { from: when(s.from), to: when(s.to) })) : null,
       };
     }
     case "moon-return": {
@@ -291,23 +322,28 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
       const r = lon != null ? lunarReturns(lon, sh)[i] : null;
       return {
         glyph: "☽" + VS,
-        name: r ? `Retorno lunar del ${fmtShort(r.at)}` : "Tu retorno lunar",
-        kicker: r ? `${fmtWhen(r.at)} · Sol en ${SIGNS[signIndex(r.sunLon)].name}` : "Cada 27,3 días",
-        meaning: `Una vez al mes, la Luna vuelve exactamente al grado en el que estaba cuando naciste. Es tu «año nuevo» emocional de cada mes: un buen día para parar, sentir cómo estás y poner una intención para las próximas cuatro semanas.${r ? `\n\nEse día el Sol va por ${SIGNS[signIndex(r.sunLon)].name}: tiñe el mes que empieza. Y la Luna está en fase ${phaseName(r.elong).toLowerCase()}.` : ""}`,
-        personal: lon == null ? (c ? null : "Guarda tus datos en «Mi energía» para ver tus fechas.") : i === 0 && r ? `Este es tu próximo retorno: la Luna vuelve a ${signAt(lon)}, donde estaba al nacer.` : null,
+        name: r ? t("Retorno lunar del {date}", { date: short(r.at) }) : t("Tu retorno lunar"),
+        kicker: r ? t("{when} · Sol en {sign}", { when: when(r.at), sign: sg(signIndex(r.sunLon)) }) : t("Cada 27,3 días"),
+        meaning: [
+          t("Una vez al mes, la Luna vuelve exactamente al grado en el que estaba cuando naciste. Es tu «año nuevo» emocional de cada mes: un buen día para parar, sentir cómo estás y poner una intención para las próximas cuatro semanas."),
+          r ? t("Ese día el Sol va por {sign}: tiñe el mes que empieza. Y la Luna está en fase {phase}.", { sign: sg(signIndex(r.sunLon)), phase: low(t(phaseName(r.elong))) }) : "",
+        ].filter(Boolean).join("\n\n"),
+        personal: lon == null ? (c ? null : t("Guarda tus datos en «Mi energía» para ver tus fechas.")) : i === 0 && r ? t("Este es tu próximo retorno: la Luna vuelve a {where}, donde estaba al nacer.", { where: at(lon) }) : null,
       };
     }
     case "moon-apsides": {
       const a = APSIS[key as ApsisKey];
       const info = apsisInfo(sh);
-      const list = (xs: { at: Date }[]) => (xs.length ? listEs(xs.map((x) => fmtShort(x.at))) : "ninguna");
-      const when: Record<ApsisKey, string> = {
-        perigee: `El próximo, el ${fmtWhen(info.perigee.at)}, a ${Math.round(info.perigee.km).toLocaleString("es-ES")} km.`,
-        apogee: `El próximo, el ${fmtWhen(info.apogee.at)}, a ${Math.round(info.apogee.km).toLocaleString("es-ES")} km.`,
-        supermoon: `Superlunas llenas de ${thisYear() + sh}: ${list(info.superFull)}. Superlunas nuevas: ${list(info.superNew)}.`,
-        micromoon: `Microlunas de ${thisYear() + sh}: ${list(info.micro)}.`,
+      const list = (xs: { at: Date }[]) => (xs.length ? listT(xs.map((x) => short(x.at)), t) : t("ninguna"));
+      const km = (n: number) => Math.round(n).toLocaleString(INTL_LOCALE[loc]);
+      const year = thisYear() + sh;
+      const whenText: Record<ApsisKey, string> = {
+        perigee: t("El próximo, el {when}, a {km} km.", { when: when(info.perigee.at), km: km(info.perigee.km) }),
+        apogee: t("El próximo, el {when}, a {km} km.", { when: when(info.apogee.at), km: km(info.apogee.km) }),
+        supermoon: t("Superlunas llenas de {year}: {full}. Superlunas nuevas: {new}.", { year, full: list(info.superFull), new: list(info.superNew) }),
+        micromoon: t("Microlunas de {year}: {list}.", { year, list: list(info.micro) }),
       };
-      return { glyph: "", name: a.name, kicker: a.kicker, meaning: `${a.meaning}\n\n${when[key as ApsisKey]}`, personal: null };
+      return { glyph: "", name: t(a.name), kicker: t(a.kicker), meaning: `${t(a.meaning)}\n\n${whenText[key as ApsisKey]}`, personal: null };
     }
     case "moon-mansions": {
       const m = MANSIONS[i - 1];
@@ -317,9 +353,13 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
       return {
         glyph: String(i),
         name: `${i}. ${m.name}`,
-        kicker: `«${m.es}» · de ${signAt(from)} a ${signAt(from + MANSION_ARC)}`,
-        meaning: `${m.text}\n\nLas 28 mansiones dividen el camino de la Luna en 28 «estaciones», una por cada día de su vuelta. Es una tradición muy antigua, de la astrología árabe e india: cada mansión tiene su carácter, y se usaba para elegir el día de empezar las cosas.${now.mansion === i - 1 ? `\n\nHoy la Luna está aquí, hasta el ${fmtWhen(now.until)}.` : ""}`,
-        personal: lon != null && mansionOf(lon) === i - 1 ? "Tu Luna natal está en esta mansión." : null,
+        kicker: t("«{meaning}» · de {from} a {to}", { meaning: t(m.es), from: at(from), to: at(from + MANSION_ARC) }),
+        meaning: [
+          t(m.text),
+          t("Las 28 mansiones dividen el camino de la Luna en 28 «estaciones», una por cada día de su vuelta. Es una tradición muy antigua, de la astrología árabe e india: cada mansión tiene su carácter, y se usaba para elegir el día de empezar las cosas."),
+          now.mansion === i - 1 ? t("Hoy la Luna está aquí, hasta el {to}.", { to: when(now.until) }) : "",
+        ].filter(Boolean).join("\n\n"),
+        personal: lon != null && mansionOf(lon) === i - 1 ? t("Tu Luna natal está en esta mansión.") : null,
       };
     }
     case "moon-node-cycle": {
@@ -329,10 +369,14 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
       const step = c && node != null ? nodeCycle(c.utc, node).find((x) => x.k === k) : null;
       return {
         glyph: "☊" + VS,
-        name: `${ret ? "Retorno nodal" : "Retorno inverso"} ${Math.ceil(k / 2)}`,
-        kicker: `Hacia los ${Math.round(k * 9.3)} años`,
-        meaning: `${ret ? NODE_TEXT.return : NODE_TEXT.inverse}\n\nLos nodos dan la vuelta al zodiaco hacia atrás en 18,6 años. Por eso hay un retorno a los 18-19, 37, 56 y 74 años, y un retorno inverso a mitad de camino.`,
-        personal: step ? `${step.at.getTime() < Date.now() ? "Lo viviste" : "Llega"} el ${fmtDate(step.at)}, a los ${Math.floor(step.age)} años.` : null,
+        name: ret ? t("Retorno nodal {n}", { n: Math.ceil(k / 2) }) : t("Retorno inverso {n}", { n: Math.ceil(k / 2) }),
+        kicker: t("Hacia los {n} años", { n: Math.round(k * 9.3) }),
+        meaning: `${t(ret ? NODE_TEXT.return : NODE_TEXT.inverse)}\n\n${t("Los nodos dan la vuelta al zodiaco hacia atrás en 18,6 años. Por eso hay un retorno a los 18-19, 37, 56 y 74 años, y un retorno inverso a mitad de camino.")}`,
+        personal: step
+          ? step.at.getTime() < Date.now()
+            ? t("Lo viviste el {date}, a los {age} años.", { date: fmtDate(step.at, loc), age: Math.floor(step.age) })
+            : t("Llega el {date}, a los {age} años.", { date: fmtDate(step.at, loc), age: Math.floor(step.age) })
+          : null,
       };
     }
   }
@@ -342,6 +386,7 @@ export function moon2Piece(layer: Moon2Layer, key: string, { c, notes, shift }: 
 /* ------------------------------------------------------------ dibujos */
 
 export function Moon2Diagram(props: DiagramProps & { layer: Moon2Layer }) {
+  const loc = useLocale();
   const t = useT();
   const { layer, ctx } = props;
   const sh = ctx.shift ?? 0;
@@ -350,7 +395,7 @@ export function Moon2Diagram(props: DiagramProps & { layer: Moon2Layer }) {
   // Cambiar de año (o de mes, en «fuera de curso») sin salir del modelo.
   const label = by === "year" ? String(thisYear() + sh) : (() => {
     const { year, month } = monthBounds(sh);
-    return new Date(Date.UTC(year, month, 15)).toLocaleDateString("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
+    return new Date(Date.UTC(year, month, 15)).toLocaleDateString(INTL_LOCALE[loc], { month: "long", year: "numeric", timeZone: "UTC" });
   })();
   return (
     <>
@@ -494,6 +539,8 @@ function NatalDots({ c, r = 100 }: { c: LayerCtx["c"]; r?: number }) {
 
 /** Las lunas llenas del año en un círculo, como un calendario: enero arriba, en el sentido del reloj. */
 function FullMoonRing({ selected, own, tap, sh }: { selected: number; own: Set<string>; tap: Tap; sh: number }) {
+  const loc = useLocale();
+  const tt = useT();
   const t = useT();
   const p = usePrefix();
   const list = fullMoonsOfYear(thisYear() + sh);
@@ -518,12 +565,12 @@ function FullMoonRing({ selected, own, tap, sh }: { selected: number; own: Set<s
             {m.eclipse && <circle cx={x} cy={y} r={on ? 15 : 11} fill={NIGHT_RED} fillOpacity="0.35" pointerEvents="none" />}
             {own.has(String(i)) && <circle cx={x} cy={y} r={on ? 19 : 15} fill="none" stroke={NIGHT_GOLD} strokeWidth="1.2" pointerEvents="none" />}
             <text x={lx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize="7.5" fontWeight={on ? 700 : 500} fill={on ? NIGHT_GOLD : STAR} pointerEvents="none">
-              {fmtShort(m.at)}
+              {fmtShort(m.at, loc)}
             </text>
           </g>
         );
       })}
-      <Center top={`LUNAS LLENAS DE ${thisYear() + sh}`} big={l ? `${selected + 1} / ${list.length}` : ""} bottom={l ? (l.blue ? "LUNA AZUL" : FULL_NAMES[l.month].toUpperCase()) : ""} r={70} />
+      <Center top={tt("LUNAS LLENAS DE {year}", { year: thisYear() + sh })} big={l ? `${selected + 1} / ${list.length}` : ""} bottom={l ? (l.blue ? tt("LUNA AZUL") : tt(FULL_NAMES[l.month]).toUpperCase()) : ""} r={70} />
       {l && (
         <text x={C} y={C + 40} textAnchor="middle" fontSize="7" fill="rgb(251 246 236 / .6)" pointerEvents="none">
           {[l.supermoon && "superluna", l.micro && "microluna", l.eclipse && "eclipse"].filter(Boolean).join(" · ") || SIGNS[signIndex(l.moonLon)].name}
@@ -580,6 +627,8 @@ function ZodiacWheel({ c, marks, axis, tap, center }: { c: LayerCtx["c"]; marks:
 /** Los próximos periodos fuera de curso, en una línea del tiempo de los próximos días. */
 /** Los días del mes elegido, uno por fila, con las horas fuera de curso marcadas. */
 function VoidTimeline({ list, selected, tap, now, from, to }: { list: ReturnType<typeof voidsSoon>; selected: number; tap: Tap; now: number; from: number; to: number }) {
+  const tt = useT();
+  const loc = useLocale();
   const p = usePrefix();
   const DAY = 86_400_000;
   const t0 = from;
@@ -591,7 +640,7 @@ function VoidTimeline({ list, selected, tap, now, from, to }: { list: ReturnType
   const H = 40 + days * rowH;
   const sel = list[selected];
   return (
-    <svg viewBox={`0 0 340 ${H}`} className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label="La Luna fuera de curso">
+    <svg viewBox={`0 0 340 ${H}`} className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label={tt("La Luna fuera de curso")}>
       <MoonDefs p={p} />
       <Stars w={340} h={H} n={30} />
       {[0, 6, 12, 18, 24].map((h) => (
@@ -606,7 +655,7 @@ function VoidTimeline({ list, selected, tap, now, from, to }: { list: ReturnType
           <g key={d} pointerEvents="none">
             <rect x="30" y={y + 6} width={W} height="14" rx="7" fill="rgb(255 255 255 / .06)" />
             <text x="26" y={y + 13} textAnchor="end" dominantBaseline="central" fontSize="7" fill="rgb(251 246 236 / .7)">
-              {day.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" }).replace(".", "")}
+              {day.toLocaleDateString(INTL_LOCALE[loc], { weekday: "short", day: "numeric" }).replace(".", "")}
             </text>
           </g>
         );
@@ -626,7 +675,7 @@ function VoidTimeline({ list, selected, tap, now, from, to }: { list: ReturnType
           const y = 30 + row(q.a) * rowH;
           const x1 = x(q.a);
           const x2 = q.b - t0 >= (row(q.a) + 1) * DAY ? 30 + W : x(q.b);
-          return <rect key={`${i}-${j}`} {...tap(String(i), `Fuera de curso ${fmtShort(v.start)}`)} x={x1} y={y + 6} width={Math.max(3, x2 - x1)} height="14" rx="7" fill={on ? `url(#${p}gold)` : "rgb(201 195 232 / .55)"} stroke={on ? "#FFF3D4" : "none"} />;
+          return <rect key={`${i}-${j}`} {...tap(String(i), tt("Fuera de curso {date}", { date: fmtShort(v.start, loc) }))} x={x1} y={y + 6} width={Math.max(3, x2 - x1)} height="14" rx="7" fill={on ? `url(#${p}gold)` : "rgb(201 195 232 / .55)"} stroke={on ? "#FFF3D4" : "none"} />;
         });
       })}
       {now >= t0 && (
@@ -643,6 +692,8 @@ function VoidTimeline({ list, selected, tap, now, from, to }: { list: ReturnType
 
 /** Sus doce casas (con sus cúspides reales), la Luna de hoy y la casa elegida en oro. */
 function HouseWheel({ c, selected, tap }: { c: LayerCtx["c"]; selected: number; tap: Tap }) {
+  const tt = useT();
+  const loc = useLocale();
   const t = useT();
   const p = usePrefix();
   const cusps = cuspsOf(c);
@@ -661,14 +712,14 @@ function HouseWheel({ c, selected, tap }: { c: LayerCtx["c"]; selected: number; 
         const m = pt(a + span / 2, 118);
         const stay = today.find((s) => s.house === i + 1);
         return (
-          <g key={i} {...tap(String(i + 1), `Casa ${i + 1}`)}>
+          <g key={i} {...tap(String(i + 1), tt("Casa {n}", { n: i + 1 }))}>
             <path d={sector(a, a + span, 64, 140)} fill={on ? "rgb(233 204 142 / .85)" : today[0]?.house === i + 1 ? "rgb(201 195 232 / .25)" : i % 2 ? "rgb(255 255 255 / .04)" : "rgb(255 255 255 / .08)"} stroke="rgb(255 255 255 / .18)" strokeWidth="0.7" />
             <text x={m.x} y={m.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontFamily="Georgia, serif" fill={on ? NIGHT : STAR}>
               {i + 1}
             </text>
             {stay && (
               <text x={pt(a + span / 2, 90).x} y={pt(a + span / 2, 90).y} textAnchor="middle" dominantBaseline="central" fontSize="6.5" fill={on ? NIGHT : "rgb(251 246 236 / .6)"} pointerEvents="none">
-                {fmtShort(stay.from)}
+                {fmtShort(stay.from, loc)}
               </text>
             )}
           </g>
@@ -683,13 +734,15 @@ function HouseWheel({ c, selected, tap }: { c: LayerCtx["c"]; selected: number; 
           </g>
         );
       })()}
-      <Center top="LA LUNA HOY" big={today[0] ? `Casa ${today[0].house}` : "—"} bottom={cusps ? "TOCA UNA CASA" : "SIN HORA, SIN CASAS"} r={62} />
+      <Center top="LA LUNA HOY" big={today[0] ? tt("Casa {n}", { n: today[0].house }) : "—"} bottom={cusps ? "TOCA UNA CASA" : "SIN HORA, SIN CASAS"} r={62} />
     </svg>
   );
 }
 
 /** Sus retornos lunares del año, alrededor de su Luna natal. */
 function ReturnRing({ c, selected, tap, keys, sh }: { c: LayerCtx["c"]; selected: number; tap: Tap; keys: string[]; sh: number }) {
+  const tt = useT();
+  const loc = useLocale();
   const t = useT();
   const p = usePrefix();
   const lon = moonLonOf(c);
@@ -705,12 +758,12 @@ function ReturnRing({ c, selected, tap, keys, sh }: { c: LayerCtx["c"]; selected
         const y = C + 124 * Math.sin(a);
         const on = i === selected;
         return (
-          <g key={i} {...tap(String(i), r ? `Retorno del ${fmtShort(r.at)}` : "Retorno lunar")}>
+          <g key={i} {...tap(String(i), r ? tt("Retorno del {date}", { date: fmtShort(r.at, loc) }) : tt("Retorno lunar"))}>
             {on && <circle cx={x} cy={y} r="22" fill={`url(#${p}goldglow)`} />}
             <circle cx={x} cy={y} r={on ? 15 : 12} fill={on ? `url(#${p}gold)` : "#1D1D20"} stroke={NIGHT_GOLD} strokeOpacity={on ? 1 : 0.5} />
             {r && <MoonGlobe p={p} cx={x} cy={y - (on ? 0 : 0)} r={on ? 0 : 7} phase={r.elong / 360} />}
             <text x={C + 152 * Math.cos(a)} y={C + 152 * Math.sin(a)} textAnchor="middle" dominantBaseline="central" fontSize="7.5" fontWeight={on ? 700 : 500} fill={on ? NIGHT_GOLD : STAR} pointerEvents="none">
-              {r ? fmtShort(r.at) : ""}
+              {r ? fmtShort(r.at, loc) : ""}
             </text>
             {on && r && (
               <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="10" fill={NIGHT} pointerEvents="none">
@@ -734,6 +787,7 @@ function ReturnRing({ c, selected, tap, keys, sh }: { c: LayerCtx["c"]; selected
 
 /** La órbita de la Luna: la Tierra en un foco, el perigeo a la izquierda y el apogeo a la derecha. Debajo, la superluna y la microluna a escala. */
 function ApsisOrbit({ selected, tap, sh }: { selected: ApsisKey; tap: Tap; sh: number }) {
+  const loc = useLocale();
   const t = useT();
   const p = usePrefix();
   const info = apsisInfo(sh);
@@ -755,8 +809,8 @@ function ApsisOrbit({ selected, tap, sh }: { selected: ApsisKey; tap: Tap; sh: n
       <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke="rgb(233 204 142 / .45)" strokeDasharray="3 4" />
       <EarthGlobe p={p} cx={ex} cy={cy} r={16} night={30} />
       {[
-        { k: "perigee" as const, q: P, label: "PERIGEO", sub: fmtShort(info.perigee.at) },
-        { k: "apogee" as const, q: A, label: "APOGEO", sub: fmtShort(info.apogee.at) },
+        { k: "perigee" as const, q: P, label: "PERIGEO", sub: fmtShort(info.perigee.at, loc) },
+        { k: "apogee" as const, q: A, label: "APOGEO", sub: fmtShort(info.apogee.at, loc) },
       ].map(({ k, q, label, sub }) => (
         <g key={k} {...tap(k, APSIS[k].name)}>
           {on(k) && <circle cx={q.x} cy={q.y} r="16" fill={`url(#${p}goldglow)`} />}
@@ -791,6 +845,7 @@ function ApsisOrbit({ selected, tap, sh }: { selected: ApsisKey; tap: Tap; sh: n
 
 /** Las 28 mansiones dentro del zodiaco, con su Luna natal y la Luna de hoy. */
 function MansionWheel({ c, selected, tap }: { c: LayerCtx["c"]; selected: number; tap: Tap }) {
+  const tt = useT();
   const t = useT();
   const p = usePrefix();
   const now = moonMansionNow();
@@ -830,7 +885,7 @@ function MansionWheel({ c, selected, tap }: { c: LayerCtx["c"]; selected: number
           </g>
         );
       })}
-      <Center top="MANSIÓN" big={String(selected)} bottom={MANSIONS[selected - 1]?.es.toUpperCase() ?? ""} r={60} />
+      <Center top="MANSIÓN" big={String(selected)} bottom={MANSIONS[selected - 1] ? tt(MANSIONS[selected - 1].es).toUpperCase() : ""} r={60} />
     </svg>
   );
 }
@@ -891,6 +946,7 @@ function NodeWave({ c, selected, tap }: { c: LayerCtx["c"]; selected: number; ta
 
 /** La Luna en cada signo y cada casa: dos listas, y cada toque cambia una de las dos. ★ donde está tu Luna. */
 function MoonCombos({ selected, tap, c }: { selected: string; tap: Tap; c: LayerCtx["c"] }) {
+  const tt = useT();
   const { s, h } = parseMoonCombo(selected.includes("|") ? selected : "0|1");
   const m = natalMoonOf(c);
   const btn = (on: boolean, mineHere: boolean) =>
@@ -902,7 +958,7 @@ function MoonCombos({ selected, tap, c }: { selected: string; tap: Tap; c: Layer
         {SIGNS.map((g) => {
           const mineHere = !!m && signIndex(m.lon) === g.n;
           return (
-            <button key={g.n} type="button" className={btn(g.n === s, mineHere)} {...tap(`${g.n}|${h}`, `Luna en ${g.name}`)}>
+            <button key={g.n} type="button" className={btn(g.n === s, mineHere)} {...tap(`${g.n}|${h}`, tt("Luna en {sign}", { sign: tt(g.name) }))}>
               <span className="w-4 text-center" style={{ color: g.n === s ? undefined : ELEMENT_HUE[g.element] }}>
                 {g.glyph + VS}
               </span>
@@ -917,7 +973,7 @@ function MoonCombos({ selected, tap, c }: { selected: string; tap: Tap; c: Layer
         {HOUSES.map((x) => {
           const mineHere = m?.house === x.n;
           return (
-            <button key={x.n} type="button" className={btn(x.n === h, mineHere)} {...tap(`${s}|${x.n}`, `Luna en la casa ${ROMAN[x.n - 1]}`)}>
+            <button key={x.n} type="button" className={btn(x.n === h, mineHere)} {...tap(`${s}|${x.n}`, tt("Luna en la casa {house}", { house: ROMAN[x.n - 1] }))}>
               <span className="w-6 text-center font-serif"><Tr s={ROMAN[x.n - 1]} /></span>
               <span className="truncate"><Tr s={x.keyword} /></span>
               {mineHere && <span className="ml-auto text-[0.7rem]">★</span>}
@@ -936,6 +992,8 @@ function MoonCombos({ selected, tap, c }: { selected: string; tap: Tap; c: Layer
  * su grado (los que toca, en oro y unidos al eclipse); debajo, la fecha, la hora, el signo y el nodo.
  */
 function EclipseView({ list, sel, tap, c }: { list: ReturnType<typeof eclipsesSoon>; sel: number; tap: Tap; c: LayerCtx["c"] }) {
+  const tt = useT();
+  const loc = useLocale();
   const t = useT();
   const p = usePrefix();
   const e = list[sel];
@@ -953,16 +1011,16 @@ function EclipseView({ list, sel, tap, c }: { list: ReturnType<typeof eclipsesSo
         {list.map((x, i) => (
           <span
             key={i}
-            {...tap(String(i), `Eclipse del ${fmtShort(x.at)}`)}
+            {...tap(String(i), tt("Eclipse del {date}", { date: fmtShort(x.at, loc) }))}
             className="cursor-pointer rounded-full border px-2.5 py-1 font-semibold tabular-nums"
             style={{ background: i === sel ? "linear-gradient(135deg, #F0D9A4, #C8A86E)" : "rgb(255 255 255 / .05)", color: i === sel ? NIGHT : STAR, borderColor: i === sel ? "#F0D9A4" : "rgb(255 255 255 / .16)" }}
           >
             <Tr s={x.body === "solar" ? "☉" : "☽"} />
-            <Tr s={VS} /> {fmtShort(x.at)}
+            <Tr s={VS} /> {fmtShort(x.at, loc)}
           </span>
         ))}
       </div>
-      <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="img" aria-label={`Eclipse ${solar ? "de Sol" : "de Luna"} del ${fmtDate(e.at)}`}>
+      <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="img" aria-label={solar ? tt("Eclipse de Sol del {date}", { date: fmtDate(e.at, loc) }) : tt("Eclipse de Luna del {date}", { date: fmtDate(e.at, loc) })}>
         <MoonDefs p={p} />
         <circle cx={C} cy={C} r="160" fill="rgb(212 181 122 / .04)" stroke={NIGHT_GOLD} strokeOpacity="0.55" strokeWidth="0.8" />
         <SignRing />
@@ -1003,10 +1061,10 @@ function EclipseView({ list, sel, tap, c }: { list: ReturnType<typeof eclipsesSo
             <SunGlobe p={p} cx={sunAt.x} cy={sunAt.y} r={6.5} rays={false} />
           </g>
         )}
-        <Center top={solar ? "ECLIPSE DE SOL" : "ECLIPSE DE LUNA"} big={fmtShort(e.at)} bottom={`${ECLIPSE_TYPE[e.type].toUpperCase()} · ${sel + 1} DE ${list.length}`} r={58} />
+        <Center top={solar ? "ECLIPSE DE SOL" : "ECLIPSE DE LUNA"} big={fmtShort(e.at, loc)} bottom={tt("{type} · {n} DE {total}", { type: tt(ECLIPSE_TYPE[e.type]).toUpperCase(), n: sel + 1, total: list.length })} r={58} />
       </svg>
       <p className="mt-1 text-center text-[0.75rem] text-ink/85">
-        {fmtWhen(e.at)} · {signAt(e.lon)}{" "}<Tr s={"· cerca del Nodo"} />{" "}{nearNorth ? t("Norte") : t("Sur")}
+        {fmtWhen(e.at, loc)} · {signAt(e.lon, tt)}{" "}{nearNorth ? t("· cerca del Nodo Norte") : t("· cerca del Nodo Sur")}
       </p>
       <p className="mt-0.5 text-center text-[0.68rem] text-muted"><Tr s={"Toca otra fecha o usa Anterior / Siguiente · en oro, los planetas tuyos que toca"} /></p>
     </div>

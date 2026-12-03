@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { courseStats } from "@/lib/course-studio";
 import { loadStudioCourse } from "../load";
 import { StudioHeader } from "../studio-header";
 import { StatsView } from "./stats-view";
 
-export const metadata: Metadata = { title: "Datos del curso" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Datos del curso") };
+}
 
 /** Estudio del curso › Datos: quién empieza, quién termina y dónde se paran. */
 export default async function CourseStatsPage({ params }: { params: Promise<{ id: string }> }) {

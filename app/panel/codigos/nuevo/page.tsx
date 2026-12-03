@@ -4,10 +4,13 @@ import { ArrowLeft } from "lucide-react";
 import { requireCreator } from "@/lib/auth";
 import { PageHeader } from "../../ui";
 import { CodeForm } from "../code-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Nuevo código" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Nuevo código") };
+}
 
 export default async function NewDiscountCodePage() {
   const t = await getT();

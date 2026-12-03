@@ -1,7 +1,7 @@
 import { contrastRatio, mixHex, textOn } from "@/lib/colors";
 import { EMAIL_FONTS, RADIUS_PX, type EmailStyle } from "@/lib/email-blocks";
 import { cornerCss, patternCss } from "@/lib/email-patterns";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Cómo se ve un look (fondo con geometría, tarjeta, títulos, texto, burbuja y botón), dibujado con CSS

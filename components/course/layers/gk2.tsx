@@ -6,13 +6,15 @@ import { ELEMENT_HUE, SIGNS } from "@/components/models/data/astrology";
 import { HD_BODY_ES, HD_BODY_GLYPH } from "@/lib/human-design-names";
 import { activationsAt, gateStart } from "@/lib/human-design-calc";
 import { LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
-import { C, VS, listEs, norm, pt, sector, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, VS, listEs, listT, norm, pieceT, pt, sector, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { makeT } from "@/lib/i18n/dict";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 import { GoldenPath, NightPanel as GkNightPanel, SequenceLegend, TONE, WHEEL, nameIn, partnerOf } from "./gk";
 import { KeyGrid } from "./key-grid";
 import { DegreeTicks } from "./wheel-kit";
 import { NIGHT, NIGHT_GOLD, NightChips, NightDefs, NightPanel, STAR, Stars, usePrefix } from "./night";
 import { GK_LINES } from "./texts";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Gene Keys a fondo, en 6 capas: los 21 anillos de codones, las 32 compañeras de programación, la rueda de
@@ -131,10 +133,11 @@ function todayKeys() {
   };
   return Object.fromEntries(TODAY_BODIES.map((b) => [b, { ...t[b], left: left(b, TODAY_SPEED[b]) }])) as Record<TodayBody, (typeof t)[TodayBody] & { left: number }>;
 }
-const untilLabel = (days: number, body: TodayBody) => {
-  if (body === "moon") return `unas ${Math.max(1, Math.round(days * 24))} horas más`;
+const untilLabel = (days: number, body: TodayBody, locale: Locale = "es") => {
+  const t = makeT(locale);
+  if (body === "moon") return t("unas {n} horas más", { n: Math.max(1, Math.round(days * 24)) });
   const d = new Date(Date.now() + days * 86400000);
-  return `hasta el ${d.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`;
+  return t("hasta el {date}", { date: d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long" }) });
 };
 
 /* ------------------------------------------------------------ piezas */
@@ -168,17 +171,26 @@ export function gk2Mine(layer: Gk2Layer, { c }: LayerCtx): string[] {
   }
 }
 
-export function gk2Piece(layer: Gk2Layer, key: string, { c, notes }: LayerCtx): SystemPiece {
+export function gk2Piece(layer: Gk2Layer, key: string, ctx: LayerCtx): SystemPiece {
+  const { c, notes } = ctx;
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
+  const names = (ss: { name: string }[]) => listT(ss.map((s) => t(s.name)), t);
+  const ladder = (n: number) => `${t(KEY_BY_N.get(n)!.shadow)} → ${t(KEY_BY_N.get(n)!.gift)} → ${t(KEY_BY_N.get(n)!.siddhi)}`;
   switch (layer) {
     case "gk-codons": {
       const r = RING_BY_ID.get(key)!;
       const mine = c ? r.keys.filter((n) => spheresWith(c, n).length) : [];
       return {
         glyph: "",
-        name: r.name,
-        kicker: `${r.keys.length === 1 ? "Una llave" : `${r.keys.length} llaves`}: ${r.keys.join(", ")}`,
-        meaning: `${r.theme}\n\nLos anillos de codones agrupan las llaves que dan el mismo aminoácido: son familias químicas. Lo que una llave del anillo vive, resuena en las demás.\n\n${r.keys.map((n) => `${n}: ${KEY_BY_N.get(n)!.shadow} → ${KEY_BY_N.get(n)!.gift} → ${KEY_BY_N.get(n)!.siddhi}`).join("\n")}`,
-        personal: c ? (mine.length ? `Tienes de este anillo: ${listEs(mine.map((n) => `la llave ${n} en tu ${listEs(spheresWith(c, n).map((s) => s.name))}`))}.` : "No tienes llaves de este anillo en tu perfil.") : null,
+        name: t(r.name),
+        kicker: `${r.keys.length === 1 ? t("Una llave") : t("{n} llaves", { n: r.keys.length })}: ${r.keys.join(", ")}`,
+        meaning: `${t(r.theme)}\n\n${t("Los anillos de codones agrupan las llaves que dan el mismo aminoácido: son familias químicas. Lo que una llave del anillo vive, resuena en las demás.")}\n\n${r.keys.map((n) => `${n}: ${ladder(n)}`).join("\n")}`,
+        personal: c
+          ? mine.length
+            ? t("Tienes de este anillo: {list}.", { list: listT(mine.map((n) => t("la llave {n} en tu {spheres}", { n, spheres: names(spheresWith(c, n)) })), t) })
+            : t("No tienes llaves de este anillo en tu perfil.")
+          : null,
       };
     }
     case "gk-partners": {
@@ -190,10 +202,22 @@ export function gk2Piece(layer: Gk2Layer, key: string, { c, notes }: LayerCtx): 
       const sb = spheresWith(c, b);
       return {
         glyph: `${a}·${b}`,
-        name: `Llaves ${a} y ${b}`,
-        kicker: `${ka.gift} y ${kb.gift}`,
-        meaning: `Las compañeras de programación están una enfrente de la otra en la rueda. Son como las dos caras de una misma lección: cuando una se abre, la otra la acompaña.\n\n${a}: ${ka.shadow} → ${ka.gift} → ${ka.siddhi}.\n${b}: ${kb.shadow} → ${kb.gift} → ${kb.siddhi}.\n\nSi tienes una de las dos, contempla también la otra: es su llave de equilibrio.`,
-        personal: !c ? null : sa.length || sb.length ? [sa.length ? `La ${a} está en tu ${listEs(sa.map((s) => s.name))}.` : "", sb.length ? `La ${b} está en tu ${listEs(sb.map((s) => s.name))}.` : ""].filter(Boolean).join(" ") + (sa.length && sb.length ? " Tienes las dos: se equilibran solas." : ` Su compañera es tu llave de equilibrio.`) : "No tienes ninguna de las dos en tu perfil.",
+        name: t("Llaves {a} y {b}", { a, b }),
+        kicker: `${t(ka.gift)} ${t("y")} ${t(kb.gift)}`,
+        meaning: [
+          t("Las compañeras de programación están una enfrente de la otra en la rueda. Son como las dos caras de una misma lección: cuando una se abre, la otra la acompaña."),
+          `${a}: ${ladder(a)}.\n${b}: ${ladder(b)}.`,
+          t("Si tienes una de las dos, contempla también la otra: es su llave de equilibrio."),
+        ].join("\n\n"),
+        personal: !c
+          ? null
+          : sa.length || sb.length
+            ? [
+                sa.length ? t("La {n} está en tu {spheres}.", { n: a, spheres: names(sa) }) : "",
+                sb.length ? t("La {n} está en tu {spheres}.", { n: b, spheres: names(sb) }) : "",
+                sa.length && sb.length ? t("Tienes las dos: se equilibran solas.") : t("Su compañera es tu llave de equilibrio."),
+              ].filter(Boolean).join(" ")
+            : t("No tienes ninguna de las dos en tu perfil."),
       };
     }
     case "gk-wheel": {
@@ -204,10 +228,10 @@ export function gk2Piece(layer: Gk2Layer, key: string, { c, notes }: LayerCtx): 
       const sign = SIGNS[Math.floor(norm(gateStart(n)) / 30)];
       return {
         glyph: String(n),
-        name: `Llave ${n} · ${k.gift}`,
-        kicker: `${k.shadow} → ${k.gift} → ${k.siddhi}`,
-        meaning: `En la rueda, las 64 llaves siguen el zodiaco: la ${n} empieza en ${sign.name} y es la ${idx + 1}.ª desde la llave 41, la del comienzo. Enfrente está su compañera, la ${partnerOf(n)}. Pertenece al ${ringOf(n).name.toLowerCase()}.`,
-        personal: c ? (where.length ? `Es tu ${listEs(where.map((s) => `${s.name} (línea ${c.geneKeys.lines[s.id]})`))}.` : "No está en tu perfil.") : null,
+        name: t("Llave {n} · {gift}", { n, gift: t(k.gift) }),
+        kicker: ladder(n),
+        meaning: t("En la rueda, las 64 llaves siguen el zodiaco: la {n} empieza en {sign} y es la {pos}.ª desde la llave 41, la del comienzo. Enfrente está su compañera, la {partner}. Pertenece al {ring}.", { n, sign: t(sign.name), pos: idx + 1, partner: partnerOf(n), ring: low(t(ringOf(n).name)) }),
+        personal: c ? (where.length ? t("Es tu {list}.", { list: listT(where.map((s) => t("{name} (línea {line})", { name: t(s.name), line: c.geneKeys.lines[s.id] })), t) }) : t("No está en tu perfil.")) : null,
       };
     }
     case "gk-shadows": {
@@ -215,33 +239,39 @@ export function gk2Piece(layer: Gk2Layer, key: string, { c, notes }: LayerCtx): 
       const fc = SHADOW_FACES[face];
       const k = KEY_BY_N.get(n)!;
       const own = notes?.[`${n}:${face}`]?.trim();
+      const v = { n, shadow: low(t(k.shadow)), gift: low(t(k.gift)) };
       const general: Record<Face, string> = {
-        repressive: `En la llave ${n}, la sombra de ${k.shadow.toLowerCase()} vuelta hacia dentro: se siente, pero se esconde, incluso de una misma.`,
-        reactive: `En la llave ${n}, la sombra de ${k.shadow.toLowerCase()} vuelta hacia fuera: sale en reacciones y en lo que se le echa a los demás.`,
-        gift: `En la llave ${n}, cuando ves la ${k.shadow.toLowerCase()} sin taparla ni echarla fuera, aparece su don: ${k.gift.toLowerCase()}.`,
+        repressive: t("En la llave {n}, la sombra de {shadow} vuelta hacia dentro: se siente, pero se esconde, incluso de una misma.", v),
+        reactive: t("En la llave {n}, la sombra de {shadow} vuelta hacia fuera: sale en reacciones y en lo que se le echa a los demás.", v),
+        gift: t("En la llave {n}, cuando ves la {shadow} sin taparla ni echarla fuera, aparece su don: {gift}.", v),
       };
       const where = spheresWith(c, n);
       return {
         glyph: String(n),
-        name: `${fc.name} · llave ${n}`,
-        kicker: `${fc.kicker} · sombra: ${k.shadow}`,
-        meaning: `${own || general[face]}\n\n${fc.meaning}`,
-        personal: c ? (where.length ? `Es tu llave de ${listEs(where.map((x) => x.name))}.` : "No está en tu perfil hologenético.") : null,
+        name: t("{face} · llave {n}", { face: t(fc.name), n }),
+        kicker: t("{kicker} · sombra: {shadow}", { kicker: t(fc.kicker), shadow: t(k.shadow) }),
+        meaning: `${own || general[face]}\n\n${t(fc.meaning)}`,
+        personal: c ? (where.length ? t("Es tu llave de {list}.", { list: names(where) }) : t("No está en tu perfil hologenético.")) : null,
       };
     }
     case "gk-today": {
-      const t = todayKeys();
+      const now = todayKeys();
       const b = key as TodayBody;
-      const a = t[b];
-      const k = KEY_BY_N.get(a.gate)!;
+      const a = now[b];
       const where = spheresWith(c, a.gate);
       const partner = spheresWith(c, partnerOf(a.gate));
       return {
         glyph: HD_BODY_GLYPH[b] + VS,
-        name: `${HD_BODY_ES[b]} hoy: llave ${a.gate}.${a.line}`,
-        kicker: `${k.shadow} → ${k.gift} → ${k.siddhi} · ${untilLabel(a.left, b)}`,
-        meaning: `${TODAY_TEXT[b]}\n\nHoy va por la línea ${a.line}: ${GK_LINES[a.line - 1].name.toLowerCase()}.`,
-        personal: !c ? null : where.length ? `Hoy toca tu ${listEs(where.map((s) => s.name))}: es un buen día para contemplarla.` : partner.length ? `Hoy activa la compañera de tu ${listEs(partner.map((s) => s.name))} (llave ${partnerOf(a.gate)}): la equilibra.` : "Hoy no toca ninguna de tus esferas.",
+        name: t("{body} hoy: llave {at}", { body: t(HD_BODY_ES[b]), at: `${a.gate}.${a.line}` }),
+        kicker: `${ladder(a.gate)} · ${untilLabel(a.left, b, ctx.locale)}`,
+        meaning: `${t(TODAY_TEXT[b])}\n\n${t("Hoy va por la línea {n}: {name}.", { n: a.line, name: low(t(GK_LINES[a.line - 1].name)) })}`,
+        personal: !c
+          ? null
+          : where.length
+            ? t("Hoy toca tu {spheres}: es un buen día para contemplarla.", { spheres: names(where) })
+            : partner.length
+              ? t("Hoy activa la compañera de tu {spheres} (llave {n}): la equilibra.", { spheres: names(partner), n: partnerOf(a.gate) })
+              : t("Hoy no toca ninguna de tus esferas."),
       };
     }
     case "gk-venus": {
@@ -255,10 +285,14 @@ export function gk2Piece(layer: Gk2Layer, key: string, { c, notes }: LayerCtx): 
       const k = c ? KEY_BY_N.get(c.geneKeys.keys[id]) : null;
       return {
         glyph: k ? String(k.n) : String(step + 1),
-        name: `${step + 1}. ${role?.name ?? sp.name}`,
-        kicker: `${SEQUENCE_BY_ID[q].name} · paso ${step + 1} de ${path.length} · ${d?.when ?? ""} · ${sp.source}`,
-        meaning: `${d?.deep ?? role?.meaning ?? sp.meaning}\n\nContempla: ${role?.contemplation ?? sp.contemplation}${d ? `\n\nPráctica: ${d.practice}` : ""}`,
-        personal: k ? `Tu llave ${k.n}.${c!.geneKeys.lines[id]}: de ${k.shadow} a ${k.gift} y ${k.siddhi}.` : null,
+        name: `${step + 1}. ${t(role?.name ?? sp.name)}`,
+        kicker: t("{seq} · paso {n} de {total} · {when} · {source}", { seq: t(SEQUENCE_BY_ID[q].name), n: step + 1, total: path.length, when: d?.when ? t(d.when) : "", source: t(sp.source) }),
+        meaning: [
+          t(d?.deep ?? role?.meaning ?? sp.meaning),
+          t("Contempla: {text}", { text: t(role?.contemplation ?? sp.contemplation) }),
+          d ? t("Práctica: {text}", { text: t(d.practice) }) : "",
+        ].filter(Boolean).join("\n\n"),
+        personal: k ? t("Tu llave {at}: de {shadow} a {gift} y {siddhi}.", { at: `${k.n}.${c!.geneKeys.lines[id]}`, shadow: t(k.shadow), gift: t(k.gift), siddhi: t(k.siddhi) }) : null,
       };
     }
   }
@@ -268,6 +302,7 @@ export function gk2Piece(layer: Gk2Layer, key: string, { c, notes }: LayerCtx): 
 /* ------------------------------------------------------------ dibujos */
 
 export function Gk2Diagram({ layer, selected, mine, keys, tap, ctx }: DiagramProps & { layer: Gk2Layer }) {
+  const tt = useT();
   const c = ctx.c;
   const own = new Set(mine);
   const colors = useMemo(() => sphereColors(c), [c]);
@@ -299,7 +334,7 @@ export function Gk2Diagram({ layer, selected, mine, keys, tap, ctx }: DiagramPro
             mark={() => false}
             onKey={(n) => {
               const k = keys.includes(String(n)) ? n : partnerOf(n);
-              return tap(String(k), `Llaves ${k} y ${partnerOf(k)}`);
+              return tap(String(k), tt("Llaves {a} y {b}", { a: k, b: partnerOf(k) }));
             }}
             chords={[...mine.filter((k) => k !== selected).map((k) => [Number(k), partnerOf(Number(k))] as [number, number])]}
             chordColor="rgb(251 246 236 / .25)"
@@ -314,7 +349,7 @@ export function Gk2Diagram({ layer, selected, mine, keys, tap, ctx }: DiagramPro
       const n = Number(selected);
       return (
         <NightPanel>
-          <KeyWheel fill={(k) => (k === n ? "gold" : (colors.get(k) ?? null))} mark={() => false} onKey={(k) => tap(String(k), `Llave ${k}`)} chords={[]} strong={[n, partnerOf(n)]} center={{ top: "LLAVE", big: String(n), bottom: KEY_BY_N.get(n)!.gift.toUpperCase() }} zodiac />
+          <KeyWheel fill={(k) => (k === n ? "gold" : (colors.get(k) ?? null))} mark={() => false} onKey={(k) => tap(String(k), tt("Llave {n}", { n: k }))} chords={[]} strong={[n, partnerOf(n)]} center={{ top: "LLAVE", big: String(n), bottom: KEY_BY_N.get(n)!.gift.toUpperCase() }} zodiac />
           <SeqLegend />
         </NightPanel>
       );
@@ -338,7 +373,7 @@ export function Gk2Diagram({ layer, selected, mine, keys, tap, ctx }: DiagramPro
             mark={(k) => TODAY_BODIES.some((b) => t[b].gate === k)}
             onKey={(k) => {
               const b = TODAY_BODIES.find((x) => t[x].gate === k);
-              return b ? tap(b, `${HD_BODY_ES[b]} hoy`) : {};
+              return b ? tap(b, tt("{planet} hoy", { planet: tt(HD_BODY_ES[b]) })) : {};
             }}
             chords={[]}
             bodies={TODAY_BODIES.map((b) => ({ lon: t[b].lon, glyph: HD_BODY_GLYPH[b] + VS, on: b === selected }))}

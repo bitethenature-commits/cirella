@@ -8,7 +8,7 @@ import { SacredGeometry } from "@/components/models/sacred-geometry";
 import type { BirthProfile } from "@/lib/birth-profile";
 import type { MainModelData } from "@/lib/lesson-blocks";
 import { MODEL_LABEL, hasQuickVersion } from "@/lib/page-blocks";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-models";
 
 /**
  * «Modelo» en una lección: uno de los modelos principales entero (carta natal, bodygraph, Gene Keys, Luna, runas,

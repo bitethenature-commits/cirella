@@ -2,7 +2,6 @@ import type { Prisma, Product } from "@prisma/client";
 import { isNoChargeOrder } from "./access-mode";
 import { prisma } from "./db";
 import { getBusyIntervals } from "./calendar";
-import { isPersonalMode } from "./site-mode";
 import { computeSlots, groupSlotsByDay, HORIZON_MAX_DAYS, horizonEnd, horizonOf, type DaySlots, type Interval } from "./slots";
 import { followsDay15Rule, startAfterDays, PAID_SESSION_SHORT_NOTICE_HOURS, paidSessionHorizon, paidSessionNoticeDays } from "./withdrawal";
 import { addDaysToKey, dateKeyInTz } from "./tz";
@@ -112,7 +111,7 @@ export async function workshopIntervals(db: Pick<SlotsClient, "product">, creato
 }
 
 /**
- * Datos y cálculo de los huecos de una sesión. `holds` (por defecto, en la web personal) descuenta las
+ * Datos y cálculo de los huecos de una sesión. `holds` (por defecto, siempre) descuenta las
  * horas de los pagos en curso de otras compradoras; `ignoreOrderId` es el pedido de quien mira (su
  * propio pago en curso no le quita su hora).
  */
@@ -136,7 +135,8 @@ async function slotStarts(
   const end = new Date(horizonEnd(now, tz, horizonDays));
   const from = new Date(now.getTime() - 86400_000);
   const todayKey = dateKeyInTz(now, tz);
-  const holds = opts.holds ?? isPersonalMode();
+  // La web no cobra (lib/requests.ts): en los dos modos, una solicitud pendiente guarda su hora y no se ofrece.
+  const holds = opts.holds ?? true;
   const [rules, blocked, overrides, bookings, workshops, held, external] = await Promise.all([
     db.availabilityRule.findMany({ where: { creatorId: product.creatorId } }),
     db.blockedDate.findMany({ where: { creatorId: product.creatorId } }),
@@ -266,13 +266,13 @@ export async function hasBookingClash(
 
 /**
  * Plazas ocupadas de un taller: las confirmadas (y las de un taller ya celebrado) y, con `holds` (por
- * defecto en la web personal), los pagos en curso de otras compradoras.
+ * defecto, siempre), las solicitudes pendientes y los pagos en curso de otras compradoras.
  */
 export async function seatsTaken(client: Pick<Prisma.TransactionClient, "booking" | "order">, productId: string, opts: { ignoreOrderId?: string; holds?: boolean; now?: Date } = {}) {
   const now = opts.now ?? new Date();
   const [seats, held] = await Promise.all([
     client.booking.count({ where: { productId, groupSeat: true, status: { in: ["CONFIRMED", "COMPLETED"] } } }),
-    (opts.holds ?? isPersonalMode())
+    (opts.holds ?? true)
       ? client.order.count({ where: { productId, ...holdWhere(now), ...(opts.ignoreOrderId ? { NOT: { id: opts.ignoreOrderId } } : {}) } })
       : Promise.resolve(0),
   ]);

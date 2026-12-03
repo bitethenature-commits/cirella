@@ -10,7 +10,7 @@ import { PostMediaField } from "@/components/panel/post-media-field";
 import { POST_BODY_MAX, POST_CTA_LABEL_MAX, POST_EXCERPT_MAX, POST_TITLE_MAX, postPath, type PostMedia } from "@/lib/posts";
 import { slugify } from "@/lib/slug";
 import { savePost, type PostActionState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type EditablePost = {
   id: string | null;

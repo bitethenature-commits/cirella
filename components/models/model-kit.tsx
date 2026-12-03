@@ -190,9 +190,9 @@ export function CompactSummary({ title, text, tone }: { title: ReactNode; text?:
   return (
     <div className="cp-model-in">
       <p className="cp-display text-[1.15rem] leading-snug" style={tone ? { color: tone } : undefined}>
-        {title}
+        {typeof title === "string" ? <Tr s={title} /> : title}
       </p>
-      {text && <p className="cp-muted mt-1 line-clamp-2 text-[0.84rem] leading-snug">{text}</p>}
+      {text && <p className="cp-muted mt-1 line-clamp-2 text-[0.84rem] leading-snug">{typeof text === "string" ? <Tr s={text} /> : text}</p>}
     </div>
   );
 }

@@ -3,9 +3,9 @@
 import { BANDHAS, BODIES, BREATHS, CHAKRA_INFO, CLASS_PARTS, GRANTHIS, K_CHAKRAS, MANTRAS, MUDRAS, NADIS, POSITIONS, SERPENT, tenBodies, type KChakra, type KText } from "@/components/models/data/kundalini";
 import { SubtleBody } from "@/components/models/kundalini-figure";
 import type { AstroLayer } from "@/lib/lesson-blocks";
-import { C, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, pieceT, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
 import { NIGHT_GOLD, NightChips, NightDefs, NightPanel, STAR, usePrefix } from "./night";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Kundalini por partes: los 8 chakras, los canales, la serpiente, los tres nudos, los cierres, los 10 cuerpos
@@ -44,26 +44,29 @@ export function kunMine(layer: KunLayer, { c }: LayerCtx): string[] {
 }
 
 export function kunPiece(layer: KunLayer, key: string, ctx: LayerCtx): SystemPiece {
-  const t = SRC[layer][key] ?? { name: key, kicker: "", meaning: "" };
+  const tx = SRC[layer][key] ?? { name: key, kicker: "", meaning: "" };
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
   const n = numsOf(ctx.c);
   let personal: string | null = null;
-  let meaning = t.meaning;
+  let meaning = t(tx.meaning);
   if (layer === "kun-bodies" && n) {
-    const where = Object.entries(n).filter(([, v]) => String(v) === key).map(([k]) => SHORT[k]);
-    if (where.length) personal = `En tu fecha es tu número del ${where.join(", del ")}.`;
+    const where = Object.entries(n).filter(([, v]) => String(v) === key).map(([k]) => t(SHORT[k]));
+    if (where.length) personal = t("En tu fecha es tu número del {list}.", { list: where.join(ctx.locale && ctx.locale !== "es" ? ", " : ", del ") });
   }
   if (layer === "kun-numbers") {
-    meaning = `${t.meaning}\n\nEn el Kundalini Yoga, cada persona tiene cinco números según su fecha de nacimiento, y cada número es uno de los 10 cuerpos (se suman las cifras hasta que quede del 1 al 11).`;
+    meaning = `${t(tx.meaning)}\n\n${t("En el Kundalini Yoga, cada persona tiene cinco números según su fecha de nacimiento, y cada número es uno de los 10 cuerpos (se suman las cifras hasta que quede del 1 al 11).")}`;
     if (n) {
       const v = n[key as keyof typeof n];
-      personal = `Tu número del ${SHORT[key]} es el ${v}: ${BODIES[String(v)].name.split(" · ")[1].toLowerCase()} (${BODIES[String(v)].kicker.toLowerCase()}).`;
+      const body = BODIES[String(v)];
+      personal = t("Tu número del {name} es el {n}: {body} ({kicker}).", { name: t(SHORT[key]), n: v, body: low(t(body.name.split(" · ")[1])), kicker: low(t(body.kicker)) });
     }
   }
   if (layer === "kun-chakras") {
     const ch = CHAKRA_INFO[key as KChakra];
-    meaning = `${t.meaning}${ch.bija !== "—" ? `\n\nSu sonido semilla es ${ch.bija}: cantarlo despacio, sintiendo la vibración en esa zona, ayuda a equilibrarlo.` : ""}`;
+    meaning = [t(tx.meaning), ch.bija !== "—" ? t("Su sonido semilla es {bija}: cantarlo despacio, sintiendo la vibración en esa zona, ayuda a equilibrarlo.", { bija: ch.bija }) : ""].filter(Boolean).join("\n\n");
   }
-  return { glyph: layer === "kun-bodies" ? key : "", name: t.name, kicker: t.kicker, meaning, personal };
+  return { glyph: layer === "kun-bodies" ? key : "", name: t(tx.name), kicker: t(tx.kicker), meaning, personal };
 }
 
 /* ------------------------------------------------------------ dibujos */
@@ -194,7 +197,7 @@ function BreathView({ k }: { k: string }) {
         {nostril === "M" && <path d="M162 98Q170 92 178 98Q170 104 162 98Z" fill="#E36B5F" />}
       </g>
       <text x="140" y="80" textAnchor="end" fontSize="8" fill={STAR} fillOpacity="0.7">
-        {nostril === "M" ? <Tr s={"la lengua"} /> : "izquierda"}
+        {nostril === "M" ? <Tr s={"la lengua"} /> : <Tr s={"izquierda"} />}
       </text>
       {nostril !== "M" && (
         <text x="200" y="80" fontSize="8" fill={STAR} fillOpacity="0.7"><Tr s={"derecha"} /></text>

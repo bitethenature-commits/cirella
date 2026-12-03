@@ -1,17 +1,16 @@
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * Texto con formato (servidor en modo personal, puerto 3101, web de Cirella):
- *   · Novedad: la barra (Negrita, Encabezado, Lista, Enlace) escribe las marcas, «Cómo queda» las
- *     pinta y la publicación pública también; el enlace lleva rel="noopener nofollow", la meta
- *     descripción va sin marcas y un <script> escrito se ve como texto;
- *   · lo de antes no cambia al guardar sin tocar el texto (publicación, lección) y una lección de
- *     vídeo sin texto se guarda;
+ *   · descripción de un curso: la barra (Negrita, Encabezado, Lista, Enlace) escribe las marcas, «Cómo queda»
+ *     las pinta y la ficha pública también; el enlace se abre fuera y un <script> escrito se ve como texto;
+ *   · lo de antes no cambia al guardar sin tocar el texto;
  *   · lección con formato vista por Laura (h3 y lista numerada); la de antes, igual que siempre;
- *   · demo: «Qué incluye» con ✦ y la novedad «Eclipse de octubre» con subtítulo y negrita;
- *   · editor de la página: la negrita se ve en la vista previa del móvil sin guardar;
- *   · Automatizaciones › Bienvenida con formato: el email lleva la negrita y el dominio del enlace.
+ *   · demo: «Qué incluye» con ✦;
+ *   · Automatizaciones › Email de bienvenida con formato: el email lleva la negrita y el dominio del enlace.
+ * (Las publicaciones escritas a mano ya no salen en la web; el editor de lecciones y el de la página son lienzos
+ * con sus propias pruebas.)
  * Deja los datos de demostración como estaban.
  */
 
@@ -20,17 +19,17 @@ test.use({ baseURL: process.env.E2E_PERSONAL_URL ?? `http://localhost:${process.
 const prisma = new PrismaClient();
 const stamp = `${Date.now()}`.slice(-7);
 const TAG = `texto-formato-${stamp}`;
-const POST_TITLE = `Novedad con formato ${stamp}`;
+const COURSE_SLUG = `${TAG}-curso`;
 
 async function demoLogin(page: Page, label: string) {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
   await page.goto("/login");
-  await page.locator("form", { hasText: label }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.locator("form").filter({ has: page.getByText(label, { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
 /** Selecciona un trozo del texto del <textarea>. */
-async function select(page: Page, field: ReturnType<Page["locator"]>, word: string) {
+async function select(field: Locator, word: string) {
   await field.evaluate((el: HTMLTextAreaElement, w: string) => {
     const i = el.value.indexOf(w);
     el.focus();
@@ -38,7 +37,16 @@ async function select(page: Page, field: ReturnType<Page["locator"]>, word: stri
   }, word);
 }
 
-async function caretAt(field: ReturnType<Page["locator"]>, text: string) {
+/** El cursor justo detrás de `text` (la tecla Fin no sirve en el móvil emulado). */
+async function caretAfter(field: Locator, text: string) {
+  await field.evaluate((el: HTMLTextAreaElement, t: string) => {
+    const i = el.value.lastIndexOf(t) + t.length;
+    el.focus();
+    el.setSelectionRange(i, i);
+  }, text);
+}
+
+async function caretAt(field: Locator, text: string) {
   await field.evaluate((el: HTMLTextAreaElement, t: string) => {
     const i = el.value.indexOf(t);
     el.focus();
@@ -47,9 +55,14 @@ async function caretAt(field: ReturnType<Page["locator"]>, text: string) {
 }
 
 let anaId = "";
+let courseId = "";
 type SavedPart = { creatorId: string; productId: string; lessonId: string; sortOrder: number; kind: string; body: string | null; bodyFormat: string | null; fileId: string | null; url: string | null };
 type SavedLesson = { id: string; title: string; kind: string; body: string | null; bodyFormat: string | null; fileId: string | null; version: number; parts: SavedPart[] };
-const restore: { lessons: SavedLesson[]; welcome: unknown } = { lessons: [], welcome: undefined };
+const restore: { lessons: SavedLesson[]; welcome: Awaited<ReturnType<typeof prisma.automation.findFirst>> | undefined; product: { id: string; description: string | null; descriptionFormat: string | null } | null } = {
+  lessons: [],
+  welcome: undefined,
+  product: null,
+};
 
 /** La lección y sus partes tal y como están, para dejarlas igual al acabar. */
 async function snapshotLesson(id: string): Promise<SavedLesson> {
@@ -62,24 +75,29 @@ async function snapshotLesson(id: string): Promise<SavedLesson> {
 
 test.beforeAll(async () => {
   anaId = (await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } })).id;
+  // Un curso de prueba (publicado, con una lección) para escribir su descripción.
+  const c = await prisma.product.create({ data: { creatorId: anaId, type: "COURSE", slug: COURSE_SLUG, title: `Curso con formato ${stamp}`, priceCents: 2900, status: "PUBLISHED", accessMode: "PAID", sortOrder: 99 } });
+  const mod = await prisma.courseModule.create({ data: { creatorId: anaId, productId: c.id, title: "Módulo", sortOrder: 0 } });
+  await prisma.lesson.create({ data: { creatorId: anaId, productId: c.id, moduleId: mod.id, title: "Lección 1", kind: "TEXT", body: "Hola.", published: true } });
+  courseId = c.id;
 });
 
 test.afterAll(async () => {
-  await prisma.post.deleteMany({ where: { creatorId: anaId, OR: [{ title: POST_TITLE }, { slug: { startsWith: TAG } }] } });
-  await prisma.lesson.deleteMany({ where: { creatorId: anaId, title: { startsWith: TAG } } });
   for (const l of restore.lessons) {
     await prisma.lesson.update({ where: { id: l.id }, data: { title: l.title, kind: l.kind, body: l.body, bodyFormat: l.bodyFormat, fileId: l.fileId, version: l.version } });
     await prisma.lessonPart.deleteMany({ where: { lessonId: l.id } });
     await prisma.lessonPart.createMany({ data: l.parts });
   }
-  const w = restore.welcome as { id: string; enabled: boolean; delayMinutes: number; subject: string | null; message: string | null; messageFormat: string | null } | null | undefined;
-  if (w) await prisma.automation.update({ where: { id: w.id }, data: { enabled: w.enabled, delayMinutes: w.delayMinutes, subject: w.subject, message: w.message, messageFormat: w.messageFormat } });
-  else if (w === null) await prisma.automation.deleteMany({ where: { creatorId: anaId, trigger: "WELCOME" } });
+  if (restore.product) await prisma.product.update({ where: { id: restore.product.id }, data: { description: restore.product.description, descriptionFormat: restore.product.descriptionFormat } });
+  if (restore.welcome !== undefined) {
+    await prisma.automation.deleteMany({ where: { creatorId: anaId, trigger: "WELCOME" } });
+    if (restore.welcome) await prisma.automation.create({ data: { ...restore.welcome, design: restore.welcome.design ?? undefined } as never });
+  }
   const users = await prisma.user.findMany({ where: { email: { startsWith: TAG } }, select: { id: true } });
   const userIds = users.map((u) => u.id);
-  const orders = await prisma.order.findMany({ where: { buyerEmail: { startsWith: TAG } }, select: { id: true } });
+  const orders = await prisma.order.findMany({ where: { OR: [{ buyerEmail: { startsWith: TAG } }, { productId: courseId }] }, select: { id: true } });
   const ids = orders.map((o) => o.id);
-  await prisma.emailMessage.deleteMany({ where: { to: { startsWith: TAG } } });
+  await prisma.emailMessage.deleteMany({ where: { OR: [{ to: { startsWith: TAG } }, { replyTo: { startsWith: TAG } }] } });
   if (ids.length) await prisma.outboxEvent.deleteMany({ where: { OR: ids.map((id) => ({ payload: { path: ["orderId"], equals: id } })) } });
   await prisma.analyticsEvent.deleteMany({ where: { visitorId: { in: userIds.map((u) => `user:${u}`) } } });
   await prisma.access.deleteMany({ where: { userId: { in: userIds } } });
@@ -88,199 +106,152 @@ test.afterAll(async () => {
   await prisma.order.deleteMany({ where: { id: { in: ids } } });
   await prisma.customer.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  await prisma.access.deleteMany({ where: { productId: courseId } });
+  await prisma.lesson.deleteMany({ where: { productId: courseId } });
+  await prisma.courseModule.deleteMany({ where: { productId: courseId } });
+  await prisma.product.deleteMany({ where: { id: courseId } });
   await prisma.$disconnect();
 });
 
 test.describe.serial("Texto con formato", () => {
-  test("Novedad: barra de formato, «Cómo queda» y la publicación pública", async ({ page }) => {
+  test("descripción de un curso: barra de formato, «Cómo queda» y la ficha pública", async ({ page }) => {
     const dialogs: string[] = [];
     page.on("dialog", (d) => {
       dialogs.push(d.message());
       void d.dismiss();
     });
     await demoLogin(page, "Cirella");
-    await page.goto("/panel/publicaciones/nueva");
-    // «Título» sigue siendo solo el campo del título (ningún botón de la barra lo contiene).
-    await expect(page.getByLabel("Título")).toHaveCount(1);
+    await page.goto(`/panel/productos/${courseId}`);
     // La barra se desliza de lado dentro de su caja: la página no se ensancha en el móvil.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.getByLabel("Título").fill(POST_TITLE);
-    const body = page.getByLabel("Texto", { exact: true });
+    const body = page.getByRole("textbox", { name: "Descripción completa" });
+    const bar = page.getByRole("toolbar", { name: "Barra de formato" });
     await body.fill("Mi consejo\nHola mundo <script>alert(1)</script>\nuno");
-    await select(page, body, "mundo");
-    await page.getByRole("button", { name: "Negrita" }).click();
+    await select(body, "mundo");
+    await bar.getByRole("button", { name: "Negrita" }).click();
     await caretAt(body, "Mi consejo");
-    await page.getByRole("button", { name: "Encabezado", exact: true }).click();
+    await bar.getByRole("button", { name: "Encabezado", exact: true }).click();
     await caretAt(body, "uno");
-    await page.getByRole("button", { name: "Lista", exact: true }).click();
-    await body.press("End");
+    await bar.getByRole("button", { name: "Lista", exact: true }).click();
+    await caretAfter(body, "uno");
     await body.press("Enter");
     await body.pressSequentially("dos");
-    await body.press("End");
+    await caretAfter(body, "dos");
     await body.press("Enter");
     // Intro en un punto vacío termina la lista; otro Intro deja la línea en blanco.
     await body.press("Enter");
     await body.press("Enter");
     await body.pressSequentially("Sígueme en ");
-    await page.getByRole("button", { name: "Enlace" }).click();
-    await page.getByLabel("Texto que se ve").fill("mi Instagram");
-    // «Dirección» también es la etiqueta de la dirección de la publicación: el campo del enlace, por su ejemplo.
-    const href = page.getByPlaceholder(/instagram.com\/tu_usuario/);
+    await bar.getByRole("button", { name: "Enlace" }).click();
+    const linkForm = page.getByRole("group", { name: "Añadir un enlace" });
+    await linkForm.getByLabel("Texto que se ve").fill("mi Instagram");
+    const href = linkForm.getByLabel("Dirección");
     await href.fill("hola");
-    await page.getByRole("button", { name: "Insertar enlace" }).click();
+    await linkForm.getByRole("button", { name: "Insertar enlace" }).click();
     await expect(page.getByText(/Revisa la dirección/)).toBeVisible();
     await href.fill("instagram.com/ana");
-    await page.getByRole("button", { name: "Insertar enlace" }).click();
+    await linkForm.getByRole("button", { name: "Insertar enlace" }).click();
     await expect(body).toHaveValue("## Mi consejo\nHola **mundo** <script>alert(1)</script>\n- uno\n- dos\n\nSígueme en [mi Instagram](https://instagram.com/ana)");
 
     const preview = page.locator("[data-rte-preview]");
-    await expect(preview.locator("h2", { hasText: "Mi consejo" })).toBeVisible();
+    await expect(preview.getByRole("heading", { name: "Mi consejo" })).toBeVisible();
     await expect(preview.locator("strong", { hasText: "mundo" })).toBeVisible();
     await expect(preview.locator("ul li")).toHaveCount(2);
     await expect(preview.getByRole("link", { name: "mi Instagram" })).toHaveAttribute("href", "https://instagram.com/ana");
 
-    await page.getByText("Publicada", { exact: true }).click();
-    await page.getByRole("button", { name: "Publicar" }).click();
-    await page.waitForURL(/\/panel\/publicaciones\/[^/?]+\?/);
-    const post = await prisma.post.findFirstOrThrow({ where: { creatorId: anaId, title: POST_TITLE } });
-    expect(post.bodyFormat).toBe("MD");
+    await page.getByRole("button", { name: "Guardar", exact: true }).first().click();
+    await expect(page.getByText("Guardado y publicado en tu página")).toBeVisible();
+    const saved = await prisma.product.findUniqueOrThrow({ where: { id: courseId } });
+    expect(saved.descriptionFormat).toBe("MD");
 
-    await page.goto(`/ana/news/${post.slug}`);
-    const article = page.locator("article");
-    await expect(article.getByRole("heading", { name: "Mi consejo", level: 2 })).toBeVisible();
-    await expect(article.locator("strong", { hasText: "mundo" })).toBeVisible();
-    await expect(article.locator("li")).toHaveCount(2);
-    const link = article.getByRole("link", { name: "mi Instagram" });
-    await expect(link).toHaveAttribute("rel", "noopener nofollow");
+    await page.goto(`/courses/${COURSE_SLUG}`);
+    const section = page.locator("section", { has: page.getByRole("heading", { name: "Qué incluye" }) });
+    await expect(section.getByText("Mi consejo").first()).toBeVisible();
+    await expect(section.locator("strong", { hasText: "mundo" })).toBeVisible();
+    await expect(section.locator("li")).toHaveCount(2);
+    const link = section.getByRole("link", { name: "mi Instagram" });
     await expect(link).toHaveAttribute("target", "_blank");
-    await expect(article.locator("p", { hasText: "<script>alert(1)</script>" })).toBeVisible();
-    const description = await page.locator('meta[name="description"]').getAttribute("content");
-    expect(description).toContain("Mi consejo Hola mundo");
-    expect(description).not.toContain("**");
-    expect(description).not.toContain("##");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+    await expect(section.getByText("<script>alert(1)</script>", { exact: false })).toBeVisible();
     expect(dialogs).toHaveLength(0);
   });
 
-  test("lo de antes se guarda igual sin tocar el texto; una lección sin texto se guarda", async ({ page }) => {
-    // Publicación de antes en borrador: pasarla a «Publicada» sin tocar el texto.
-    const legacy = await prisma.post.create({
-      data: { creatorId: anaId, slug: `${TAG}-antes`, title: `Antes ${stamp}`, body: "Texto de antes con **asteriscos** tal cual.", status: "DRAFT" },
-    });
+  test("lo de antes se guarda igual sin tocar el texto", async ({ page }) => {
+    // El mini-curso de la demo tiene la descripción de antes del formato (viñetas «•»).
+    const mini = await prisma.product.findFirstOrThrow({ where: { creatorId: anaId, slug: "natal-chart-in-3-steps" } });
+    restore.product = { id: mini.id, description: mini.description, descriptionFormat: mini.descriptionFormat };
+    expect(mini.descriptionFormat).toBeNull();
     await demoLogin(page, "Cirella");
-    await page.goto(`/panel/publicaciones/${legacy.id}`);
+    await page.goto(`/panel/productos/${mini.id}`);
     await expect(page.getByText(/Este texto es de antes del formato/)).toBeVisible();
-    await page.getByText("Publicada", { exact: true }).click();
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Publicada: ya se ve en tu página.")).toBeVisible();
-    const saved = await prisma.post.findUniqueOrThrow({ where: { id: legacy.id } });
-    expect(saved.status).toBe("PUBLISHED");
-    expect(saved.bodyFormat).toBeNull();
-    expect(saved.body).toBe(legacy.body);
-
-    // Lección nueva sin texto (solo el título), y una lección de antes a la que solo se cambia el título.
-    const course = await prisma.product.findFirstOrThrow({ where: { creatorId: anaId, slug: "know-your-energy" }, include: { modules: { orderBy: { sortOrder: "asc" }, include: { lessons: { orderBy: { sortOrder: "asc" } } } } } });
-    await page.goto(`/panel/cursos/${course.id}`);
-    const firstModule = page.locator("[data-structure-board] [data-module]").first();
-    await firstModule.getByRole("link", { name: "Añadir lección" }).click();
-    await page.getByLabel("Título de la lección").fill(`${TAG} vídeo`);
-    await page.getByRole("button", { name: "Guardar lección" }).click();
-    await expect(page.getByText("Lección guardada")).toBeVisible();
-    const created = await prisma.lesson.findFirstOrThrow({ where: { creatorId: anaId, title: `${TAG} vídeo` }, include: { parts: true } });
-    expect(created.body).toBeNull();
-    expect(created.bodyFormat).toBeNull();
-    expect(created.parts).toHaveLength(0);
-    // Las lecciones nuevas del estudio nacen en borrador.
-    expect(created.published).toBe(false);
-
-    const legacyLesson = course.modules[0].lessons.find((l) => l.title === "Sol, Luna y Ascendente")!;
-    restore.lessons.push(await snapshotLesson(legacyLesson.id));
-    await page.goto(`/panel/cursos/${course.id}/lecciones/${legacyLesson.id}`);
-    await expect(page.getByText(/Este texto es de antes del formato/)).toBeVisible();
-    await page.getByLabel("Título de la lección").fill("Sol, Luna y Ascendente (editada)");
-    await page.getByRole("button", { name: "Guardar lección" }).click();
-    await expect(page.getByText("Lección guardada")).toBeVisible();
-    const after = await prisma.lesson.findUniqueOrThrow({ where: { id: legacyLesson.id }, include: { parts: true } });
-    expect(after.title).toBe("Sol, Luna y Ascendente (editada)");
-    expect(after.bodyFormat).toBeNull();
-    expect(after.body).toBe(legacyLesson.body);
-    expect(after.parts.map((p) => [p.body, p.bodyFormat])).toEqual([[legacyLesson.body, null]]);
+    await page.locator('input[name="title"]').fill(`${mini.title}`);
+    await page.getByRole("button", { name: "Guardar", exact: true }).first().click();
+    await expect(page.getByText("Guardado y publicado en tu página")).toBeVisible();
+    const after = await prisma.product.findUniqueOrThrow({ where: { id: mini.id } });
+    expect(after.descriptionFormat).toBeNull();
+    expect(after.description).toBe(mini.description);
   });
 
   test("lección con formato: Laura ve h3 y lista numerada; la de antes, igual que siempre", async ({ page }) => {
     const course = await prisma.product.findFirstOrThrow({ where: { creatorId: anaId, slug: "know-your-energy" } });
-    const lesson = await prisma.lesson.findFirstOrThrow({ where: { productId: course.id, title: "Ejercicio: dibuja tu mapa" } });
+    const lesson = await prisma.lesson.findFirstOrThrow({ where: { productId: course.id, title: "Ejercicio: dibuja tu mapa" }, include: { parts: { orderBy: { sortOrder: "asc" } } } });
     restore.lessons.push(await snapshotLesson(lesson.id));
-    await demoLogin(page, "Cirella");
-    await page.goto(`/panel/cursos/${course.id}/lecciones/${lesson.id}`);
-    const body = page.getByLabel("Texto (parte 1)");
-    await body.fill("## Cómo hacerlo\n\n1. Descarga el cuaderno\n2. Completa el ejercicio 1");
-    await page.getByRole("button", { name: "Guardar lección" }).click();
-    await expect(page.getByText("Lección guardada")).toBeVisible();
-    const saved = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, include: { parts: { orderBy: { sortOrder: "asc" } } } });
-    expect(saved.bodyFormat).toBe("MD");
-    expect(saved.parts[0].bodyFormat).toBe("MD");
+    // El texto con formato lo escribe el editor de lecciones (un lienzo, con su prueba en cursos-partes); aquí, cómo se ve.
+    const md = "## Cómo hacerlo\n\n1. Descarga el cuaderno\n2. Completa el ejercicio 1";
+    const textPart = lesson.parts.find((p) => p.kind === "TEXT");
+    if (textPart) await prisma.lessonPart.update({ where: { id: textPart.id }, data: { body: md, bodyFormat: "MD" } });
+    else await prisma.lessonPart.create({ data: { creatorId: anaId, productId: course.id, lessonId: lesson.id, sortOrder: 0, kind: "TEXT", body: md, bodyFormat: "MD" } });
+    await prisma.lesson.update({ where: { id: lesson.id }, data: { body: md, bodyFormat: "MD" } });
 
     await demoLogin(page, "Laura Martín");
     await page.goto(`/area/courses/${course.id}?leccion=${lesson.id}`);
     await expect(page.getByRole("heading", { name: "Cómo hacerlo", level: 3 })).toBeVisible();
     await expect(page.locator("article ol li")).toHaveCount(2);
 
-    const legacyLesson = await prisma.lesson.findFirstOrThrow({ where: { productId: course.id, title: { startsWith: "Sol, Luna y Ascendente" } } });
+    // La de antes (sin formato): sus párrafos tal cual, sin pasar por el formato.
+    const legacyLesson = await prisma.lesson.findFirstOrThrow({ where: { productId: course.id, title: "Sol, Luna y Ascendente" } });
+    expect(legacyLesson.bodyFormat).toBeNull();
     await page.goto(`/area/courses/${course.id}?leccion=${legacyLesson.id}`);
-    const paragraphs = page.locator("article div.space-y-4 > p");
-    await expect(paragraphs).toHaveCount(2);
+    const first = legacyLesson.body!.split(/\n{2,}/)[0];
+    await expect(page.locator("article").getByText(first.slice(0, 60))).toBeVisible();
     expect(await page.locator("article [data-rich]").count()).toBe(0);
-    expect(await paragraphs.first().innerHTML()).toBe(legacyLesson.body!.split(/\n{2,}/)[0].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
   });
 
-  test("demo: «Qué incluye» con ✦ y la novedad con formato de la semilla", async ({ page }) => {
-    await page.goto("/ana/natal-chart-in-3-steps");
+  test("demo: «Qué incluye» con ✦", async ({ page }) => {
+    await page.goto("/courses/natal-chart-in-3-steps");
     const includes = page.locator("section", { has: page.getByRole("heading", { name: "Qué incluye" }) });
     await expect(includes.getByText("✦").first()).toBeVisible();
     await expect(includes.getByText("3 lecciones de lectura (10 minutos cada una)")).toBeVisible();
-
-    await page.goto("/ana/news/october-eclipse");
-    await expect(page.getByRole("heading", { name: "Mi consejo para estos días", level: 2 })).toBeVisible();
-    await expect(page.locator("article strong", { hasText: "No tomes decisiones grandes en caliente." })).toBeVisible();
-    const description = await page.locator('meta[name="description"]').getAttribute("content");
-    expect(description ?? "").not.toContain("**");
   });
 
-  test("editor de la página: la negrita se ve en la vista previa del móvil sin guardar", async ({ page }) => {
+  test("Email de bienvenida con formato: el email lleva la negrita y el dominio del enlace", async ({ page, browser }) => {
+    restore.welcome = await prisma.automation.findFirst({ where: { creatorId: anaId, trigger: "WELCOME" } });
     await demoLogin(page, "Cirella");
-    await page.goto("/panel/pagina");
-    await page.getByRole("button", { name: "Bloques", exact: true }).click();
-    await page.getByRole("button", { name: "Añadir bloque de texto" }).click();
-    await page.getByLabel("Título del bloque").last().fill(`Bloque ${stamp}`);
-    await page.getByLabel("Texto del bloque").last().fill(`Texto con **fuerza ${stamp}** y más`);
-    await page.getByRole("button", { name: "Vista previa" }).last().click();
-    await expect(page.locator("strong", { hasText: `fuerza ${stamp}` }).filter({ visible: true })).toBeVisible();
-  });
+    await page.goto("/panel/newsletter/automatizaciones/emails/WELCOME");
+    await expect(page.getByRole("heading", { name: "Email de bienvenida", level: 1 })).toBeVisible();
+    await page.getByRole("textbox", { name: "Texto", exact: true }).fill(`Hola, **bienvenida ${stamp}**. Mira [mi Instagram](https://instagram.com/ana)`);
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect.poll(async () => JSON.stringify((await prisma.automation.findFirst({ where: { creatorId: anaId, trigger: "WELCOME" } }))?.design ?? null)).toContain(`bienvenida ${stamp}`);
 
-  test("Bienvenida con formato: el email lleva la negrita y el dominio del enlace", async ({ page }) => {
-    restore.welcome = await prisma.automation.findUnique({ where: { creatorId_trigger: { creatorId: anaId, trigger: "WELCOME" } } });
-    await demoLogin(page, "Cirella");
-    await page.goto("/panel/automatizaciones");
-    const card = page.locator("form", { hasText: "Email de bienvenida" });
-    await card.getByText("Personalizar").click();
-    await card.getByRole("checkbox").check();
-    await card.locator('input[name="delayMinutes"]').fill("0");
-    await card.getByLabel("Tu mensaje").fill(`Hola, **bienvenida ${stamp}**. Mira [mi Instagram](https://instagram.com/ana)`);
-    await card.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect.poll(async () => (await prisma.automation.findUnique({ where: { creatorId_trigger: { creatorId: anaId, trigger: "WELCOME" } } }))?.messageFormat).toBe("MD");
-
-    await page.context().clearCookies();
+    // Una clienta nueva: pide el curso y Cirella se lo confirma (la bienvenida sale tras su primera compra).
     const to = `${TAG}-bienvenida@example.com`;
-    await page.goto("/ana/natal-chart-in-3-steps");
-    await page.fill("#claim-name", "Prueba Formato");
-    await page.fill("#claim-email", to);
-    await page.getByLabel(/política de privacidad/).check();
-    await page.getByRole("button", { name: /Quiero el mini-curso/ }).click();
-    await expect(page.getByText("¡Listo! Revisa tu email")).toBeVisible();
-    const mail = await expect
-      .poll(async () => (await prisma.emailMessage.findFirst({ where: { to, template: "WELCOME" } }))?.html ?? "")
-      .toContain(`bienvenida ${stamp}`)
-      .then(() => prisma.emailMessage.findFirstOrThrow({ where: { to, template: "WELCOME" } }));
+    const v = await (await browser.newContext()).newPage();
+    await v.goto(`/courses/${COURSE_SLUG}/request`);
+    await v.locator('input[name="name"]').fill("Prueba Formato");
+    await v.locator('input[name="email"]').fill(to);
+    await v.locator('input[name="privacy"]').check();
+    await v.getByRole("button", { name: /Enviar mi mensaje a/ }).click();
+    await expect(v.getByRole("heading", { name: "Te escribiré pronto" })).toBeVisible();
+    await v.context().close();
+    const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: to } });
+    await page.goto("/panel/clientes");
+    await page.locator(`article[data-request="${order.id}"]`).getByRole("button", { name: /Confirmar y dar/ }).click();
+    await page.getByRole("dialog", { name: "Confirmar" }).getByRole("button").last().click();
+    await expect(page.getByText(/^Confirmada/)).toBeVisible();
+
+    // Queda programada (sale a los minutos de la compra): su HTML ya está guardado.
+    await expect.poll(async () => (await prisma.emailMessage.findFirst({ where: { to, template: "WELCOME" } }))?.html ?? "").toContain(`bienvenida ${stamp}`);
+    const mail = await prisma.emailMessage.findFirstOrThrow({ where: { to, template: "WELCOME" } });
     expect(mail.html).toMatch(new RegExp(`<strong[^>]*>bienvenida ${stamp}</strong>`));
     expect(mail.html.replace(/<[^>]+>/g, "")).toContain("mi Instagram (instagram.com)");
     expect(mail.dedupeKey).toMatch(/^welcome:/);

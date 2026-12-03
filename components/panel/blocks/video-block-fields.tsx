@@ -7,7 +7,7 @@ import { capturePoster } from "@/components/ui/video-poster";
 import { videoWeight } from "@/lib/file-types";
 import { embedProblem, PAGE_VIDEO_MAX, videoOrientation, type VideoBlock } from "@/lib/page-blocks";
 import { videoEmbed } from "@/lib/video-embed";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 const VIDEO_ACCEPT = "video/mp4,video/quicktime,.mp4,.mov,.m4v";
 

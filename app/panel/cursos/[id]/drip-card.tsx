@@ -3,7 +3,7 @@ import { CalendarDays, Layers, Loader2, Timer } from "lucide-react";
 import { useState, useTransition } from "react";
 import { dripSummary, type DripSettings } from "@/lib/course-drip";
 import { saveDrip, type StudioResult } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 const OPTIONS = [
   { value: "ALL", label: "Todas a la vez", icon: Layers, hint: "Ven todas las lecciones publicadas desde que se apuntan." },
@@ -76,7 +76,7 @@ export function DripCard({ productId, drip }: { productId: string; drip: DripSet
           <Tr s={msg.error ?? msg.ok} />
         </p>
       ) : (
-        <p className="mt-1.5 text-[0.72rem] text-faint"><Tr s={"Ahora:"} />{" "}{dripSummary(drip)}.</p>
+        <p className="mt-1.5 text-[0.72rem] text-faint"><Tr s={"Ahora:"} />{" "}{dripSummary(drip, t)}.</p>
       )}
     </section>
   );

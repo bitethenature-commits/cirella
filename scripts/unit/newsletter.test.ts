@@ -117,11 +117,11 @@ test("campaignEmail: baja, quién la envía, vista previa oculta, sin «Tu área
     design: defaultCampaignDesign({ siteUrl: `${BASE}/` }),
     baseUrl: BASE,
     vars: { nombre: "Laura", mi_nombre: "Cirella" },
-    footer: { senderName: "Cirella", legalName: "Cirella", legalAddress: "Calle de la Luna 7, 28004 Madrid (España)", legalEmail: "hola@cirella.app", legalUrl: `${BASE}/ana/legal`, unsubscribeUrl: `${BASE}/unsubscribe/newsletter?t=abc` },
+    footer: { senderName: "Cirella", legalName: "Cirella Luna Martín", legalAddress: "Calle de la Luna 7, 28004 Madrid (España)", legalEmail: "hola@cirella.app", legalUrl: `${BASE}/ana/legal`, unsubscribeUrl: `${BASE}/unsubscribe/newsletter?t=abc` },
   });
   eq(m.subject, "Luna llena, Laura");
   ok(m.html.includes(`href="${BASE}/unsubscribe/newsletter?t=abc"`) && m.html.includes("Darme de baja"));
-  ok(m.html.includes("Cirella (Cirella) · Calle de la Luna 7, 28004 Madrid (España) · hola@cirella.app"));
+  ok(m.html.includes("Cirella (Cirella Luna Martín) · Calle de la Luna 7, 28004 Madrid (España) · hola@cirella.app"));
   ok(m.html.includes("display:none") && m.html.includes("Tres preguntas"));
   ok(!m.html.includes(T.AREA_LINK_TOKEN));
   const test_ = campaignEmail({ brand: "Cirella", subject: "S", design: { v: 1, blocks: [] }, baseUrl: BASE, vars: {}, footer: { senderName: "Cirella", legalUrl: "x", unsubscribeUrl: null }, test: true });
@@ -136,8 +136,10 @@ test("newsletterConfirmEmail: botón «Sí, quiero recibirla»", () => {
 
 test("layout: sin cambios para los emails de siempre (título, sin vista previa)", () => {
   const html = T.layout({ title: "Hola", body: "<p>x</p>" });
-  ok(html.includes('<h1 style="font-family:Georgia,serif;font-weight:400;font-size:26px;line-height:1.25;margin:0 0 16px;color:#0E1024">Hola</h1>'));
-  ok(html.includes('<body style="margin:0;background:#F6F1E7;font-family:-apple-system,Segoe UI,Inter,Helvetica,Arial,sans-serif;color:#1B1A2E">\n<div style="max-width:520px'));
+  // El aspecto de siempre es el oscuro del estilo por defecto de los emails (DEFAULT_EMAIL_STYLE).
+  ok(html.includes(`<h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:28px;line-height:1.2;margin:0;color:#F3E3BF;text-align:center">Hola</h1>`));
+  ok(html.includes(`<body style="margin:0;padding:0;background:#0D0B24;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#E8DFCB" bgcolor="#0D0B24">`));
+  ok(!html.includes("display:none"), "sin vista previa oculta");
 });
 
 test("emails automáticos: el texto propio sustituye al saludo y la parte fija sigue", () => {
@@ -178,7 +180,7 @@ test("tokens: ida y vuelta, propósito distinto, manipulado y caducado", () => {
 test("unsubscribeHeaders pasan safeHeaders y llevan la baja en un clic", () => {
   const h = unsubscribeHeaders("sub1", "camp1");
   eq(safeHeaders(h), h);
-  ok(/^<https?:\/\/[^>]+\/baja\/newsletter\/un-clic\?t=/.test(h["List-Unsubscribe"]));
+  ok(/^<https?:\/\/[^>]+\/unsubscribe\/newsletter\/one-click\?t=/.test(h["List-Unsubscribe"]));
   eq(h["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
 });
 

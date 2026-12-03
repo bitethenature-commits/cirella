@@ -20,7 +20,8 @@ import { BIRTH_RELATION_LABEL, longBirthDate, pickProfile, type SavedBirthProfil
 import type { EnergySynthesis, EnergyToday } from "@/lib/energy-today";
 import { deleteBirthProfile } from "./actions";
 import { ENERGY_SYSTEMS, energyHref, type EnergySystemSlug, type EnergyView } from "./systems";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useLocale, useT } from "@/lib/i18n/client";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 
 /**
  * «Mi energía» en el navegador. Arriba, «Mis datos» (su perfil, o el formulario si aún no lo tiene) con el
@@ -53,15 +54,17 @@ const SYSTEM_ICON: Record<EnergySystemSlug, Icon> = { astrology: AstrologyIcon, 
 
 /** El perfil calculado y su energía de hoy (las efemérides se descargan solo aquí). */
 function useEnergy(profile: BirthProfile | null): Energy | null {
-  const key = profile ? JSON.stringify(profile) : "";
+  const locale = useLocale();
+  const key = profile ? `${locale}|${JSON.stringify(profile)}` : "";
   const [state, setState] = useState<{ key: string; value: Energy } | null>(null);
   useEffect(() => {
     if (!key) return;
     let alive = true;
     Promise.all([import("@/lib/birth-profile"), import("@/lib/energy-today")]).then(([bp, et]) => {
       if (!alive) return;
-      const computed = bp.computeAll(JSON.parse(key) as BirthProfile);
-      const today = et.energyToday(computed);
+      const computed = bp.computeAll(JSON.parse(key.slice(key.indexOf("|") + 1)) as BirthProfile);
+      // En el idioma de la página (lib/energy-today.ts monta cada frase con su plantilla).
+      const today = et.energyToday(computed, undefined, locale);
       setState({ key, value: { computed, today, synthesis: et.energySynthesis(today) } });
     });
     return () => {
@@ -71,9 +74,9 @@ function useEnergy(profile: BirthProfile | null): Energy | null {
   return state?.key === key ? state.value : null;
 }
 
-const todayLabel = (d: Date) => new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" }).format(d);
-const shortDate = (d: Date) => new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(d);
-const inDays = (n: number | null) => (n === null ? "—" : n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`);
+const todayLabel = (d: Date, locale: Locale) => new Intl.DateTimeFormat(INTL_LOCALE[locale], { weekday: "long", day: "numeric", month: "long" }).format(d);
+const shortDate = (d: Date, locale: Locale) => new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "numeric", month: "long" }).format(d);
+const inDays = (n: number | null, t: ReturnType<typeof useT>) => (n === null ? "—" : n === 0 ? t("hoy") : n === 1 ? t("mañana") : t("en {n} días", { n }));
 const fmtOrb = (deg: number) => {
   const m = Math.round(deg * 60);
   return `${Math.floor(m / 60)}°${String(m % 60).padStart(2, "0")}′`;
@@ -138,7 +141,7 @@ export function EnergyViewClient({ view, profiles, selectedId, decks }: { view: 
                 <SystemIconLink
                   label={t(s.label)}
                   icon={SYSTEM_ICON[s.slug]}
-                  hint={selected ? (systemHint(s.slug, energy) ?? s.blurb) : s.blurb}
+                  hint={selected ? (systemHint(s.slug, energy, t) ?? s.blurb) : s.blurb}
                   href={energyHref(s.slug, selected?.id)}
                   disabled={!selected}
                 />
@@ -221,7 +224,7 @@ function ProfileCard({ profile, onEdit, onDeleted }: { profile: SavedBirthProfil
             type="button"
             disabled={busy}
             onClick={async () => {
-              if (!(await askConfirm(`¿Borrar los datos de ${profile.name}? Se borran del todo y no se pueden recuperar.`))) return;
+              if (!(await askConfirm(t("¿Borrar los datos de {name}? Se borran del todo y no se pueden recuperar.", { name: profile.name })))) return;
               setBusy(true);
               const r = await deleteBirthProfile(profile.id);
               setBusy(false);
@@ -387,18 +390,24 @@ function SystemIconLink({ label, icon: Icon, hint, href, disabled }: { label: st
   );
 }
 
-function systemHint(slug: EnergySystemSlug, e: Energy | null): string | null {
+function systemHint(slug: EnergySystemSlug, e: Energy | null, tr: ReturnType<typeof useT>): string | null {
   if (!e) return null;
   const t = e.today;
   switch (slug) {
-    case "astrology":
-      return t.astro.transits.length ? `${t.astro.transits.length} tránsito${t.astro.transits.length === 1 ? "" : "s"} hoy · Luna en ${t.astro.moon.sign}` : `Luna en ${t.astro.moon.sign}`;
-    case "human-design":
-      return `Sol en la puerta ${t.hd.sun.gate}.${t.hd.sun.line}${t.hd.channels.length ? ` · ${t.hd.channels.length} canal${t.hd.channels.length === 1 ? "" : "es"} hoy` : ""}`;
+    case "astrology": {
+      const n = t.astro.transits.length;
+      const sign = t.astro.moon.sign;
+      return n === 0 ? tr("Luna en {sign}", { sign }) : n === 1 ? tr("1 tránsito hoy · Luna en {sign}", { sign }) : tr("{n} tránsitos hoy · Luna en {sign}", { n, sign });
+    }
+    case "human-design": {
+      const n = t.hd.channels.length;
+      const sun = tr("Sol en la puerta {gate}.{line}", { gate: t.hd.sun.gate, line: t.hd.sun.line });
+      return n === 0 ? sun : `${sun} · ${n === 1 ? tr("1 canal hoy") : tr("{n} canales hoy", { n })}`;
+    }
     case "gene-keys":
-      return `Llave ${t.gk.key} · ${t.gk.gift}`;
+      return tr("Llave {n} · {gift}", { n: t.gk.key, gift: t.gk.gift });
     case "moon":
-      return `${t.moon.phase} en ${t.moon.sign}`;
+      return tr("{phase} en {sign}", { phase: tr(t.moon.phase), sign: t.moon.sign });
   }
 }
 
@@ -434,9 +443,10 @@ function ToolView({ view, decks, profileId }: { view: "oracle" | "runes"; decks:
 
 function TodayFrame({ title = "Tu energía de hoy", at, children }: { title?: string; at: Date | null; children: ReactNode }) {
   const t = useT();
+  const locale = useLocale();
   return (
     <section aria-labelledby="hoy" className="cp-card p-5 sm:p-6">
-      <p className="cp-eyebrow !text-[0.6rem]">{at ? todayLabel(at) : t("Hoy")}</p>
+      <p className="cp-eyebrow !text-[0.6rem]">{at ? todayLabel(at, locale) : t("Hoy")}</p>
       <h2 id="hoy" className="cp-display mt-1 flex items-center gap-3 text-[1.7rem] leading-tight">
         <SystemIconMark icon={EnergyIcon} scale={0.8} />
         <span><Tr s={title} /></span>
@@ -468,7 +478,7 @@ function CombinedToday({ energy, name, profileId }: { energy: Energy | null; nam
     );
   const s = energy.synthesis;
   return (
-    <TodayFrame at={energy.today.at} title={name ? `La energía de hoy para ${name}` : t("Tu energía de hoy")}>
+    <TodayFrame at={energy.today.at} title={name ? t("La energía de hoy para {name}", { name }) : t("Tu energía de hoy")}>
       {s.lines.map((l) => (
         <Block key={l.system} label={t(l.label)} icon={SYSTEM_ICON[l.system]}>
           <p><Tr s={l.text} /></p>
@@ -482,6 +492,8 @@ function CombinedToday({ energy, name, profileId }: { energy: Energy | null; nam
 
 function SystemToday({ slug, energy }: { slug: EnergySystemSlug; energy: Energy | null }) {
   const [all, setAll] = useState(false);
+  const tr = useT();
+  const locale = useLocale();
   if (!energy)
     return (
       <TodayFrame at={null}>
@@ -580,7 +592,7 @@ function SystemToday({ slug, energy }: { slug: EnergySystemSlug; energy: Energy 
     const gk = t.gk;
     return (
       <TodayFrame at={t.at}>
-        <Block label={`La llave del día · ${gk.key}.${gk.line}`}>
+        <Block label={tr("La llave del día · {key}.{line}", { key: gk.key, line: gk.line })}>
           <div className="grid grid-cols-3 gap-2 text-center">
             {(
               [
@@ -616,7 +628,7 @@ function SystemToday({ slug, energy }: { slug: EnergySystemSlug; energy: Energy 
   const m = t.moon;
   return (
     <TodayFrame at={t.at}>
-      <Block label={`${m.phase} · ${Math.round(m.illum * 100)} % iluminada`}>
+      <Block label={tr("{phase} · {pct} % iluminada", { phase: tr(m.phase), pct: Math.round(m.illum * 100) })}>
         <p>
           <strong><Tr s={m.intent} />.</strong> <Tr s={m.practice} />
         </p>
@@ -624,20 +636,20 @@ function SystemToday({ slug, energy }: { slug: EnergySystemSlug; energy: Energy 
       <Block label={`La Luna en ${m.sign}`}>
         <p><Tr s={m.signText} /></p>
       </Block>
-      <Block label={`Con tu Luna natal en ${m.natalSign}${m.natalSignUnsure ? " (sin hora, aproximada)" : ""}`}>
+      <Block label={tr(m.natalSignUnsure ? "Con tu Luna natal en {sign} (sin hora, aproximada)" : "Con tu Luna natal en {sign}", { sign: m.natalSign })}>
         <p><Tr s={m.relation} /></p>
         {m.houseText && <p><Tr s={m.houseText} /></p>}
       </Block>
       <Block label="Próximas fechas">
         <ul className="space-y-1">
-          <li><Tr s={"Tu retorno lunar:"} />{" "}<strong>{inDays(m.daysToReturn)}</strong>
-            {m.returnAt && m.daysToReturn !== null && m.daysToReturn > 1 ? ` (${shortDate(m.returnAt)})` : ""}
+          <li><Tr s={"Tu retorno lunar:"} />{" "}<strong>{inDays(m.daysToReturn, tr)}</strong>
+            {m.returnAt && m.daysToReturn !== null && m.daysToReturn > 1 ? ` (${shortDate(m.returnAt, locale)})` : ""}
           </li>
-          <li><Tr s={"Luna nueva:"} />{" "}<strong>{inDays(m.daysToNew)}</strong>
-            {m.nextNew && m.daysToNew !== null && m.daysToNew > 1 ? ` (${shortDate(m.nextNew)})` : ""}
+          <li><Tr s={"Luna nueva:"} />{" "}<strong>{inDays(m.daysToNew, tr)}</strong>
+            {m.nextNew && m.daysToNew !== null && m.daysToNew > 1 ? ` (${shortDate(m.nextNew, locale)})` : ""}
           </li>
-          <li><Tr s={"Luna llena:"} />{" "}<strong>{inDays(m.daysToFull)}</strong>
-            {m.nextFull && m.daysToFull !== null && m.daysToFull > 1 ? ` (${shortDate(m.nextFull)})` : ""}
+          <li><Tr s={"Luna llena:"} />{" "}<strong>{inDays(m.daysToFull, tr)}</strong>
+            {m.nextFull && m.daysToFull !== null && m.daysToFull > 1 ? ` (${shortDate(m.nextFull, locale)})` : ""}
           </li>
         </ul>
       </Block>

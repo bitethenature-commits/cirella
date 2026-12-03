@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { BODY_INFO, ELEMENT_HUE, HOUSES, SIGNS, type Element, type Modality } from "@/components/models/data/astrology";
 import { LAYER_KEYS, TEN_PLANETS, type AstroLayer } from "@/lib/lesson-blocks";
-import { C, ROMAN, VS, degIn, listEs, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, ROMAN, VS, degIn, listEs, listT, pieceT, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 import { WK_CREAM as CREAM, WK_GOLD as GOLD, WK_INK as INK, WK_MUTED as MUTED } from "./wheel-kit";
 import { AXES, CYCLES, DIGNITY_TEXT, DIGNITIES, ELEMENT_TEXT, HEMIS, PATTERNS, POINT_FORTUNE, PROGRESS, RETRO, type Dignity } from "./astro2-texts";
 import { ageAt, aspectOf, balanceOf, decanRuler, dignityOf, findPatterns, fortuneOf, houseIn, planetsOf, progressed, skyAt, solarReturn, type Planet, type Pos } from "./astro2-calc";
@@ -12,7 +13,7 @@ import { EIGHT_PHASES } from "@/components/models/data/moon";
 import { MODALITY_HUE } from "./astro-wheels";
 import { BiWheel } from "./biwheel";
 import { DegreeTicks, Medallion, MedallionText, MineMark, RingSector, WheelBase, WheelDefs, useWheelIds } from "./wheel-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * La astrología a fondo, en 13 capas: dignidades, regencias, los 6 ejes, hemisferios y cuadrantes, figuras de
@@ -25,8 +26,7 @@ export type Astro2Layer = Extract<AstroLayer, `astro-${string}`>;
 
 export const name = (id: string) => (id === "fortune" ? POINT_FORTUNE.name : BODY_INFO[id as Planet]?.name ?? id);
 export const glyph = (id: string) => (id === "fortune" ? POINT_FORTUNE.glyph : (BODY_INFO[id as Planet]?.glyph ?? "")) + VS;
-const where = (lon: number, house?: number) => `${degIn(lon)} de ${SIGNS[signIndex(lon)].name}${house ? `, casa ${ROMAN[house - 1]}` : ""}`;
-const fmtDate = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+const fmtDate = (d: Date, locale: Locale = "es") => d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric" });
 
 export function astro2Keys(layer: Astro2Layer): string[] {
   return LAYER_KEYS[layer];
@@ -79,18 +79,25 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
   const chart = c?.chart ?? null;
   const ps = planetsOf(chart);
   const mine = (id: string) => ps.find((p) => p.id === id);
+  const t = pieceT(ctx);
+  // En alemán los sustantivos van en mayúscula: no se pasan a minúscula.
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
+  const nm = (id: string) => t(name(id));
+  const sg = (i: number) => t(SIGNS[i].name);
+  const wh = (lon: number, house?: number) =>
+    house ? t("{deg} de {sign}, casa {house}", { deg: degIn(lon), sign: sg(signIndex(lon)), house: ROMAN[house - 1] }) : t("{deg} de {sign}", { deg: degIn(lon), sign: sg(signIndex(lon)) });
   switch (layer) {
     case "astro-dignities": {
       const d = DIGNITIES[key];
-      const signs = (k: Dignity) => d[k].map((s) => SIGNS[s].name).join(" y ");
+      const signs = (k: Dignity) => d[k].map((s) => sg(s)).join(` ${t("y")} `);
       const p = mine(key);
       const dig = p ? dignityOf(key, signIndex(p.lon)) : null;
       return {
         glyph: glyph(key),
-        name: BODY_INFO[key as Planet].name,
-        kicker: `Domicilio en ${signs("domicile")} · exaltado en ${signs("exaltation")}`,
-        meaning: (["domicile", "exaltation", "exile", "fall"] as Dignity[]).map((k) => `${DIGNITY_TEXT[k].name} (${signs(k)}): ${DIGNITY_TEXT[k].meaning}`).join("\n\n"),
-        personal: p && dig ? `Tu ${name(key)} está en ${SIGNS[signIndex(p.lon)].name}: ${DIGNITY_TEXT[dig].name.toLowerCase()}. ${DIGNITY_TEXT[dig].meaning}` : null,
+        name: nm(key),
+        kicker: t("Domicilio en {a} · exaltado en {b}", { a: signs("domicile"), b: signs("exaltation") }),
+        meaning: (["domicile", "exaltation", "exile", "fall"] as Dignity[]).map((k) => `${t(DIGNITY_TEXT[k].name)} (${signs(k)}): ${t(DIGNITY_TEXT[k].meaning)}`).join("\n\n"),
+        personal: p && dig ? `${t("Tu {planet} está en {sign}: {dignity}.", { planet: nm(key), sign: sg(signIndex(p.lon)), dignity: low(t(DIGNITY_TEXT[dig].name)) })} ${t(DIGNITY_TEXT[dig].meaning)}` : null,
       };
     }
     case "astro-rulers": {
@@ -103,16 +110,16 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       let personal: string | null = null;
       if (chart) {
         const parts: string[] = [];
-        if (asc === s.n) parts.push(`Es tu signo ascendente: ${ruler.name} es la regente de tu carta.`);
-        if (cusp >= 0) parts.push(`${s.name} abre tu casa ${ROMAN[cusp]} (${HOUSES[cusp].keyword.toLowerCase()}).`);
-        if (rp) parts.push(`Tu ${ruler.name} está en ${where(rp.lon, rp.house)}: allí se juega lo de ${s.name}.`);
+        if (asc === s.n) parts.push(t("Es tu signo ascendente: {ruler} es la regente de tu carta.", { ruler: t(ruler.name) }));
+        if (cusp >= 0) parts.push(t("{sign} abre tu casa {house} ({keyword}).", { sign: t(s.name), house: ROMAN[cusp], keyword: low(t(HOUSES[cusp].keyword)) }));
+        if (rp) parts.push(t("Tu {planet} está en {where}: allí se juega lo de {sign}.", { planet: t(ruler.name), where: wh(rp.lon, rp.house), sign: t(s.name) }));
         personal = parts.join(" ") || null;
       }
       return {
         glyph: s.glyph + VS,
-        name: `${s.name}, regido por ${ruler.name}`,
-        kicker: trad ? `Regente moderno: ${ruler.name} · tradicional: ${trad.name}` : `Regente: ${ruler.name}`,
-        meaning: `Cada signo tiene un planeta que lo «gobierna»: el que mejor habla su idioma. ${s.name} («${s.keyword}») se expresa a través de ${ruler.name}: ${ruler.theme}.\n\nLa regente de tu carta es el planeta que rige tu Ascendente: su posición dice mucho de cómo vives todo lo demás.`,
+        name: t("{sign}, regido por {ruler}", { sign: t(s.name), ruler: t(ruler.name) }),
+        kicker: trad ? t("Regente moderno: {ruler} · tradicional: {trad}", { ruler: t(ruler.name), trad: t(trad.name) }) : t("Regente: {ruler}", { ruler: t(ruler.name) }),
+        meaning: `${t("Cada signo tiene un planeta que lo «gobierna»: el que mejor habla su idioma. {sign} («{keyword}») se expresa a través de {ruler}: {theme}.", { sign: t(s.name), keyword: t(s.keyword), ruler: t(ruler.name), theme: t(ruler.theme) })}\n\n${t("La regente de tu carta es el planeta que rige tu Ascendente: su posición dice mucho de cómo vives todo lo demás.")}`,
         personal,
       };
     }
@@ -121,10 +128,10 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const on = ps.filter((p) => signIndex(p.lon) % 6 === Number(key));
       return {
         glyph: `${SIGNS[Number(key)].glyph}${SIGNS[Number(key) + 6].glyph}${VS}`,
-        name: a.title,
-        kicker: `${a.poles[0]} ↔ ${a.poles[1]} · casas ${a.houses[0]} ↔ ${a.houses[1]}`,
-        meaning: `${a.meaning}\n\nLos signos opuestos no son enemigos: son las dos mitades de una misma lección. Cuando un planeta cae en un polo, el otro también se activa.`,
-        personal: chart ? (on.length ? `En este eje tienes: ${listEs(on.map((p) => `${name(p.id)} en ${SIGNS[signIndex(p.lon)].name}`))}.` : "No tienes planetas en este eje.") : null,
+        name: t(a.title),
+        kicker: t("{a} ↔ {b} · casas {h1} ↔ {h2}", { a: t(a.poles[0]), b: t(a.poles[1]), h1: a.houses[0], h2: a.houses[1] }),
+        meaning: `${t(a.meaning)}\n\n${t("Los signos opuestos no son enemigos: son las dos mitades de una misma lección. Cuando un planeta cae en un polo, el otro también se activa.")}`,
+        personal: chart ? (on.length ? t("En este eje tienes: {list}.", { list: listT(on.map((p) => t("{planet} en {sign}", { planet: nm(p.id), sign: sg(signIndex(p.lon)) })), t) }) : t("No tienes planetas en este eje.")) : null,
       };
     }
     case "astro-hemis": {
@@ -132,10 +139,16 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const inside = ps.filter((p) => p.house && h.houses.includes(p.house));
       return {
         glyph: "",
-        name: h.name,
-        kicker: `Casas ${h.houses.map((n) => ROMAN[n - 1]).join(", ")}`,
-        meaning: h.meaning,
-        personal: chart ? (chart.houses ? `Tienes ${inside.length} de 10 planetas aquí${inside.length ? `: ${listEs(inside.map((p) => name(p.id)))}` : ""}.` : "Sin hora de nacimiento no hay casas: no se puede saber.") : null,
+        name: t(h.name),
+        kicker: t("Casas {list}", { list: h.houses.map((n) => ROMAN[n - 1]).join(", ") }),
+        meaning: t(h.meaning),
+        personal: chart
+          ? chart.houses
+            ? inside.length
+              ? t("Tienes {n} de 10 planetas aquí: {list}.", { n: inside.length, list: listT(inside.map((p) => nm(p.id)), t) })
+              : t("Tienes {n} de 10 planetas aquí.", { n: 0 })
+            : t("Sin hora de nacimiento no hay casas: no se puede saber.")
+          : null,
       };
     }
     case "astro-patterns": {
@@ -143,10 +156,10 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const found = findPatterns(ps).filter((f) => f.key === key);
       return {
         glyph: "",
-        name: pat.name,
-        kicker: pat.how,
-        meaning: pat.meaning,
-        personal: chart ? (found.length ? `En tu carta: ${found.map((f) => listEs(f.planets)).join(" · ")}.` : "No aparece en tu carta.") : null,
+        name: t(pat.name),
+        kicker: t(pat.how),
+        meaning: t(pat.meaning),
+        personal: chart ? (found.length ? t("En tu carta: {list}.", { list: found.map((f) => (f.sign != null && f.names ? t("en {sign}: {list}", { sign: sg(f.sign), list: listT(f.names.map((x) => t(x)), t) }) : listT(f.planets.map((x) => t(x)), t))).join(" · ") }) : t("No aparece en tu carta.")) : null,
       };
     }
     case "astro-points": {
@@ -154,10 +167,10 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const info = key === "fortune" ? POINT_FORTUNE : BODY_INFO[key as Planet];
       return {
         glyph: glyph(key),
-        name: info.name,
-        kicker: info.keyword,
-        meaning: info.meaning,
-        personal: chart ? (lon != null ? `El tuyo está en ${where(lon, houseIn(chart, lon))}.` : "Sin hora de nacimiento no se puede calcular.") : null,
+        name: t(info.name),
+        kicker: t(info.keyword),
+        meaning: t(info.meaning),
+        personal: chart ? (lon != null ? t("El tuyo está en {where}.", { where: wh(lon, houseIn(chart, lon)) }) : t("Sin hora de nacimiento no se puede calcular.")) : null,
       };
     }
     case "astro-retro": {
@@ -166,10 +179,10 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const today = skyAt(new Date()).find((x) => x.id === key);
       return {
         glyph: glyph(key),
-        name: `${name(key)} retrógrado`,
-        kicker: `${r.how}${today ? ` · hoy va ${today.retro ? "retrógrado" : "directo"}` : ""}`,
-        meaning: `Visto desde la Tierra, a veces un planeta parece ir hacia atrás: es una ilusión del movimiento, pero simbólicamente su energía se vuelve hacia dentro.\n\n${r.meaning}`,
-        personal: p ? (p.retro ? `Naciste con ${name(key)} retrógrado. ${r.natal}` : `Tu ${name(key)} natal va directo.`) : null,
+        name: t("{planet} retrógrado", { planet: nm(key) }),
+        kicker: `${t(r.how)}${today ? (today.retro ? t(" · hoy va retrógrado") : t(" · hoy va directo")) : ""}`,
+        meaning: `${t("Visto desde la Tierra, a veces un planeta parece ir hacia atrás: es una ilusión del movimiento, pero simbólicamente su energía se vuelve hacia dentro.")}\n\n${t(r.meaning)}`,
+        personal: p ? (p.retro ? `${t("Naciste con {planet} retrógrado.", { planet: nm(key) })} ${t(r.natal)}` : t("Tu {planet} natal va directo.", { planet: nm(key) })) : null,
       };
     }
     case "astro-decans": {
@@ -178,10 +191,10 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const here = ps.filter((p) => Math.floor(p.lon / 10) === i);
       return {
         glyph: d.ruler.glyph + VS,
-        name: `${d.part}.º decanato de ${d.sign.name}`,
-        kicker: `${d.from}°–${d.to}° · regido por ${d.ruler.name} (matiz de ${d.rulerSign.name})`,
-        meaning: `Cada signo se divide en tres partes de diez grados. El primer decanato es el signo en estado puro; el segundo y el tercero toman el color de los otros dos signos de su elemento.\n\nEste es ${d.sign.name} («${d.sign.keyword}») con el matiz de ${d.rulerSign.name} («${d.rulerSign.keyword}»): ${d.ruler.theme}.`,
-        personal: chart ? (here.length ? `Aquí tienes: ${listEs(here.map((p) => `${name(p.id)} (${degIn(p.lon)})`))}.` : "No tienes planetas en este decanato.") : null,
+        name: t("{n}.º decanato de {sign}", { n: d.part, sign: t(d.sign.name) }),
+        kicker: t("{from}°–{to}° · regido por {ruler} (matiz de {sign})", { from: d.from, to: d.to, ruler: t(d.ruler.name), sign: t(d.rulerSign.name) }),
+        meaning: `${t("Cada signo se divide en tres partes de diez grados. El primer decanato es el signo en estado puro; el segundo y el tercero toman el color de los otros dos signos de su elemento.")}\n\n${t("Este es {sign} («{keyword}») con el matiz de {sign2} («{keyword2}»): {theme}.", { sign: t(d.sign.name), keyword: t(d.sign.keyword), sign2: t(d.rulerSign.name), keyword2: t(d.rulerSign.keyword), theme: t(d.ruler.theme) })}`,
+        personal: chart ? (here.length ? t("Aquí tienes: {list}.", { list: listT(here.map((p) => `${nm(p.id)} (${degIn(p.lon)})`), t) }) : t("No tienes planetas en este decanato.")) : null,
       };
     }
     case "astro-cycles": {
@@ -192,21 +205,32 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
         const next = cy.ages.find((a) => a >= age);
         const past = cy.ages.filter((a) => a < age);
         const year = (a: number) => new Date(c.utc.getTime() + a * 365.2422 * 86_400_000).getUTCFullYear();
-        personal = `Tienes ${Math.floor(age)} años. ${past.length ? `Ya lo viviste hacia ${listEs(past.map((a) => `los ${Math.round(a)} (${year(a)})`))}. ` : ""}${next ? `El próximo, hacia los ${Math.round(next)} años (${year(next)}).` : ""}`;
+        personal = [
+          t("Tienes {n} años.", { n: Math.floor(age) }),
+          past.length ? t("Ya lo viviste hacia {list}.", { list: listT(past.map((a) => t("los {age} ({year})", { age: Math.round(a), year: year(a) })), t) }) : "",
+          next ? t("El próximo, hacia los {age} años ({year}).", { age: Math.round(next), year: year(next) }) : "",
+        ].filter(Boolean).join(" ");
       }
-      return { glyph: cy.glyph + VS, name: cy.name, kicker: `Cada ${String(cy.period).replace(".", ",")} años · a los ${cy.ages.map((a) => Math.round(a)).join(", ")}`, meaning: cy.meaning, personal };
+      const period = ctx.locale === "en" ? String(cy.period) : String(cy.period).replace(".", ",");
+      return { glyph: cy.glyph + VS, name: t(cy.name), kicker: t("Cada {period} años · a los {ages}", { period, ages: cy.ages.map((a) => Math.round(a)).join(", ") }), meaning: t(cy.meaning), personal };
     }
     case "astro-transits": {
       const now = skyAt(new Date());
-      const t = now.find((x) => x.id === key)!;
-      const hits = ps.map((p) => ({ p, a: aspectOf(t.lon, p.lon, 0.5) })).filter((x) => x.a);
+      const tr = now.find((x) => x.id === key)!;
+      const hits = ps.map((p) => ({ p, a: aspectOf(tr.lon, p.lon, 0.5) })).filter((x) => x.a);
+      const house = chart ? houseIn(chart, tr.lon) : null;
       return {
         glyph: glyph(key),
-        name: `${name(key)} hoy`,
-        kicker: `En ${where(t.lon)}${t.retro ? " · retrógrado" : ""}`,
-        meaning: `${BODY_INFO[key as Planet].meaning}\n\nUn tránsito es un planeta de hoy tocando un punto de tu carta: lo que despierta depende del aspecto y del planeta que toca.`,
+        name: t("{planet} hoy", { planet: nm(key) }),
+        kicker: `${t("En {where}", { where: wh(tr.lon) })}${tr.retro ? t(" · retrógrado") : ""}`,
+        meaning: `${t(BODY_INFO[key as Planet].meaning)}\n\n${t("Un tránsito es un planeta de hoy tocando un punto de tu carta: lo que despierta depende del aspecto y del planeta que toca.")}`,
         personal: chart
-          ? [houseIn(chart, t.lon) ? `Hoy pasa por tu casa ${ROMAN[houseIn(chart, t.lon)! - 1]} (${HOUSES[houseIn(chart, t.lon)! - 1].keyword.toLowerCase()}).` : "", hits.length ? `Toca tu carta: ${listEs(hits.map((h) => `${h.a!.type.name.toLowerCase()} con tu ${name(h.p.id)}`))}.` : "Hoy no toca de cerca ningún planeta de tu carta."].filter(Boolean).join(" ")
+          ? [
+              house ? t("Hoy pasa por tu casa {house} ({keyword}).", { house: ROMAN[house - 1], keyword: low(t(HOUSES[house - 1].keyword)) }) : "",
+              hits.length
+                ? t("Toca tu carta: {list}.", { list: listT(hits.map((h) => t("{aspect} con tu {planet}", { aspect: low(t(h.a!.type.name)), planet: nm(h.p.id) })), t) })
+                : t("Hoy no toca de cerca ningún planeta de tu carta."),
+            ].filter(Boolean).join(" ")
           : null,
       };
     }
@@ -219,27 +243,39 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
           const sun = mine("sun");
           if (sun) {
             const r = solarReturn(sun.lon, c.utc, now);
-            personal = `Tu próxima revolución solar es el ${fmtDate(r.at)}. Ese día la Luna estará en ${SIGNS[signIndex(r.moon)].name}: el tono emocional de tu nuevo año.`;
+            personal = t("Tu próxima revolución solar es el {date}. Ese día la Luna estará en {sign}: el tono emocional de tu nuevo año.", { date: fmtDate(r.at, ctx.locale), sign: sg(signIndex(r.moon)) });
           }
         } else {
           const p = progressed(c.utc, now);
           const lon = key === "p-sun" ? p.sun : p.moon;
-          personal = `Tu ${key === "p-sun" ? "Sol" : "Luna"} progresad${key === "p-sun" ? "o" : "a"} está hoy a ${degIn(lon)} de ${SIGNS[signIndex(lon)].name}.${key === "p-moon" ? ` Entre tu Sol y tu Luna progresados estás en una fase de ${EIGHT_PHASES[Math.floor(((p.moon - p.sun + 360) % 360) / 45) % 8].toLowerCase()}: así se mueve hoy tu ciclo interior.` : ` Cambiará de signo dentro de unos ${Math.max(1, Math.round(30 - (lon % 30)))} años.`}`;
+          const at = { deg: degIn(lon), sign: sg(signIndex(lon)) };
+          personal =
+            key === "p-moon"
+              ? `${t("Tu Luna progresada está hoy a {deg} de {sign}.", at)} ${t("Entre tu Sol y tu Luna progresados estás en una fase de {phase}: así se mueve hoy tu ciclo interior.", { phase: low(t(EIGHT_PHASES[Math.floor(((p.moon - p.sun + 360) % 360) / 45) % 8])) })}`
+              : `${t("Tu Sol progresado está hoy a {deg} de {sign}.", at)} ${t("Cambiará de signo dentro de unos {n} años.", { n: Math.max(1, Math.round(30 - (lon % 30))) })}`;
         }
       }
-      return { glyph: pr.glyph + VS, name: pr.name, kicker: key === "sr" ? "Tu cumpleaños solar" : "Un día = un año", meaning: pr.meaning, personal };
+      return { glyph: pr.glyph + VS, name: t(pr.name), kicker: key === "sr" ? t("Tu cumpleaños solar") : t("Un día = un año"), meaning: t(pr.meaning), personal };
     }
     case "astro-synastry": {
       const o = planetsOf(ctx.other?.chart);
       const p = mine(key);
       const hits = p ? o.map((q) => ({ q, a: aspectOf(p.lon, q.lon, 0.8) })).filter((x) => x.a) : [];
-      const who = ctx.others?.[ctx.otherIndex ?? 0]?.name ?? "la otra persona";
+      const who = ctx.others?.[ctx.otherIndex ?? 0]?.name ?? t("la otra persona");
       return {
         glyph: glyph(key),
-        name: `Tu ${name(key)} y ${who}`,
-        kicker: BODY_INFO[key as Planet].keyword,
-        meaning: `En la sinastría se superponen dos cartas: los planetas de una tocan los de la otra. ${BODY_INFO[key as Planet].meaning}`,
-        personal: !p ? null : !ctx.others?.length ? "Guarda en «Mi energía» los datos de otra persona para comparar vuestras cartas." : !ctx.other ? "Calculando su carta…" : hits.length ? hits.map((h) => `Su ${name(h.q.id)} en ${h.a!.type.name.toLowerCase()} con tu ${name(key)}: ${h.a!.type.meaning}`).join("\n") : `Su carta no toca de cerca tu ${name(key)}.`,
+        name: t("Tu {planet} y {who}", { planet: nm(key), who }),
+        kicker: t(BODY_INFO[key as Planet].keyword),
+        meaning: `${t("En la sinastría se superponen dos cartas: los planetas de una tocan los de la otra.")} ${t(BODY_INFO[key as Planet].meaning)}`,
+        personal: !p
+          ? null
+          : !ctx.others?.length
+            ? t("Guarda en «Mi energía» los datos de otra persona para comparar vuestras cartas.")
+            : !ctx.other
+              ? t("Calculando su carta…")
+              : hits.length
+                ? hits.map((h) => t("Su {planet} en {aspect} con tu {mine}: {meaning}", { planet: nm(h.q.id), aspect: low(t(h.a!.type.name)), mine: nm(key), meaning: t(h.a!.type.meaning) })).join("\n")
+                : t("Su carta no toca de cerca tu {planet}.", { planet: nm(key) }),
       };
     }
     case "astro-balance": {
@@ -248,10 +284,14 @@ export function astro2Piece(layer: Astro2Layer, key: string, ctx: LayerCtx): Sys
       const list = b[key] ?? [];
       return {
         glyph: "",
-        name: isEl ? key : `${MODALITY_TEXT[key as Modality].name} · ${MODALITY_TEXT[key as Modality].verb}`,
-        kicker: isEl ? SIGNS.filter((s) => s.element === key).map((s) => s.name).join(", ") : SIGNS.filter((s) => s.modality === key).map((s) => s.name).join(", "),
-        meaning: isEl ? ELEMENT_TEXT[key] : MODALITY_TEXT[key as Modality].meaning,
-        personal: chart ? (list.length ? `Tienes ${list.length} de 10: ${listEs(list)}.${list.length >= 4 ? " Es tu energía dominante." : ""}` : "No tienes planetas aquí: es una energía que buscas fuera, en otras personas.") : null,
+        name: isEl ? t(key) : `${t(MODALITY_TEXT[key as Modality].name)} · ${t(MODALITY_TEXT[key as Modality].verb)}`,
+        kicker: (isEl ? SIGNS.filter((s) => s.element === key) : SIGNS.filter((s) => s.modality === key)).map((s) => t(s.name)).join(", "),
+        meaning: isEl ? t(ELEMENT_TEXT[key]) : t(MODALITY_TEXT[key as Modality].meaning),
+        personal: chart
+          ? list.length
+            ? `${t("Tienes {n} de 10: {list}.", { n: list.length, list: listT(list.map((x) => t(x)), t) })}${list.length >= 4 ? ` ${t("Es tu energía dominante.")}` : ""}`
+            : t("No tienes planetas aquí: es una energía que buscas fuera, en otras personas.")
+          : null,
       };
     }
   }
@@ -330,6 +370,7 @@ function Picker({ items, selected, mine, tap }: { items: { key: string; label: s
 const planetItems = (keys: readonly string[]) => keys.map((k) => ({ key: k, label: `${glyph(k)} ${name(k)}` }));
 
 export function Astro2Diagram({ layer, selected, mine, keys, tap, ctx }: DiagramProps & { layer: Astro2Layer }) {
+  const tt = useT();
   const ids = useWheelIds();
   const own = new Set(mine);
   const chart = ctx.c?.chart ?? null;
@@ -393,7 +434,7 @@ export function Astro2Diagram({ layer, selected, mine, keys, tap, ctx }: Diagram
             );
           })}
         </>,
-        <MedallionText glyph={BODY_INFO[SIGNS[sel].rulerId].glyph + VS} label={`rige ${SIGNS[sel].name}`} size={26} />,
+        <MedallionText glyph={BODY_INFO[SIGNS[sel].rulerId].glyph + VS} label={tt("rige {sign}", { sign: tt(SIGNS[sel].name) })} size={26} />,
         48,
       );
     }
@@ -490,7 +531,7 @@ export function Astro2Diagram({ layer, selected, mine, keys, tap, ctx }: Diagram
         <div>
           <RetroLoop ids={ids} planet={selected} todayRetro={!!t?.retro} />
           <Picker items={planetItems(keys)} selected={selected} mine={own} tap={tap} />
-          <p className="mt-2 text-center text-[0.68rem] text-muted"><Tr s={"★ retrógrado en tu carta · hoy retrógrados:"} />{" "}{today.filter((x) => x.retro).map((x) => name(x.id)).join(", ") || "ninguno"}</p>
+          <p className="mt-2 text-center text-[0.68rem] text-muted"><Tr s={"★ retrógrado en tu carta · hoy retrógrados:"} />{" "}{today.filter((x) => x.retro).map((x) => name(x.id)).join(", ") || <Tr s={"ninguno"} />}</p>
         </div>
       );
     }
@@ -505,7 +546,7 @@ export function Astro2Diagram({ layer, selected, mine, keys, tap, ctx }: Diagram
             const q = pt(i * 10 + 5, 146);
             const mineHere = own.has(String(i));
             return (
-              <g key={i} {...tap(String(i), `${d.part}.º decanato de ${s.name}`)}>
+              <g key={i} {...tap(String(i), tt("{n}.º decanato de {sign}", { n: d.part, sign: tt(s.name) }))}>
                 <path d={sector(i * 10, i * 10 + 10, 134, on ? 160 : 157)} fill={on ? `url(#${ids.sel})` : `${ELEMENT_HUE[s.element]}${i % 2 ? "22" : "36"}`} stroke="rgb(255 255 255 / .14)" strokeWidth="0.8" />
                 <text x={q.x} y={q.y} textAnchor="middle" dominantBaseline="central" fontSize="8" fill={on ? GOLD : INK} fillOpacity={on ? 1 : 0.7} pointerEvents="none">
                   {d.ruler.glyph + VS}
@@ -525,7 +566,7 @@ export function Astro2Diagram({ layer, selected, mine, keys, tap, ctx }: Diagram
     case "astro-transits":
       return (
         <div>
-          <BiWheel outer={today} inner={ps} focus={{ side: "outer", id: selected }} tapOuter={(id) => tap(id, `${name(id)} hoy`)} outerLabel="del cielo" innerLabel="tu" orbScale={0.5} />
+          <BiWheel outer={today} inner={ps} focus={{ side: "outer", id: selected }} tapOuter={(id) => tap(id, tt("{planet} hoy", { planet: tt(name(id)) }))} outerLabel="del cielo" innerLabel="tu" orbScale={0.5} />
           <p className="mt-1 text-center text-[0.68rem] text-muted"><Tr s={"Fuera, el cielo de hoy · dentro, tu carta"} /></p>
         </div>
       );
@@ -607,9 +648,10 @@ function PatternShape({ ids, pattern }: { ids: ReturnType<typeof useWheelIds>; p
 
 /** El bucle aparente de un planeta retrógrado contra las estrellas: avanza, se para, retrocede y sigue. */
 function RetroLoop({ ids, planet, todayRetro }: { ids: ReturnType<typeof useWheelIds>; planet: string; todayRetro: boolean }) {
+  const tt = useT();
   const path = "M 30 210 C 110 200, 150 150, 190 140 C 235 128, 250 175, 215 185 C 180 195, 175 140, 230 118 C 270 102, 300 96, 320 92";
   return (
-    <svg viewBox="0 0 340 280" className={SVG} role="img" aria-label={`${name(planet)} retrógrado`}>
+    <svg viewBox="0 0 340 280" className={SVG} role="img" aria-label={tt("{planet} retrógrado", { planet: tt(name(planet)) })}>
       <WheelDefs ids={ids} />
       <rect x="0" y="0" width="340" height="280" rx="24" fill={`url(#${ids.bg})`} stroke={GOLD} strokeOpacity="0.5" />
       {Array.from({ length: 26 }, (_, i) => (

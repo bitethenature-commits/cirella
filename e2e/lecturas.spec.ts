@@ -1,19 +1,18 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
-import { makeWav } from "../prisma/demo-files";
 import { addDaysToKey, dateKeyInTz, weekdayOfKey, zonedTimeToUtc } from "../lib/tz";
 import { freeTimes, pickDay } from "./slots";
 
 /**
- * Calendario propio de Cirella (web personal que cobra: puerto 3102).
- *   · una clienta en Bogotá reserva su lectura en su hora, con sus datos de nacimiento, y paga;
- *   · Cirella ve la reserva con los datos, cambia el enlace de Zoom y avisa;
+ * Calendario propio de Cirella (web personal: puerto 3101). La web no cobra: se pide con una carta (lib/requests.ts).
+ *   · una clienta en Bogotá pide su lectura en su hora, con sus datos de nacimiento;
+ *   · Cirella la confirma, ve la reserva con los datos, cambia el enlace de Zoom y avisa;
  *   · fechas especiales en hora de Bali; «Dar una sesión o lectura»; datos que completa la clienta;
- *   · entrega de una lectura grabada; un taller con 2 plazas que se llena.
+ *   · lecturas por enviar (marcar como hecha y recuperar); un taller con 2 plazas que se llena.
  * Crea sus propios productos y clientas y lo borra todo al final.
  */
 
-const SALES = `http://localhost:${process.env.E2E_SALES_PORT ?? 3102}`;
+const SALES = `http://localhost:${process.env.E2E_PERSONAL_PORT ?? 3101}`;
 test.use({ baseURL: SALES });
 
 const TAG = `e2e-lecturas-${Date.now()}`;
@@ -22,15 +21,29 @@ const MADRID = "Europe/Madrid";
 
 async function demoLogin(page: Page, label: string) {
   await page.goto("/login");
-  await page.locator("form", { hasText: label }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.locator("form").filter({ has: page.getByText(label, { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
-async function acceptConsents(page: Page) {
-  await page.getByLabel(/He leído y acepto/).check();
-  // La casilla del desistimiento la piden lo digital, los cursos, las membresías y los talleres (no las sesiones individuales).
-  const waiver = page.getByLabel(/Quiero acceder ya|Quiero que se prepare ya|Entiendo que este taller|Quiero empezar ya/);
-  if (await waiver.count()) await waiver.check();
+/** Rellena su nombre y su email, marca la privacidad y envía la carta de la ficha (/…/request). */
+async function sendLetter(page: Page, name: string, email: string) {
+  await page.locator('input[name="name"]').fill(name);
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="privacy"]').check();
+  await page.getByRole("button", { name: /Enviar mi mensaje a/ }).click();
+  await expect(page.getByRole("heading", { name: "Te escribiré pronto" })).toBeVisible();
+}
+
+/** Cirella confirma en Personas › Nuevas la solicitud de `email` (con la ventana de confirmación de la página). */
+async function confirmRequest(page: Page, email: string) {
+  const prisma = new PrismaClient();
+  const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: email, status: "REQUESTED" }, orderBy: { createdAt: "desc" } });
+  await prisma.$disconnect();
+  await page.goto("/panel/clientes");
+  await page.locator(`article[data-request="${order.id}"]`).getByRole("button", { name: /Confirmar y dar/ }).click();
+  await page.getByRole("dialog", { name: "Confirmar" }).getByRole("button").last().click();
+  await expect(page.getByText(/^Confirmada/)).toBeVisible();
+  return order.id;
 }
 
 /** Último email a `to` con esa plantilla (lo guarda la bandeja de salida). */
@@ -42,7 +55,7 @@ async function lastMail(to: string, template: string) {
     await prisma.$disconnect();
   }
 }
-const ctaUrl = (html: string) => html.match(/href="([^"]*\/auth\/enlace[^"]*)"/)?.[1]?.replace(/&amp;/g, "&") ?? "";
+const ctaUrl = (html: string) => html.match(/href="([^"]*\/auth\/(?:link|enlace)\?[^"]*)"/)?.[1]?.replace(/&amp;/g, "&") ?? "";
 
 /** Un lunes a jueves libre a partir de +minDays (ni bloqueado ni con fecha especial). */
 async function freeWorkday(minDays: number) {
@@ -111,54 +124,45 @@ test.describe.serial("Calendario propio: lecturas, horario y talleres", () => {
   test.describe("desde Bogotá", () => {
     test.use({ timezoneId: "America/Bogota" });
 
-    test("reserva su lectura en su hora, con sus datos de nacimiento, y paga", async ({ page }) => {
+    test("pide su lectura en su hora, con sus datos de nacimiento", async ({ page }) => {
       await page.goto("/ana/human-design-reading/checkout");
-      await expect(page.getByText(/Horas en tu zona: Bogotá \(GMT-5\)/)).toBeVisible();
+      await page.waitForURL("**/sessions/human-design-reading/request");
       await pickDay(page, 3);
-      // La primera hora libre de ese día, en hora de Bogotá, es la de la API con ?tz=America/Bogota.
+      // Las horas, en la suya (la de la API con ?tz=America/Bogota), con la de Madrid al lado.
       const first = await freeTimes(page).first().textContent();
       await freeTimes(page).first().click();
+      await expect(page.getByText(/Horas en tu zona: Bogotá \(GMT-5\)/)).toBeVisible();
       await expect(page.getByText(/\(tu hora\) · \d\d:\d\d en Madrid/)).toBeVisible();
       expect(first).toMatch(/^\d\d:\d\d$/);
 
-      await page.fill("#name", "Lucía Bogotá");
-      await page.fill("#email", buyer("bogota"));
-      // Validación del servidor: un lugar de una letra.
       await page.getByLabel("Fecha de nacimiento").fill("1991-03-03");
       await page.getByLabel("Hora de nacimiento").fill("06:40");
-      await page.getByLabel("Lugar de nacimiento").fill("V");
-      await acceptConsents(page);
-      await page.getByRole("button", { name: /Reservar y pagar/ }).click();
-      await expect(page.getByText("Escribe tu lugar de nacimiento")).toBeVisible();
-      await expect(page.locator("#name")).toHaveValue("Lucía Bogotá");
-      await expect(page.getByLabel(/He leído y acepto/)).toBeChecked();
-
       await page.getByLabel("Lugar de nacimiento").fill("Valencia, España");
-      await page.getByRole("button", { name: /Reservar y pagar/ }).click();
-      await page.waitForURL("**/ana/thanks**");
-      await expect(page.getByText(/\(hora de Bogotá\)/)).toBeVisible();
+      await sendLetter(page, "Lucía Bogotá", buyer("bogota"));
+      await expect(page.getByText(/Tu hora queda guardada/)).toBeVisible();
 
-      const confirm = await lastMail(buyer("bogota"), "BOOKING_CONFIRMED");
-      expect(confirm?.html).toContain("(hora de Bogotá)");
       const prisma = new PrismaClient();
-      const owner = await prisma.emailMessage.findFirst({ where: { template: "BOOKING_OWNER", html: { contains: "Lucía Bogotá" } } });
-      const booking = await prisma.booking.findFirstOrThrow({ where: { customer: { email: buyer("bogota") } } });
+      const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: buyer("bogota") } });
+      const owner = await prisma.emailMessage.findFirst({ where: { template: "REQUEST_OWNER", replyTo: buyer("bogota") } });
       await prisma.$disconnect();
-      expect(owner?.subject).toMatch(/^Nueva reserva: Lucía Bogotá/);
-      expect(owner?.html).toContain("Valencia");
-      expect(owner?.html).toContain("para ella");
-      expect(booking.customerTimezone).toBe("America/Bogota");
+      expect(order.status).toBe("REQUESTED");
+      expect(JSON.stringify(order.intake)).toContain("Valencia");
+      expect(owner?.html).toContain("Lucía Bogotá");
     });
   });
 
-  test("Cirella ve la reserva con sus datos, cambia el enlace de Zoom y le avisa", async ({ page }) => {
+  test("Cirella la confirma, ve la reserva con sus datos, cambia el enlace de Zoom y le avisa", async ({ page }) => {
     await demoLogin(page, "Cirella");
-    await page.goto("/panel/solicitudes");
-    const card = page.locator(".card", { hasText: "Lucía Bogotá" }).first();
-    await expect(card.getByText("Datos ✓")).toBeVisible();
-    await expect(card.getByText(/para ella, .*en Bogotá/i)).toBeVisible();
-    await card.getByRole("link", { name: /Cambiar o cancelar/ }).click();
-    await page.waitForURL(/\/panel\/reservas\/[^/?]+$/);
+    const orderId = await confirmRequest(page, buyer("bogota"));
+    const prisma = new PrismaClient();
+    const booking = await prisma.booking.findFirstOrThrow({ where: { orderId } });
+    await prisma.$disconnect();
+    // Le llega la reserva en su hora (la guardó la solicitud).
+    expect(booking.customerTimezone).toBe("America/Bogota");
+    const confirm = await lastMail(buyer("bogota"), "BOOKING_CONFIRMED");
+    expect(confirm?.html).toContain("(hora de Bogotá)");
+
+    await page.goto(`/panel/solicitudes/reserva/${booking.id}`);
     await expect(page.getByRole("heading", { name: "Lucía Bogotá" })).toBeVisible();
     await expect(page.getByText("Valencia, España")).toBeVisible();
     await expect(page.getByRole("button", { name: "Copiar" })).toBeVisible();
@@ -214,13 +218,14 @@ test.describe.serial("Calendario propio: lecturas, horario y talleres", () => {
     await page.getByText("Se los pido por email").click();
     await page.getByLabel(/^Para /).fill("¡Feliz cumpleaños!");
     await page.getByRole("button", { name: "Dar sesión" }).click();
-    await page.waitForURL(/\/panel\/reservas\/[^/?]+\?ok=dada/);
+    await page.waitForURL(/\/panel\/solicitudes\/reserva\/[^/?]+\?ok=dada/);
     await expect(page.getByText("Sesión dada. Le hemos enviado un email.")).toBeVisible();
     await expect(page.getByText("Regalo", { exact: true })).toBeVisible();
 
     const mail = await lastMail(buyer("regalo"), "BOOKING_CONFIRMED");
-    expect(mail?.subject).toMatch(/^Cirella te ha reservado una sesión/);
-    expect(mail?.html).toContain("Completa tus datos para la lectura");
+    // Marta aún no tiene idioma guardado: le llega en el de la web por defecto (alemán), y todo en alemán, la fecha también.
+    expect(mail?.subject).toMatch(/^Cirella hat eine Session für dich gebucht · (Montag|Dienstag|Mittwoch|Donnerstag), \d+\. \p{L}+/u);
+    expect(mail?.html.replace(/<[^>]+>/g, " ").match(/.{0,120}(lunes|martes|miércoles|jueves|diciembre|enero).{0,60}/s)?.[0] ?? null).toBeNull();
     const client = await (await browser.newContext({ baseURL: SALES })).newPage();
     await client.goto(ctaUrl(mail!.html));
     await client.waitForURL("**/area/sessions/**");
@@ -237,61 +242,58 @@ test.describe.serial("Calendario propio: lecturas, horario y talleres", () => {
     expect(notice?.subject).toBe("Marta Regalo te ha enviado sus datos");
   });
 
-  test("entrega: Cirella sube la grabación de una lectura y la clienta la escucha en su área", async ({ page, browser }) => {
+  test("lecturas por enviar: la de Inés sale en Personas con sus datos; Cirella la marca como hecha y la recupera", async ({ page, browser }) => {
     const buyerPage = await (await browser.newContext({ baseURL: SALES })).newPage();
+    // La pide con su carta (con sus datos de nacimiento) y Cirella la confirma.
     await buyerPage.goto(`/ana/${readingSlug}/checkout`);
-    await buyerPage.fill("#name", "Inés Lectura");
-    await buyerPage.fill("#email", buyer("lectura"));
+    await buyerPage.waitForURL(`**/${readingSlug}/request`);
     await buyerPage.getByLabel("Lugar de nacimiento").fill("Bilbao, España");
     await buyerPage.getByLabel(/Fecha de nacimiento/).fill("1988-01-02");
     await buyerPage.getByText("No sé la hora exacta").click();
-    await acceptConsents(buyerPage);
-    await buyerPage.getByRole("button", { name: /^Pagar 45/ }).click();
-    await buyerPage.waitForURL("**/ana/thanks**");
+    await sendLetter(buyerPage, "Inés Lectura", buyer("lectura"));
+    await buyerPage.context().close();
 
     await demoLogin(page, "Cirella");
-    await page.goto("/panel/solicitudes");
-    await page.locator("section", { has: page.getByRole("heading", { name: "Lecturas por entregar" }) }).getByRole("link", { name: /Inés Lectura/ }).click();
-    await page.waitForURL(/\/panel\/ventas\/[^/?#]+/);
-    await expect(page.getByRole("heading", { name: "Entrega para Inés" })).toBeVisible();
+    const orderId = await confirmRequest(page, buyer("lectura"));
+    // En Personas, «Lecturas por enviar»: su venta, con los datos para prepararla.
+    await page.goto("/panel/clientes");
+    const list = page.getByRole("region", { name: "Lecturas por enviar" });
+    await list.getByRole("link", { name: /Inés Lectura/ }).click();
+    await page.waitForURL(`**/panel/ventas/${orderId}`);
+    await expect(page.getByRole("heading", { name: "Lectura grabada (prueba)", level: 1 })).toBeVisible();
     await expect(page.getByText("Bilbao, España")).toBeVisible();
-    await page.getByLabel("Subir archivo para la entrega").setInputFiles({ name: "Tu lectura.wav", mimeType: "audio/wav", buffer: makeWav(3) });
-    await expect(page.getByText("Tu lectura.wav")).toBeVisible();
-    await expect(page.getByText("Borrador")).toBeVisible();
-    await page.getByRole("textbox", { name: "Mensaje para Inés", exact: true }).fill("Aquí tienes tu lectura, Inés.");
-    page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Enviar a Inés" }).click();
-    await expect(page.getByText("Enviado. Le hemos mandado un email con el enlace.")).toBeVisible();
 
-    const mail = await lastMail(buyer("lectura"), "READING_DELIVERED");
-    expect(mail?.subject).toMatch(/^Tu lectura está lista/);
-    await buyerPage.context().clearCookies();
-    await buyerPage.goto(ctaUrl(mail!.html));
-    await buyerPage.waitForURL("**/area/orders/**");
-    await expect(buyerPage.getByRole("heading", { name: "Tu lectura" })).toBeVisible();
-    await expect(buyerPage.getByText("Aquí tienes tu lectura, Inés.")).toBeVisible();
-    await expect(buyerPage.locator("audio")).toHaveCount(1);
-    await buyerPage.context().close();
+    // La envía por su cuenta y la marca como hecha; «Recuperar» la vuelve a «por enviar».
+    const delivered = async () => {
+      const prisma = new PrismaClient();
+      try {
+        return (await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).deliveredAt;
+      } finally {
+        await prisma.$disconnect();
+      }
+    };
+    await page.goto("/panel/clientes");
+    await list.getByRole("button", { name: "Marcar como hecha: Lectura grabada (prueba) de Inés Lectura" }).click();
+    await expect.poll(delivered).not.toBeNull();
+    // Las hechas, plegadas en «Hechas (N)».
+    await list.locator("summary", { hasText: "Hechas (" }).click();
+    await list.getByRole("button", { name: "Recuperar: Lectura grabada (prueba) de Inés Lectura" }).click();
+    await expect.poll(delivered).toBeNull();
   });
 
-  test("taller con 2 plazas: se llena y la hora no se ofrece para sesiones 1:1", async ({ browser, page }) => {
+  test("taller con 2 plazas: las solicitudes guardan su plaza, se llena y la hora no se ofrece para sesiones 1:1", async ({ browser, page }) => {
     for (const n of [1, 2]) {
       const p = await (await browser.newContext({ baseURL: SALES })).newPage();
       await p.goto(`/ana/${workshopSlug}`);
-      await expect(p.getByText(n === 1 ? "Quedan 2 plazas" : "Quedan 1 plaza")).toBeVisible();
+      await expect(p.getByText(n === 1 ? "Quedan 2 plazas" : "Quedan 1 plaza").first()).toBeVisible();
       await p.goto(`/ana/${workshopSlug}/checkout`);
-      await expect(p.getByText("Fecha del taller")).toBeVisible();
-      await p.fill("#name", `Asistente ${n}`);
-      await p.fill("#email", buyer(`taller${n}`));
-      await acceptConsents(p);
-      await p.getByRole("button", { name: /Reservar y pagar/ }).click();
-      await p.waitForURL("**/ana/thanks**");
+      await p.waitForURL(`**/${workshopSlug}/request`);
+      await sendLetter(p, `Asistente ${n}`, buyer(`taller${n}`));
       await p.context().close();
     }
+    // Con las dos plazas pedidas (y guardadas mientras se hablan), ya no quedan.
     await page.goto(`/ana/${workshopSlug}`);
-    await expect(page.getByText("Completo: no quedan plazas.")).toBeVisible();
-    await page.goto(`/ana/${workshopSlug}/checkout`);
-    await expect(page.getByRole("button", { name: "Completo" })).toBeDisabled();
+    await expect(page.getByText("Completo: no quedan plazas.").first()).toBeVisible();
 
     const prisma = new PrismaClient();
     const w = await prisma.product.findFirstOrThrow({ where: { slug: workshopSlug } });
@@ -303,8 +305,11 @@ test.describe.serial("Calendario propio: lecturas, horario y talleres", () => {
     const t = w.eventStartAt!.getTime();
     expect(starts.some((s) => s < t + 90 * 60000 && s + 60 * 60000 > t)).toBe(false);
 
+    // Cirella confirma las dos: dos asistentes de dos.
     await demoLogin(page, "Cirella");
-    await page.goto(`/panel/productos/${w.id}`);
-    await expect(page.getByRole("heading", { name: "Asistentes 2 de 2" })).toBeVisible();
+    for (const n of [1, 2]) await confirmRequest(page, buyer(`taller${n}`));
+    const prisma2 = new PrismaClient();
+    expect(await prisma2.booking.count({ where: { productId: w.id, status: "CONFIRMED" } })).toBe(2);
+    await prisma2.$disconnect();
   });
 });

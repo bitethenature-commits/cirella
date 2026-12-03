@@ -3,7 +3,7 @@
 import { DIM_INTRO, DIM_TITLE, DimDiagram, dimKeys, dimPiece, type DimLayer } from "@/components/course/layers/dimensions";
 import { DIM_NOTE } from "./data/dimensions";
 import { LayerExplorer, type ExplorerTab } from "./layer-explorer";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client-models";
 
 /**
  * Las dimensiones del ser, de la 3D a la 12D: el modelo principal. Sus cuatro partes en uno: las diez dimensiones

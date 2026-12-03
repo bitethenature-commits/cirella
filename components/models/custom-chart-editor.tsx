@@ -8,7 +8,7 @@ import { BirthForm, type BirthData } from "./chart-birth-form";
 import { ChartModel } from "./chart-model";
 import { ASPECT_BY_ID, BODY_INFO } from "./data/astrology";
 import { NIGHT_CHART_STYLE } from "./night-chart-style";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * El editor de la «Carta a mano» (lib/lesson-blocks.ts → customChartSchema): la carta de partida, los ajustes

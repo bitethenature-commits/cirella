@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { PageHeader } from "../../panel/ui";
 import { saveCategory } from "../actions";
 import { platformOnly } from "../platform-only";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export default async function AdminCategories({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {

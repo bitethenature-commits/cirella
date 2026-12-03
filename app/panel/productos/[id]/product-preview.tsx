@@ -14,7 +14,7 @@ import type { PageConfig } from "@/lib/page-config";
 import { toPublicProduct } from "@/lib/product-view";
 import { resolveTheme, themeStyle, themeAttrs } from "@/lib/templates";
 import { TemplateDecor } from "@/components/template-decor";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 type Seller = { line: string; name: string; named: boolean };
 

@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 // Portado de la web antigua (src/content). Datos puros de los modelos interactivos.
 /* -------------------------------------------------------------------------- *
  *  Gene Keys — las 64 llaves y el perfil hologenético.

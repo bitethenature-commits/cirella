@@ -20,7 +20,7 @@ import { panelNavFlags } from "../nav-flags";
 import { Badge, PageHeader } from "../ui";
 import { PanelLook } from "./panel-look";
 import { changePassword, updateAccount } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /** Dónde va cada sección del menú en el panel (app/panel/frame.tsx). */

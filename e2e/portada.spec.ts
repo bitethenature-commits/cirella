@@ -4,19 +4,16 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 /**
  * Portada nueva de la web personal de Cirella (iPhone 13):
  *   · el orden de la portada y los accesos (tres burbujas en una fila, también en el móvil);
- *   · «Actualidades»: dos tarjetas con la fecha en grande, «Ver todas» y la lista por meses, con las
- *     direcciones antiguas de «Novedades» redirigidas;
+ *   · «Actualidades»: se llenan solas con lo nuevo de la web; las direcciones antiguas de «Novedades» llevan a ellas;
  *   · Portal de Noticias: bloqueado (nada secreto en la página), «Suscribirme» → email → «Confirmar y
  *     entrar» → desbloqueado con su cuenta;
- *   · una oferta cobrada al precio de oferta con PayPal y con tarjeta (y una membresía en oferta que
- *     se renueva al precio normal), en la web que cobra (3102);
+ *   · las ofertas con su precio tachado, en la ficha y en la solicitud (la web no cobra: lib/requests.ts);
  *   · /courses por método y /membership con los tres niveles;
  *   · una miembro de «Luna completa» lee las publicaciones de «Esencia» (nivel de abajo).
  * Deja los datos de demostración como estaban.
  */
 
 const PERSONAL = `http://localhost:${process.env.E2E_PERSONAL_PORT ?? 3101}`;
-const SALES = `http://localhost:${process.env.E2E_SALES_PORT ?? 3102}`;
 test.use({ baseURL: PERSONAL });
 
 const prisma = new PrismaClient();
@@ -50,7 +47,7 @@ async function login(page: Page, email: string) {
   await page.fill("#email", email);
   await page.fill("#password", "demo1234");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
 async function fresh(browser: Browser, baseURL = PERSONAL) {
@@ -58,14 +55,18 @@ async function fresh(browser: Browser, baseURL = PERSONAL) {
   return { ctx, page: await ctx.newPage() };
 }
 
-/** Las secciones plegables de la portada (Actualidades, Portal, Ofertas) empiezan cerradas. */
-const openFold = (page: Page, id: string) => page.locator(`#${id} > details > summary`).click();
+/** Los desplegables de la portada (Actualidades, Portal, Ofertas, Gifts) empiezan cerrados: los abre su pestaña. */
+async function openFold(page: Page, id: string) {
+  await page.locator(`[data-fold-tab="${id}"]`).first().click();
+  await expect(page.locator(`#${id}`)).toBeVisible();
+  return page.locator(`#${id}`);
+}
 
 /** Enlace (por su texto) de un email guardado en el buzón de pruebas. */
 const href = (html: string, label: string) => html.match(new RegExp(`<a href="([^"]+)"[^>]*>${label}</a>`))?.[1]?.replace(/&amp;/g, "&") ?? "";
 
 test.describe.serial("Portada nueva", () => {
-  test("el orden de la portada: presentación, accesos, actualidades, portal, sobre mí, sistemas, lecturas, cursos y códigos", async ({ page }) => {
+  test("el orden de la portada: presentación, accesos, desplegables, sobre mí, sistemas, lecturas, cursos y códigos", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Cirella", level: 1 })).toBeVisible();
     await expect(page.getByText("Astrología · Human Design · Gene Keys")).toBeVisible();
@@ -73,14 +74,14 @@ test.describe.serial("Portada nueva", () => {
     // Sin botones principales en la demo.
     await expect(page.locator("a.cp-link")).toHaveCount(0);
     await expect(page.getByText(/Empieza aquí/)).toHaveCount(0);
-    // El antiguo «Destacado» ya no sale.
-    await expect(page.getByText("Destacado", { exact: true })).toHaveCount(0);
     // Sin bloques en la demo: ni «Cómo trabajo» ni el vídeo, el gráfico o la galería de antes.
-    await expect(page.locator("#bloques")).toHaveCount(0);
     await expect(page.getByText("Cómo trabajo")).toHaveCount(0);
     await expect(page.getByText("Así son mis lecturas")).toHaveCount(0);
+    // Actualidades, Portal, Ofertas y Gifts: pestañas que se despliegan, cerradas al llegar.
+    await expect(page.locator("[data-fold-tab]")).toHaveCount(4);
+    for (const id of ["actualidades", "portal", "ofertas", "gifts"]) await expect(page.locator(`#${id}`)).toBeHidden();
 
-    const ids = ["actualidades", "portal", "sobre-mi", "sistemas", "lecturas", "cursos", "codigos"];
+    const ids = ["desplegables", "sobre-mi", "sistemas", "lecturas", "cursos", "codigos"];
     const tops: number[] = [];
     for (const id of ids) {
       const box = await page.locator(`#${id}`).boundingBox();
@@ -91,12 +92,12 @@ test.describe.serial("Portada nueva", () => {
     const navBox = await nav.boundingBox();
     expect(navBox!.y).toBeLessThan(tops[0]);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    // Testimonios, preguntas frecuentes y contacto, después.
+    // Testimonios y preguntas frecuentes, después.
     const faq = await page.getByRole("heading", { name: "Preguntas frecuentes" }).boundingBox();
     expect(faq!.y).toBeGreaterThan(tops[tops.length - 1]);
 
     // «Sobre mí»: la tarjeta entera lleva a su página; los sistemas, a la suya.
-    await expect(page.locator("#sobre-mi a")).toHaveAttribute("href", "/ana/p/sobre-mi");
+    await expect(page.locator("#sobre-mi a").first()).toHaveAttribute("href", "/ana/p/aboutme");
     await expect(page.locator("#sobre-mi")).toContainText("Hola, soy Cirella");
     for (const name of ["Human Design", "Gene Keys", "Astrología", "Luna", "Mi energía"]) await expect(page.locator("#sistemas").getByRole("link", { name: new RegExp(name) })).toBeVisible();
     await page.locator("#sistemas").getByRole("link", { name: /Human Design/ }).click();
@@ -108,7 +109,7 @@ test.describe.serial("Portada nueva", () => {
     const nav = page.getByRole("navigation", { name: "Accesos" });
     const links = nav.getByRole("link");
     await expect(links).toHaveCount(3);
-    await expect(links.nth(0)).toHaveAccessibleName("Sobre mí");
+    await expect(links.nth(0)).toHaveAccessibleName("1:1");
     await expect(links.nth(1)).toHaveAccessibleName("Cursos");
     await expect(links.nth(2)).toHaveAccessibleName("Hacerte miembro");
     await expect(links.nth(2)).toHaveAttribute("href", "/ana/membership");
@@ -118,55 +119,29 @@ test.describe.serial("Portada nueva", () => {
     const last = await links.nth(2).boundingBox();
     expect(last!.x + last!.width).toBeLessThanOrEqual(viewport.width);
     await links.nth(1).click();
-    await page.waitForURL("**/ana/courses");
-    await expect(page.getByRole("heading", { name: "Cursos", level: 1 })).toBeVisible();
+    await page.waitForURL("**/courses");
+    await expect(page.getByRole("heading", { name: "Aprende a tu ritmo", level: 1 })).toBeVisible();
   });
 
-  test("actualidades: las dos últimas con la fecha en grande, «Ver todas» y la lista por meses", async ({ page }) => {
-    const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } });
-    const posts = await prisma.post.findMany({ where: { creatorId: ana.id, status: "PUBLISHED", publishedAt: { lte: new Date() } }, orderBy: { publishedAt: "desc" } });
+  test("actualidades: se llenan solas con lo nuevo, lo más reciente arriba; las direcciones de antes llevan aquí", async ({ page }) => {
     await page.goto("/");
-    const section = page.locator("#actualidades");
+    // La pestaña dice cuántas novedades hay sin ver.
+    await expect(page.locator('[data-fold-tab="actualidades"]')).toContainText(/novedades sin ver/);
+    const section = await openFold(page, "actualidades");
     await expect(section.getByRole("heading", { name: "Actualidades" })).toBeVisible();
-    await openFold(page, "actualidades");
-    const cards = section.locator("[data-post-card]");
-    await expect(cards).toHaveCount(2);
-    await expect(cards.nth(0)).toHaveAttribute("data-post-card", posts[0].slug);
-    await expect(cards.nth(1)).toHaveAttribute("data-post-card", posts[1].slug);
-    // La de vídeo: fecha en grande, «Vídeo», su botón y su código.
-    const day = new Intl.DateTimeFormat("es-ES", { timeZone: MADRID, day: "2-digit" }).format(posts[0].publishedAt!);
-    await expect(cards.nth(0).locator("time")).toContainText(day);
-    await expect(cards.nth(0)).toContainText("Vídeo");
-    await expect(cards.nth(0).getByRole("link", { name: /Ver curso/ })).toHaveAttribute("href", "/ana/human-design-basics");
-    await expect(cards.nth(0)).toContainText("LUNA15");
-    await expect(section.getByRole("link", { name: /Ver todas/ })).toHaveAttribute("href", "/news");
+    const rows = section.locator("li");
+    expect(await rows.count()).toBeGreaterThan(1);
+    // Lo último que se ha subido a la web: los códigos de descuento de la demo (llevan a su sección).
+    await expect(rows.first()).toContainText("Nuevo código de descuento");
+    await expect(rows.first().getByRole("link")).toHaveAttribute("href", "#codigos");
+    // Hay más: «Ver más novedades (N)».
+    await expect(section.getByRole("button", { name: /Ver más novedades \(\d+\)/ })).toBeVisible();
 
-    await section.getByRole("link", { name: /Ver todas/ }).click();
-    await page.waitForURL("**/news");
-    await expect(page.getByRole("heading", { name: "Actualidades", level: 1 })).toBeVisible();
-    const month = (d: Date) => {
-      const s = new Intl.DateTimeFormat("es-ES", { timeZone: MADRID, month: "long", year: "numeric" }).format(d);
-      return s.charAt(0).toUpperCase() + s.slice(1);
-    };
-    const months = [...new Set(posts.map((p) => month(p.publishedAt!)))];
-    expect(months.length).toBeGreaterThan(1);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(months);
-    await expect(page.locator("[data-post-card]")).toHaveCount(posts.length);
-
-    // La publicación con su vídeo y su botón.
-    await page.locator(`[data-post-card="${posts[0].slug}"]`).getByRole("link", { name: posts[0].title }).click();
-    await page.waitForURL(`**/ana/news/${posts[0].slug}`);
-    await expect(page.locator('[data-post-media="video"]')).toBeVisible();
-    await expect(page.locator("[data-post-cta]")).toContainText("LUNA15");
-
-    // Las direcciones de antes redirigen para siempre.
-    const old = await page.request.get("/ana/news", { maxRedirects: 0 });
-    expect(old.status()).toBe(308);
-    expect(old.headers().location).toMatch(/\/news$/);
-    const oldPost = await page.request.get("/ana/news/october-eclipse", { maxRedirects: 0 });
-    expect(oldPost.status()).toBe(308);
-    expect(oldPost.headers().location).toMatch(/\/ana\/news\/october-eclipse$/);
-    expect((await page.request.get("/novedades", { maxRedirects: 0 })).headers().location).toMatch(/\/news$/);
+    // Las direcciones de antes (la lista de «Novedades»/«Actualidades») llevan a la portada, a esta pestaña.
+    for (const path of ["/news", "/ana/news", "/novedades"]) {
+      await page.goto(path);
+      expect(page.url(), path).toMatch(/\/(es\/?)?#actualidades$/);
+    }
   });
 
   test("portal: bloqueado → suscribirse → confirmar desde el email → desbloqueado con su cuenta", async ({ browser }) => {
@@ -203,13 +178,20 @@ test.describe.serial("Portada nueva", () => {
 
     await page.goto(href(mail.html, "Confirmar y ver el portal"));
     await page.getByRole("button", { name: "Confirmar y entrar" }).click();
-    await page.waitForURL("**/portal?bienvenida=1");
-    await expect(page.locator('[data-portal="unlocked"]')).toBeVisible();
+    // Vuelve a la portada, al Portal de Noticias (ya abierto o con su pestaña).
+    await page.waitForURL((u) => u.searchParams.get("bienvenida") === "1");
+    if (await page.locator("#portal").isHidden()) await openFold(page, "portal");
+    await expect(page.locator('#portal [data-portal="unlocked"]')).toBeVisible();
     const sub = await prisma.subscriber.findFirstOrThrow({ where: { creatorId: ana.id, email } });
     expect([sub.status, sub.source]).toEqual(["CONFIRMED", "FORM"]);
     expect(sub.consentText).toContain("newsletter de Cirella");
     // Ya lo ve todo: el archivo privado y el enlace del directo.
-    await expect(page.locator(`[data-portal-item="${live.id}"]`).getByRole("link", { name: "Entrar al directo" })).toHaveAttribute("href", live.linkUrl!);
+    // La principal se ve entera; las demás, en la lista de «Noticias»: el directo se abre y lleva su enlace.
+    await page.locator("#portal").getByRole("button", { name: /Ver más noticias/ }).click();
+    await expect(page.locator(`#portal a[href="/#portal/${live.id}"]`).first()).toBeVisible();
+    // Su página (/portal/<id>): con la suscripción, el botón para entrar al directo.
+    await page.goto(`/portal/${live.id}`);
+    await expect(page.getByRole("link", { name: "Entrar al directo" }).first()).toHaveAttribute("href", live.linkUrl!);
     const media = await page.request.get(`/api/portal/${featured.id}/0`);
     expect(media.status()).toBe(200);
     expect(media.headers()["content-type"]).toMatch(/^(video|audio)\//);
@@ -221,68 +203,42 @@ test.describe.serial("Portada nueva", () => {
     await ctx.close();
   });
 
-  test("ofertas: el precio de oferta se ve tachado y se cobra con PayPal y con tarjeta; la membresía se renueva al precio normal", async ({ browser }) => {
-    const { ctx, page } = await fresh(browser, SALES);
+  test("ofertas: el precio de oferta tachado, en la ficha y en la solicitud (aquí no se cobra)", async ({ browser }) => {
+    const { ctx, page } = await fresh(browser);
     await page.goto("/");
-    const offers = page.locator("#ofertas");
+    const offers = await openFold(page, "ofertas");
     await expect(offers.getByRole("heading", { name: "Ofertas" })).toBeVisible();
-    await openFold(page, "ofertas");
-    const card = offers.locator('[data-offer="human-design-basics"]');
-    await expect(card).toContainText("Early Bird");
+    // La primera, la membresía: el precio de oferta es el del primer pago.
+    const plena = offers.locator("li").first();
+    await expect(plena).toContainText("Plena");
+    await expect(plena.locator("s")).toContainText("22");
+    await expect(plena).toContainText("11");
+    await offers.getByRole("button", { name: /Ver más ofertas/ }).click();
+    const card = offers.locator("li", { hasText: "Early Bird" });
     await expect(card.locator("s")).toContainText("99");
     await expect(card).toContainText("69");
-    await card.click();
-    await page.waitForURL("**/ana/human-design-basics");
-    await expect(page.locator("[data-regular-price]")).toContainText("99");
-    await expect(page.locator("[data-price]")).toContainText("69");
-    await expect(page.locator("[data-sale]").first()).toContainText("Early Bird");
-
-    const pay = async (label: string, method: "PayPal" | "Tarjeta") => {
-      await page.goto("/ana/human-design-basics/checkout");
-      await page.getByRole("radio", { name: new RegExp(method) }).click();
-      await page.fill("#name", `Compradora ${label}`);
-      await page.fill("#email", `${TAG}-${label}@example.com`);
-      await page.getByLabel(/He leído y acepto/).check();
-      await page.getByLabel(/Quiero acceder ya/).check();
-      if (method === "PayPal") {
-        await page.getByRole("button", { name: /Pagar con PayPal · 69/ }).click();
-        await page.waitForURL(/checkoutnow\?token=/);
-        await expect(page.getByText("69.00 EUR")).toBeVisible();
-        await page.getByRole("button", { name: "Pagar con PayPal" }).click();
-      } else await page.getByRole("button", { name: /^Pagar 69/ }).click();
-      await page.waitForURL("**/ana/thanks**");
-      const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: `${TAG}-${label}@example.com` } });
-      expect([order.status, order.amountCents, (order.metadata as { sale?: { regularCents: number } }).sale?.regularCents]).toEqual(["PAID", 6900, 9900]);
-      const charge = await prisma.transaction.findFirstOrThrow({ where: { orderId: order.id, type: "CHARGE" } });
-      expect(charge.amountCents).toBe(6900);
-    };
-    await pay("paypal", "PayPal");
-    await pay("tarjeta", "Tarjeta");
-
-    // Membresía en oferta (primer pago): se cobra 11 € y la suscripción se renueva a 22 €.
-    await page.goto("/ana/plena/checkout");
-    await page.getByRole("radio", { name: /Tarjeta/ }).click();
-    await page.fill("#name", "Compradora Plena");
-    await page.fill("#email", `${TAG}-plena@example.com`);
-    await page.getByLabel(/He leído y acepto/).check();
-    await page.getByLabel(/Quiero empezar ya/).check();
-    await page.getByRole("button", { name: /Unirme · 11/ }).click();
-    await page.waitForURL("**/ana/thanks**");
-    const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: `${TAG}-plena@example.com` } });
-    const sub = await prisma.subscription.findFirstOrThrow({ where: { orderId: order.id } });
-    expect([order.amountCents, sub.priceCents]).toEqual([1100, 2200]);
+    await card.getByRole("link").click();
+    await page.waitForURL("**/courses/human-design-basics");
+    await expect(page.locator("[data-price]").first()).toContainText("69");
+    await expect(page.locator("[data-price] s").first()).toContainText("99");
+    // Se pide con una carta: el precio de oferta va en la solicitud, sin pagar nada aquí.
+    await page.goto("/courses/human-design-basics/request");
+    await expect(page.locator("s").filter({ hasText: "99" }).first()).toBeVisible();
+    await expect(page.getByText(/69\s€/).first()).toBeVisible();
+    await expect(page.getByPlaceholder("Número de tarjeta")).toHaveCount(0);
     await ctx.close();
   });
 
   test("/courses agrupa los cursos por método", async ({ browser }) => {
-    const { ctx, page } = await fresh(browser, SALES);
+    const { ctx, page } = await fresh(browser);
     await page.goto("/courses");
-    await expect(page.getByRole("heading", { name: "Cursos", level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Astrología", "Human Design", "Gene Keys", "Mi energía", "Especiales"]);
+    await expect(page.getByRole("heading", { name: "Aprende a tu ritmo", level: 1 })).toBeVisible();
+    // Un grupo por método y, para los cursos de varios, uno con la combinación.
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Astrología", "Human Design", "Gene Keys", "Luna", "Mi energía", "Especiales", "Astrología + Mi energía", "Human Design + Gene Keys"]);
     await expect(page.locator('[data-course-group="HUMAN_DESIGN"]')).toContainText("Human Design desde cero");
     await expect(page.locator('[data-course-group="MI_ENERGIA"]')).toContainText("Conócete a través de tu energía");
     await expect(page.locator('[data-course-group="ESPECIAL"]')).toContainText("Especial: tu año lunar");
-    await expect(page.locator('[data-course-group="ASTROLOGIA"]')).toContainText("Mini-curso gratis");
+    await expect(page.locator('[data-course-group="ASTROLOGIA"]')).toContainText("Mini-curso: tu carta natal en 3 pasos");
     // La portada lleva a esta página (hay más de un curso).
     await page.goto("/");
     await expect(page.locator("#cursos").getByRole("link", { name: /Ver todos los cursos/ })).toHaveAttribute("href", "/courses");
@@ -290,52 +246,59 @@ test.describe.serial("Portada nueva", () => {
   });
 
   test("/membership: tres niveles de menos a más, cada uno con todo lo del anterior", async ({ browser }) => {
-    const { ctx, page } = await fresh(browser, SALES);
+    const { ctx, page } = await fresh(browser);
     await page.goto("/membership");
     await expect(page.getByRole("heading", { name: "Elige cómo quieres acompañarte" })).toBeVisible();
-    const tiers = page.locator("[data-tier]");
-    await expect(tiers).toHaveCount(3);
-    expect(await tiers.evaluateAll((els) => els.map((e) => e.getAttribute("data-tier")))).toEqual(["essence", "full", "full-moon"]);
-    await expect(tiers.nth(0)).toContainText("11");
-    await expect(tiers.nth(0)).toContainText("Textos energéticos semanales");
-    await expect(tiers.nth(1)).toContainText("Incluye todo lo de Esencia");
-    await expect(tiers.nth(1).locator("s")).toContainText("22");
-    await expect(tiers.nth(2)).toContainText("Incluye todo lo de Plena");
-    await expect(tiers.nth(2)).toContainText("33");
-    await expect(tiers.nth(2)).toContainText("Próximos círculos");
+    // La página de siempre o, cuando la dueña ya ha abierto el editor, su versión editable (bloque «Niveles de la
+    // comunidad»): las dos con los mismos tres niveles.
+    const tiers = page.locator("main");
+    const names = ["Esencia", "Plena", "Luna completa"];
+    await expect(tiers.getByRole("heading", { level: 2 }).filter({ hasText: /^(Esencia|Plena|Luna completa)$/ })).toHaveText(names);
+    await expect(tiers).toContainText("11 €");
+    await expect(tiers).toContainText("Un texto energético cada semana");
+    await expect(tiers).toContainText("Todo lo de Esencia");
+    await expect(tiers.locator("s")).toContainText("22");
+    await expect(tiers).toContainText("Todo lo de Plena");
+    await expect(tiers).toContainText("33 €");
+    await expect(tiers).toContainText("Próximos círculos");
+    // Cada uno se pide con una solicitud (la web no cobra).
+    const join = tiers.getByRole("link", { name: /^Escríbeme para unirte/ });
+    expect(await join.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual(["/membership/essence/request", "/membership/full/request", "/membership/full-moon/request"]);
     // Lado a lado en un ordenador.
     await page.setViewportSize({ width: 1280, height: 900 });
-    const ys = await Promise.all([0, 1, 2].map(async (i) => (await tiers.nth(i).boundingBox())!.y));
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(2);
-    await tiers.nth(0).getByRole("link", { name: "Unirme a Esencia" }).click();
-    await page.waitForURL("**/ana/esencia/checkout");
+    // (El de en medio lleva encima «La más elegida»: se mira que vayan uno al lado del otro, de izquierda a derecha.)
+    const boxes = await Promise.all(names.map(async (name) => (await tiers.getByRole("heading", { level: 2, name, exact: true }).boundingBox())!));
+    expect(boxes[0].x).toBeLessThan(boxes[1].x);
+    expect(boxes[1].x).toBeLessThan(boxes[2].x);
+    expect(Math.max(...boxes.map((b) => b.y)) - Math.min(...boxes.map((b) => b.y))).toBeLessThan(100);
+    await join.first().click();
+    await page.waitForURL("**/membership/essence/request");
     await ctx.close();
   });
 
   test("una miembro de «Luna completa» lee las publicaciones de «Esencia», el nivel de abajo", async ({ page }) => {
     const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } });
-    const luna = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, slug: "full-moon" } });
     const esencia = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, slug: "essence" } });
     const post = await prisma.membershipPost.findFirstOrThrow({ where: { productId: esencia.id, status: "PUBLISHED", publishedAt: { lte: new Date() } }, orderBy: { publishedAt: "desc" } });
     await login(page, "laura@example.com");
     await page.goto("/area/membership");
-    const included = page.locator("[data-included-membership]");
-    await expect(included.filter({ hasText: "Esencia" })).toBeVisible();
-    await expect(included.filter({ hasText: "Plena" })).toBeVisible();
-    // El feed de su nivel incluye lo de los de abajo, marcado.
-    await page.goto(`/area/membership/${luna.id}`);
-    await expect(page.locator("[data-included-tiers]")).toContainText("Esencia");
-    await expect(page.locator("[data-post-card]", { hasText: post.title }).locator("[data-tier-badge]")).toHaveText("De «Esencia»");
-    await page.locator("[data-post-card]", { hasText: post.title }).click();
-    await page.waitForURL(`**/area/membership/${esencia.id}/${post.id}`);
+    // Sus tres niveles: los de abajo, incluidos en el suyo.
+    for (const name of ["Esencia", "Plena"]) await expect(page.getByRole("link", { name: `Entrar en ${name}` })).toContainText("Acceso incluido");
+    await expect(page.getByRole("link", { name: "Entrar en Luna completa" })).toBeVisible();
+    await page.getByRole("link", { name: "Entrar en Esencia" }).click();
+    await page.waitForURL("**/area/membership/essence");
+    await expect(page.getByRole("heading", { name: "Esencia", level: 1 })).toBeVisible();
+    await page.getByRole("link", { name: post.title }).first().click();
+    await page.waitForURL((u) => u.pathname.includes(post.id));
     await expect(page.getByRole("heading", { name: post.title })).toBeVisible();
+    const postUrl = new URL(page.url()).pathname;
 
     // Sin ese nivel (una alumna sin membresía), no.
     const other = await prisma.user.create({ data: { email: `${TAG}-sin@example.com`, name: "Sin nivel", passwordHash: await (await import("bcryptjs")).hash("demo1234", 10), emailVerifiedAt: new Date() } });
     await prisma.customer.create({ data: { creatorId: ana.id, userId: other.id, email: other.email, name: other.name } });
-    await page.context().clearCookies();
+    await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
     await login(page, other.email);
-    await page.goto(`/area/membership/${esencia.id}/${post.id}`);
+    await page.goto(postUrl);
     await expect(page.getByRole("heading", { name: post.title })).toHaveCount(0);
   });
 });

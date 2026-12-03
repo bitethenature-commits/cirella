@@ -64,8 +64,8 @@ export const EMPTY_COURSE_LOOK: CourseLook = {
 
 export const COURSE_LOOK_KEYS = Object.keys(EMPTY_COURSE_LOOK) as (keyof CourseLook)[];
 
-const hex = z.unknown().transform((v) => normalizeHex(v));
-const photo = z.unknown().transform((v) => (typeof v === "string" ? richImageSrc(v) : null));
+const hex = z.unknown().optional().transform((v) => normalizeHex(v));
+const photo = z.unknown().optional().transform((v) => (typeof v === "string" ? richImageSrc(v) : null));
 const font = z.enum(FONT_KEYS).nullable().catch(null);
 const lookShape = {
   page: hex,

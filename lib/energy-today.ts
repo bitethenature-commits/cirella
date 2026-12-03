@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * «Tu energía de hoy» («Mi energía», /area/energy): el cielo de hoy leído sobre un perfil ya
  * calculado (lib/birth-profile.ts → computeAll), en los cuatro sistemas, y una síntesis de los cuatro.
@@ -25,11 +27,25 @@ import type { ComputedProfile } from "./birth-profile";
 import { activationsAt, gateStart } from "./human-design-calc";
 import { lunarReturnsBetween, lunationsBetween, moonState } from "./lunar-sky";
 import { bodyLongitude, bodySpeed, houseOf, type AspectId, type BodyId } from "./natal-chart";
+import type { Locale } from "./i18n/config";
+import { makeT, type TFn } from "./i18n/dict";
 
 const DAY = 86_400_000;
 const norm = (x: number) => ((x % 360) + 360) % 360;
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/**
+ * Los textos en el idioma de quien lo lee: cada frase es una plantilla del diccionario (lib/i18n/dict/models.ts) y
+ * sus trozos (planetas, casas, puertas…) ya están traducidos. En alemán no se pasan a minúscula: los sustantivos
+ * empiezan siempre por mayúscula.
+ */
+type Words = { t: TFn; lf: (s: string) => string; lower: (s: string) => string };
+const words = (locale: Locale): Words => ({
+  t: makeT(locale),
+  lf: (s) => (locale === "de" ? s : lowerFirst(s)),
+  lower: (s) => (locale === "de" ? s : s.toLowerCase()),
+});
 
 /* -------------------------------------------------------------------------- *
  *  Astrología
@@ -56,13 +72,13 @@ const NATAL_BODIES: TransitBody[] = ["sun", "moon", "mercury", "venus", "mars", 
 const SLOW_NATAL = new Set<NatalPoint>(["jupiter", "saturn", "uranus", "neptune", "pluto"]);
 const MAJOR: AspectId[] = ["conjunction", "sextile", "square", "trine", "quincunx", "opposition"];
 
-const ASPECT_PHRASE: Record<AspectId, string> = {
-  conjunction: "sobre",
-  sextile: "en sextil con",
-  square: "en cuadratura con",
-  trine: "en trígono con",
-  quincunx: "en quincuncio con",
-  opposition: "en oposición a",
+const ASPECT_TITLE: Record<AspectId, string> = {
+  conjunction: "{body} sobre tu {point} natal",
+  sextile: "{body} en sextil con tu {point} natal",
+  square: "{body} en cuadratura con tu {point} natal",
+  trine: "{body} en trígono con tu {point} natal",
+  quincunx: "{body} en quincuncio con tu {point} natal",
+  opposition: "{body} en oposición a tu {point} natal",
 };
 
 const ANGLE_TEXT: Record<"asc" | "mc", { name: string; theme: string }> = {
@@ -96,15 +112,20 @@ const TIP = {
   neutro: "Lo que toca se intensifica: dale un rato consciente.",
 };
 
-function transitText(t: TransitBody, n: NatalPoint, aspect: AspectId) {
+const VERB: Record<Transit["nature"], string> = {
+  armónico: "{a} apoya hoy {b}.",
+  tenso: "{a} roza hoy con {b}.",
+  neutro: "{a} se mezcla hoy con {b}.",
+};
+
+function transitText(t: TransitBody, n: NatalPoint, aspect: AspectId, w: Words) {
   const a = ASPECT_BY_ID[aspect];
   const nature = a.nature === "armónico" ? "armónico" : a.nature === "tenso" ? "tenso" : "neutro";
-  const verb = nature === "armónico" ? "apoya hoy" : nature === "tenso" ? "roza hoy con" : "se mezcla hoy con";
   return {
     nature: nature as Transit["nature"],
-    title: `${BODY_INFO[t].name} ${ASPECT_PHRASE[aspect]} tu ${pointName(n)} natal`,
-    text: `${upperFirst(BODY_INFO[t].theme)} ${verb} ${pointTheme(n)}. ${a.meaning}`,
-    tip: TIP[nature],
+    title: w.t(ASPECT_TITLE[aspect], { body: w.t(BODY_INFO[t].name), point: w.t(pointName(n)) }),
+    text: `${w.t(VERB[nature], { a: upperFirst(w.t(BODY_INFO[t].theme)), b: w.t(pointTheme(n)) })} ${w.t(a.meaning)}`,
+    tip: w.t(TIP[nature]),
   };
 }
 
@@ -119,7 +140,8 @@ export interface AstroToday {
   };
 }
 
-export function astroToday(c: ComputedProfile, now: Date): AstroToday {
+export function astroToday(c: ComputedProfile, now: Date, locale: Locale = "es"): AstroToday {
+  const w = words(locale);
   const natal = new Map<NatalPoint, number>();
   for (const b of c.chart.bodies) if ((NATAL_BODIES as BodyId[]).includes(b.id)) natal.set(b.id as TransitBody, b.lon);
   if (c.chart.angles) {
@@ -145,7 +167,7 @@ export function astroToday(c: ComputedProfile, now: Date): AstroToday {
           aspect,
           orb,
           applying: Math.abs(sepLater - angle) < orb,
-          ...transitText(t, n, aspect),
+          ...transitText(t, n, aspect, w),
         });
       }
     }
@@ -163,10 +185,12 @@ export function astroToday(c: ComputedProfile, now: Date): AstroToday {
     transits,
     moon: {
       lon: moonLon,
-      sign: sign.name,
-      signText: MOON_IN_SIGN[sign.n],
+      sign: w.t(sign.name),
+      signText: w.t(MOON_IN_SIGN[sign.n]),
       house,
-      houseText: h ? `Hoy la Luna recorre tu ${h.name} (${h.keyword.toLowerCase()}): ${lowerFirst(h.meaning)} Ahí pide atención lo que sientes.` : null,
+      houseText: h
+        ? w.t("Hoy la Luna recorre tu {house} ({keyword}): {meaning} Ahí pide atención lo que sientes.", { house: w.t(h.name), keyword: w.lower(w.t(h.keyword)), meaning: w.lf(w.t(h.meaning)) })
+        : null,
     },
   };
 }
@@ -207,12 +231,14 @@ export interface HdToday {
   authority: string;
 }
 
-const gateLabel = (g: number) => {
+const gateLabel = (g: number, w: Words) => {
   const gate = GATE_BY_N.get(g);
-  return gate ? `${g} (${gate.name})` : String(g);
+  return gate ? `${g} (${w.t(gate.name)})` : String(g);
 };
 
-export function hdToday(c: ComputedProfile, now: Date): HdToday {
+export function hdToday(c: ComputedProfile, now: Date, locale: Locale = "es"): HdToday {
+  const w = words(locale);
+  const and = ` ${w.t("y")} `;
   const hd = c.humanDesign;
   const transit = activationsAt(now);
   // Lo de hoy: el Sol y la Tierra (unos 6 días por puerta) y la Luna (medio día). Los planetas lentos
@@ -231,13 +257,20 @@ export function hdToday(c: ComputedProfile, now: Date): HdToday {
     if (!natalGates.length) continue;
     const transitGates = [ch.a, ch.b].filter((g) => !hd.gates.has(g)).map((g) => ({ gate: g, body: byGate.get(g)![0] }));
     const centres: [CentreId, CentreId] = [GATE_BY_N.get(ch.a)!.centre, GATE_BY_N.get(ch.b)!.centre];
-    const by = transitGates.map((t) => `${DAY_BODY_ES[t.body]} en la puerta ${gateLabel(t.gate)}`).join(" y ");
+    const by = transitGates.map((t) => w.t("{body} en la puerta {gate}", { body: w.t(DAY_BODY_ES[t.body]), gate: gateLabel(t.gate, w) })).join(and);
     channels.push({
       channel: ch,
       natalGates,
       transitGates,
       centres,
-      text: `Hoy se define temporalmente el canal ${ch.a}-${ch.b} (${ch.name}), entre ${CENTRE_BY_ID[centres[0]].name} y ${CENTRE_BY_ID[centres[1]].name}: ${by} completa tu puerta ${natalGates.map(gateLabel).join(" y ")}. ${ch.gift}`,
+      text: `${w.t("Hoy se define temporalmente el canal {ab} ({name}), entre {c1} y {c2}: {by} completa tu puerta {gates}.", {
+        ab: `${ch.a}-${ch.b}`,
+        name: w.t(ch.name),
+        c1: w.t(CENTRE_BY_ID[centres[0]].name),
+        c2: w.t(CENTRE_BY_ID[centres[1]].name),
+        by,
+        gates: natalGates.map((g) => gateLabel(g, w)).join(and),
+      })} ${w.t(ch.gift)}`,
     });
   }
 
@@ -249,15 +282,15 @@ export function hdToday(c: ComputedProfile, now: Date): HdToday {
       const ce = CENTRE_BY_ID[id];
       return {
         id,
-        name: ce.name,
-        text: ce.role,
+        name: w.t(ce.name),
+        text: w.t(ce.role),
       };
     });
 
   const resonant: HdToday["resonant"] = [];
   for (const body of DAY_BODIES) {
     const g = transit[body].gate;
-    if (hd.gates.has(g)) resonant.push({ gate: g, body, name: GATE_BY_N.get(g)?.name ?? "" });
+    if (hd.gates.has(g)) resonant.push({ gate: g, body, name: w.t(GATE_BY_N.get(g)?.name ?? "") });
   }
 
   return {
@@ -267,9 +300,9 @@ export function hdToday(c: ComputedProfile, now: Date): HdToday {
     channels,
     newCentres,
     resonant,
-    gateText: (g) => GATE_BY_N.get(g)?.theme ?? "",
-    strategy: hd.reading.strategy,
-    authority: hd.reading.authority,
+    gateText: (g) => w.t(GATE_BY_N.get(g)?.theme ?? ""),
+    strategy: w.t(hd.reading.strategy),
+    authority: w.t(hd.reading.authority),
   };
 }
 
@@ -291,15 +324,16 @@ export interface GkToday {
   text: string;
 }
 
-export function gkToday(c: ComputedProfile, now: Date): GkToday {
+export function gkToday(c: ComputedProfile, now: Date, locale: Locale = "es"): GkToday {
+  const w = words(locale);
   const t = activationsAt(now);
   const k = KEY_BY_N.get(t.sun.gate)!;
   const spheres = Object.entries(c.geneKeys.keys)
     .filter(([, n]) => n === k.n)
     .map(([id]) => ({
       id,
-      name: SPHERE_BY_ID[id]?.name ?? id,
-      contemplation: SPHERE_BY_ID[id]?.contemplation ?? "",
+      name: w.t(SPHERE_BY_ID[id]?.name ?? id),
+      contemplation: w.t(SPHERE_BY_ID[id]?.contemplation ?? ""),
     }));
   // Hasta el principio de la puerta siguiente en el mandala.
   const sunLon = bodyLongitude("sun", now);
@@ -309,13 +343,16 @@ export function gkToday(c: ComputedProfile, now: Date): GkToday {
   return {
     key: k.n,
     line: t.sun.line,
-    shadow: k.shadow,
-    gift: k.gift,
-    siddhi: k.siddhi,
+    shadow: w.t(k.shadow),
+    gift: w.t(k.gift),
+    siddhi: w.t(k.siddhi),
     earthKey: t.earth.gate,
     daysLeft: Math.max(0, Math.round(left / speed)),
     spheres,
-    text: `Hoy el Sol pasa por la Llave ${k.n} (línea ${t.sun.line}). Su sombra es ${lowerFirst(k.shadow)}; su don, ${lowerFirst(k.gift)}; su siddhi, ${lowerFirst(k.siddhi)}. Es un clima compartido: fíjate en cuándo aparece la sombra y qué gesto la convierte en don.`,
+    text: w.t(
+      "Hoy el Sol pasa por la Llave {n} (línea {line}). Su sombra es {shadow}; su don, {gift}; su siddhi, {siddhi}. Es un clima compartido: fíjate en cuándo aparece la sombra y qué gesto la convierte en don.",
+      { n: k.n, line: t.sun.line, shadow: w.lf(w.t(k.shadow)), gift: w.lf(w.t(k.gift)), siddhi: w.lf(w.t(k.siddhi)) },
+    ),
   };
 }
 
@@ -347,18 +384,19 @@ export interface MoonToday {
 
 const daysUntil = (d: Date | null, now: Date) => (d ? Math.max(0, Math.round((d.getTime() - now.getTime()) / DAY)) : null);
 
-function signRelation(today: number, natal: number): string {
+function signRelation(today: number, natal: number, w: Words): string {
   const d = (today - natal + 12) % 12;
-  const s = SIGNS[natal].name;
-  if (d === 0) return `La Luna está hoy en tu signo lunar, ${s}: días de sentirte más en casa contigo. Buen momento para darte lo que de verdad te nutre.`;
-  if (d === 6) return `La Luna está hoy enfrente de tu Luna natal en ${s}: lo que necesitas puede chocar con lo que piden los demás. Date espacio antes de responder.`;
-  if (d === 3 || d === 9) return `La Luna forma hoy una cuadratura con tu Luna natal en ${s}: algo de roce emocional, que también empuja a moverte. Cuídate con suavidad.`;
-  if (d === 4 || d === 8) return `La Luna está hoy en armonía (trígono) con tu Luna natal en ${s}: las emociones fluyen con más facilidad. Aprovecha para lo que te cuesta.`;
-  if (d === 2 || d === 10) return `La Luna hace hoy un sextil con tu Luna natal en ${s}: una pequeña oportunidad de sentirte bien si la buscas.`;
-  return `Hoy la Luna va por un signo neutro respecto a tu Luna natal en ${s}: un clima emocional sin grandes empujones.`;
+  const v = { sign: w.t(SIGNS[natal].name) };
+  if (d === 0) return w.t("La Luna está hoy en tu signo lunar, {sign}: días de sentirte más en casa contigo. Buen momento para darte lo que de verdad te nutre.", v);
+  if (d === 6) return w.t("La Luna está hoy enfrente de tu Luna natal en {sign}: lo que necesitas puede chocar con lo que piden los demás. Date espacio antes de responder.", v);
+  if (d === 3 || d === 9) return w.t("La Luna forma hoy una cuadratura con tu Luna natal en {sign}: algo de roce emocional, que también empuja a moverte. Cuídate con suavidad.", v);
+  if (d === 4 || d === 8) return w.t("La Luna está hoy en armonía (trígono) con tu Luna natal en {sign}: las emociones fluyen con más facilidad. Aprovecha para lo que te cuesta.", v);
+  if (d === 2 || d === 10) return w.t("La Luna hace hoy un sextil con tu Luna natal en {sign}: una pequeña oportunidad de sentirte bien si la buscas.", v);
+  return w.t("Hoy la Luna va por un signo neutro respecto a tu Luna natal en {sign}: un clima emocional sin grandes empujones.", v);
 }
 
-export function moonToday(c: ComputedProfile, now: Date): MoonToday {
+export function moonToday(c: ComputedProfile, now: Date, locale: Locale = "es"): MoonToday {
+  const w = words(locale);
   const s = moonState(now);
   const k = Math.floor(s.elong / 45) % 8;
   const phase = EIGHT_PHASES[k];
@@ -376,15 +414,17 @@ export function moonToday(c: ComputedProfile, now: Date): MoonToday {
     phase,
     phaseIndex: k,
     illum: s.illum,
-    intent: g.intent,
-    practice: g.practice,
-    sign: sign.name,
-    signText: MOON_IN_SIGN[sign.n],
-    natalSign: natalSign.name,
+    intent: w.t(g.intent),
+    practice: w.t(g.practice),
+    sign: w.t(sign.name),
+    signText: w.t(MOON_IN_SIGN[sign.n]),
+    natalSign: w.t(natalSign.name),
     natalSignUnsure: !!range && Math.floor(range.from / 30) !== Math.floor(range.to / 30),
-    relation: signRelation(sign.n, natalSign.n),
+    relation: signRelation(sign.n, natalSign.n, w),
     house,
-    houseText: h ? `En tu carta, la Luna de hoy pasa por la ${h.name} (${h.keyword.toLowerCase()}): ${lowerFirst(h.meaning)}` : null,
+    houseText: h
+      ? w.t("En tu carta, la Luna de hoy pasa por la {house} ({keyword}): {meaning}", { house: w.t(h.name), keyword: w.lower(w.t(h.keyword)), meaning: w.lf(w.t(h.meaning)) })
+      : null,
     returnAt: ret,
     daysToReturn: daysUntil(ret, now),
     nextNew,
@@ -400,19 +440,22 @@ export function moonToday(c: ComputedProfile, now: Date): MoonToday {
 
 export interface EnergyToday {
   at: Date;
+  /** El idioma de sus textos (y de la síntesis). */
+  locale: Locale;
   astro: AstroToday;
   hd: HdToday;
   gk: GkToday;
   moon: MoonToday;
 }
 
-export function energyToday(c: ComputedProfile, now = new Date()): EnergyToday {
+export function energyToday(c: ComputedProfile, now = new Date(), locale: Locale = "es"): EnergyToday {
   return {
     at: now,
-    astro: astroToday(c, now),
-    hd: hdToday(c, now),
-    gk: gkToday(c, now),
-    moon: moonToday(c, now),
+    locale,
+    astro: astroToday(c, now, locale),
+    hd: hdToday(c, now, locale),
+    gk: gkToday(c, now, locale),
+    moon: moonToday(c, now, locale),
   };
 }
 
@@ -423,20 +466,32 @@ export interface EnergySynthesis {
   overall: string;
 }
 
-/** Una o dos líneas por sistema y una frase amable para el día. */
+/** Una o dos líneas por sistema y una frase amable para el día (en el idioma de `e`). */
 export function energySynthesis(e: EnergyToday): EnergySynthesis {
+  const w = words(e.locale);
+  const and = ` ${w.t("y")} `;
   const top = e.astro.transits[0];
   const astro = top
-    ? `${top.title}${top.orb < 1 ? " (casi exacto)" : ""}: ${lowerFirst(top.text.split(". ")[0])}.`
-    : `Sin aspectos exactos a tu carta: un día tranquilo de fondo, con la Luna en ${e.astro.moon.sign}.`;
+    ? w.t(top.orb < 1 ? "{title} (casi exacto): {text}." : "{title}: {text}.", { title: top.title, text: w.lf(top.text.split(". ")[0]) })
+    : w.t("Sin aspectos exactos a tu carta: un día tranquilo de fondo, con la Luna en {sign}.", { sign: e.astro.moon.sign });
   const ch = e.hd.channels[0];
   const hd = ch
-    ? `Hoy se define temporalmente el canal ${ch.channel.a}-${ch.channel.b} (${ch.channel.name}). Vívelo como un préstamo: tu estrategia sigue siendo «${e.hd.strategy.replace(/\.$/, "")}».`
+    ? w.t("Hoy se define temporalmente el canal {ab} ({name}). Vívelo como un préstamo: tu estrategia sigue siendo «{strategy}».", {
+        ab: `${ch.channel.a}-${ch.channel.b}`,
+        name: w.t(ch.channel.name),
+        strategy: e.hd.strategy.replace(/\.$/, ""),
+      })
     : e.hd.resonant[0]
-      ? `${upperFirst(DAY_BODY_ES[e.hd.resonant[0].body])} en tu puerta ${e.hd.resonant[0].gate} (${e.hd.resonant[0].name}): hoy suena más fuerte algo que ya es tuyo.`
-      : `El Sol en la puerta ${e.hd.sun.gate}.${e.hd.sun.line}: ${lowerFirst(e.hd.gateText(e.hd.sun.gate))}`;
-  const gk = `Llave ${e.gk.key}: de ${lowerFirst(e.gk.shadow)} a ${lowerFirst(e.gk.gift)}${e.gk.spheres.length ? `, en tu ${e.gk.spheres.map((s) => s.name).join(" y tu ")}` : ""}.`;
-  const moon = `${e.moon.phase} en ${e.moon.sign}: ${e.moon.intent.toLowerCase()}. ${e.moon.practice}`;
+      ? w.t("{body} en tu puerta {gate} ({name}): hoy suena más fuerte algo que ya es tuyo.", {
+          body: upperFirst(w.t(DAY_BODY_ES[e.hd.resonant[0].body])),
+          gate: e.hd.resonant[0].gate,
+          name: e.hd.resonant[0].name,
+        })
+      : w.t("El Sol en la puerta {gate}.{line}: {theme}", { gate: e.hd.sun.gate, line: e.hd.sun.line, theme: w.lf(e.hd.gateText(e.hd.sun.gate)) });
+  const gk = e.gk.spheres.length
+    ? w.t("Llave {n}: de {shadow} a {gift}, en tu {spheres}.", { n: e.gk.key, shadow: w.lf(e.gk.shadow), gift: w.lf(e.gk.gift), spheres: e.gk.spheres.map((s) => s.name).join(` ${w.t("y tu")} `) })
+    : w.t("Llave {n}: de {shadow} a {gift}.", { n: e.gk.key, shadow: w.lf(e.gk.shadow), gift: w.lf(e.gk.gift) });
+  const moon = w.t("{phase} en {sign}: {intent}. {practice}", { phase: w.t(e.moon.phase), sign: e.moon.sign, intent: w.lower(e.moon.intent), practice: e.moon.practice });
 
   const tense = e.astro.transits.filter((t) => t.nature === "tenso").length;
   const soft = e.astro.transits.filter((t) => t.nature === "armónico").length;
@@ -447,13 +502,13 @@ export function energySynthesis(e: EnergyToday): EnergySynthesis {
       : soft > tense
         ? "Un día amable para dar un paso pequeño en lo que te importa."
         : "Un día para escucharte y elegir con calma.";
-  const overall = `${base} ${waxing ? "La Luna crece: suma, empieza, riega lo sembrado." : "La Luna mengua: suelta, ordena, descansa."}`;
+  const overall = `${w.t(base)} ${w.t(waxing ? "La Luna crece: suma, empieza, riega lo sembrado." : "La Luna mengua: suelta, ordena, descansa.")}`;
   return {
     lines: [
-      { system: "astrology", label: "Astrología", text: astro },
-      { system: "human-design", label: "Human Design", text: hd },
-      { system: "gene-keys", label: "Gene Keys", text: gk },
-      { system: "moon", label: "Luna", text: moon },
+      { system: "astrology", label: w.t("Astrología"), text: astro },
+      { system: "human-design", label: w.t("Human Design"), text: hd },
+      { system: "gene-keys", label: w.t("Gene Keys"), text: gk },
+      { system: "moon", label: w.t("Luna"), text: moon },
     ],
     overall,
   };

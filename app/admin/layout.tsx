@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { isPersonalMode } from "@/lib/site-mode";
 import { AdminNav } from "./nav";
 import { PanelLanguage } from "@/components/panel/panel-language";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };

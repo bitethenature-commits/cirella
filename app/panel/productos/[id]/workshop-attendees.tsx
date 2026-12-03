@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { readIntakeAnswers } from "@/lib/intake";
 import { tenantDb } from "@/lib/tenant";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /** «Asistentes N de M» de un taller, con un enlace a cada reserva. */
 export async function WorkshopAttendees({ creatorId, productId, capacity }: { creatorId: string; productId: string; capacity: number | null }) {

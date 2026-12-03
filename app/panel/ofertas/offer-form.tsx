@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { formatMoney, parseMoneyToCents } from "@/lib/money";
 import { SALE_LABEL_MAX } from "@/lib/offers";
 import { saveOffer, type OfferState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Un producto que se puede poner en oferta, con su oferta de ahora (si tiene) ya escrita para el formulario. */
 export type OfferProduct = {

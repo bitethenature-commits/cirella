@@ -13,10 +13,13 @@ import { DripCard } from "./drip-card";
 import { loadStudioCourse } from "./load";
 import { StructureBoard } from "./structure-board";
 import { StudioHeader } from "./studio-header";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Estudio del curso" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Estudio del curso") };
+}
 
 /** Estudio del curso › Estructura: módulos y lecciones, apertura poco a poco y materiales. */
 export default async function CourseStudioPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nuevo?: string; leccion?: string }> }) {

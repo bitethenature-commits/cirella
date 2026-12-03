@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { RichContent } from "@/components/rich-text/rich-content";
 import { BUILTIN_ORACLE_DECK, cardFrameStyle, ORACLE_SPREADS, type OracleCardView, type OracleDeckView, type OracleMotif, type OracleSpreadId } from "./data/oracle";
 import { GOLD, INK, ModelFrame, PanelBody, PanelHeading, PanelIdle, PanelRow, ToolButton, cn, drawDistinct, polar, randomInt, usePrefersReducedMotion } from "./model-kit";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * «Oráculo de la Luna»: una baraja propia de 28 cartas (data/oracle.ts) con motivos dibujados en código.
@@ -33,6 +33,7 @@ const CARD_BACK = "color-mix(in oklab, var(--c-gold) 13%, color-mix(in oklab, va
 const CARD_EDGE = "color-mix(in oklab, var(--c-gold) 45%, transparent)";
 
 export function OracleModel({ deck }: { deck?: OracleDeckView | null }) {
+  const t = useT();
   const d = deck && deck.cards.length ? deck : BUILTIN_ORACLE_DECK;
   const CARDS = d.cards;
   const builtin = d.id === null;
@@ -222,7 +223,15 @@ export function OracleModel({ deck }: { deck?: OracleDeckView | null }) {
     );
   } else {
     panel = (
-      <PanelIdle title={builtin ? `${d.name}: ${CARDS.length} cartas, una por cada noche del ciclo.` : `${d.name}: ${CARDS.length} ${CARDS.length === 1 ? "carta" : "cartas"}.`}>
+      <PanelIdle
+        title={
+          builtin
+            ? t("{name}: {n} cartas, una por cada noche del ciclo.", { name: d.name, n: CARDS.length })
+            : CARDS.length === 1
+              ? t("{name}: 1 carta.", { name: d.name })
+              : t("{name}: {n} cartas.", { name: d.name, n: CARDS.length })
+        }
+      >
         {!builtin && d.description && <p><Tr s={d.description} /></p>}
         <p>{spreads.length > 1 ? <Tr s={"Elige una carta o tres (situación, consejo y resultado)."} /> : <Tr s={"Saca una carta."} />}{" "}<Tr s={"Respira, piensa en lo que te ocupa y baraja."} /></p>
         <p><Tr s={"Cada carta trae un mensaje breve y una pregunta para llevarte. No hay cartas buenas ni malas."} /></p>

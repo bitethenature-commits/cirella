@@ -15,7 +15,7 @@ import { eq, ok, test } from "./harness";
 test("web personal: guardar un producto de pago con su modo lo deja de pago", () => eq(resolveAccessMode("PAID", "PAID", "personal", "COURSE"), "PAID"));
 test("web personal: elegir «Gratis con email» en un producto de pago sí lo cambia", () => eq(resolveAccessMode("FREE_EMAIL", "PAID", "personal", "COURSE"), "FREE_EMAIL"));
 test("web personal: elegir «Pago en otra web» en un producto de pago sí lo cambia", () => eq(resolveAccessMode("EXTERNAL", "PAID", "personal", "SESSION"), "EXTERNAL"));
-test("web personal: un gratis no puede pasar a pago en la web", () => eq(resolveAccessMode("PAID", "FREE_EMAIL", "personal", "DIGITAL"), "FREE_EMAIL"));
+test("web personal: un gratis puede pasar a «Con solicitud» (PAID)", () => eq(resolveAccessMode("PAID", "FREE_EMAIL", "personal", "DIGITAL"), "PAID"));
 test("formulario: el modo actual no permitido va primero; si está permitido, no se repite", () => {
   eq(accessModeOptions(["FREE_EMAIL", "EXTERNAL"], "PAID"), ["PAID", "FREE_EMAIL", "EXTERNAL"]);
   eq(accessModeOptions(["FREE_EMAIL", "EXTERNAL"], "EXTERNAL"), ["FREE_EMAIL", "EXTERNAL"]);
@@ -27,7 +27,7 @@ const hidden = new Set(["curso-conocete-tu-energia"]);
 test("enlace relativo a un producto oculto", () => eq(linksToProduct("/ana/curso-conocete-tu-energia", "ana", hidden), true));
 test("enlace relativo con más ruta, consulta o mayúsculas", () =>
   eq(
-    ["/ana/curso-conocete-tu-energia/checkout", "/Cirella/Curso-Conocete-Tu-Energia?x=1", "/ana/curso-conocete-tu-energia#y"].map((u) => linksToProduct(u, "ana", hidden)),
+    ["/ana/curso-conocete-tu-energia/checkout", "/Ana/Curso-Conocete-Tu-Energia?x=1", "/ana/curso-conocete-tu-energia#y"].map((u) => linksToProduct(u, "ana", hidden)),
     [true, true, true],
   ));
 test("enlace absoluto a la propia web (con la dirección de la web)", () =>

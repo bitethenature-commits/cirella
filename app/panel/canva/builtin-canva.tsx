@@ -10,7 +10,7 @@ import { DesignLive, DesignSheet, useDesignPanel, useSavedDesign } from "./desig
 import { PagesMenu } from "./pages-menu";
 import { useDevice } from "./web-frame";
 import type { PanelPage } from "./web-pages";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Mi página, una página que se crea sola (Cursos, Hacerte miembro, Ofertas, Sesiones, Aviso legal…): se ve de

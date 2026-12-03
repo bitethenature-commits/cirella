@@ -8,7 +8,7 @@ import { AdminTable, td } from "../ui";
 import { formatDate } from "@/lib/tz";
 import { platformOnly } from "../platform-only";
 import { getT } from "@/lib/i18n/server";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export default async function AdminSales() {
   const t = await getT();

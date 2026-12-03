@@ -9,7 +9,9 @@ import { ASTRO_LAYER_LABEL, FOCUS_BODIES, LAYER_KEYS, LAYER_OPTIONS, MODEL_MODE_
 import { SystemDiagram, isSystemLayer, systemKeys, systemMine, systemPiece, type LayerCtx, type SystemPiece } from "./system-layers";
 import { WK_CREAM as CREAM, WK_GOLD, WK_INK, WK_MUTED as MUTED } from "./layers/wheel-kit";
 import { DegreeTicks, ElementSymbol, Medallion, MedallionText, MineMark, RingSector, WheelBase, WheelDefs, useWheelIds } from "./layers/wheel-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useLocale, useT } from "@/lib/i18n/client-models";
+import { makeT } from "@/lib/i18n/dict";
+import type { Locale } from "@/lib/i18n/config";
 
 /**
  * El modelo de la carta deconstruido por partes: una sola capa cada vez (los 12 signos, las 12 casas,
@@ -47,27 +49,28 @@ function sector(l1: number, l2: number, r1: number, r2: number) {
 
 type Piece = { key: string; glyph: string; name: string; kicker: string; meaning: string };
 
-function pieceOf(layer: AstroLayer, key: string): Piece {
+function pieceOf(layer: AstroLayer, key: string, locale: Locale = "es"): Piece {
+  const t = makeT(locale);
   switch (layer as "signs" | "houses" | "planets" | "aspects" | "elements") {
     case "signs": {
       const s = SIGNS[Number(key)];
-      return { key, glyph: s.glyph + VS, name: s.name, kicker: `${s.element} · ${s.modality} · regente: ${s.ruler}`, meaning: `«${s.keyword}». ${s.meaning}` };
+      return { key, glyph: s.glyph + VS, name: t(s.name), kicker: t("{element} · {modality} · regente: {ruler}", { element: t(s.element), modality: t(s.modality), ruler: t(s.ruler) }), meaning: `«${t(s.keyword)}». ${t(s.meaning)}` };
     }
     case "houses": {
       const h = HOUSES[Number(key) - 1];
-      return { key, glyph: ROMAN[h.n - 1], name: h.name, kicker: `${h.keyword} · eje ${h.axis}`, meaning: h.meaning };
+      return { key, glyph: ROMAN[h.n - 1], name: t(h.name), kicker: t("{keyword} · eje {axis}", { keyword: t(h.keyword), axis: t(h.axis) }), meaning: t(h.meaning) };
     }
     case "planets": {
       const b = BODY_INFO[key as keyof typeof BODY_INFO];
-      return { key, glyph: b.glyph + VS, name: b.name, kicker: b.keyword, meaning: b.meaning };
+      return { key, glyph: b.glyph + VS, name: t(b.name), kicker: t(b.keyword), meaning: t(b.meaning) };
     }
     case "aspects": {
       const a = ASPECTS.find((x) => x.id === key)!;
-      return { key, glyph: a.glyph + VS, name: a.name, kicker: `${a.angle}° · ${a.nature}`, meaning: a.meaning };
+      return { key, glyph: a.glyph + VS, name: t(a.name), kicker: `${a.angle}° · ${t(a.nature)}`, meaning: t(a.meaning) };
     }
     case "elements": {
-      const signs = SIGNS.filter((s) => s.element === key).map((s) => s.name);
-      return { key, glyph: "", name: key, kicker: `${signs.join(", ")}`, meaning: ELEMENT_TEXT[key as Element] };
+      const signs = SIGNS.filter((s) => s.element === key).map((s) => t(s.name));
+      return { key, glyph: "", name: t(key), kicker: `${signs.join(", ")}`, meaning: t(ELEMENT_TEXT[key as Element]) };
     }
   }
 }
@@ -156,7 +159,9 @@ export function AstroLayerModel({
   const sys = isSystemLayer(data.layer) ? data.layer : null;
   // La configuración elegida en el editor (las puertas de un centro, la Luna llena en cada signo…).
   const option = optPick ?? layerOption(data.layer, data.option);
-  const ctx: LayerCtx = { option, c: computed, focus: data.focus, others, otherIndex, pickOther: setOtherIndex, other, notes: data.notes, shift, setShift, setOption: setOptPick };
+  const locale = useLocale();
+  const tl = useT();
+  const ctx: LayerCtx = { option, c: computed, focus: data.focus, others, otherIndex, pickOther: setOtherIndex, other, notes: data.notes, shift, setShift, setOption: setOptPick, locale };
   const found = sys ? systemKeys(sys, ctx) : LAYER_KEYS[data.layer];
   const allKeys = found.length ? found : LAYER_KEYS[data.layer];
   // Las piezas de una carta en esta capa (la de la alumna, la del cielo de hoy o la de la otra persona).
@@ -171,7 +176,7 @@ export function AstroLayerModel({
   // Sin elegir aún, la pieza marcada (que llega cuando termina de calcularse la carta) o la primera.
   const [sel, setSel] = useState<string | null>(null);
   const selected = sel && keys.includes(sel) ? sel : (marked[0] ?? mine ?? keys[0]);
-  const pieceFor = (k: string, c: ComputedProfile | null = computed): Piece & { personal?: string | null; extra?: SystemPiece["extra"] } => (sys ? { key: k, ...systemPiece(sys, k, { ...ctx, c }) } : pieceOf(data.layer, k));
+  const pieceFor = (k: string, c: ComputedProfile | null = computed): Piece & { personal?: string | null; extra?: SystemPiece["extra"] } => (sys ? { key: k, ...systemPiece(sys, k, { ...ctx, c }) } : pieceOf(data.layer, k, locale));
   const piece = pieceFor(selected);
   const options = LAYER_OPTIONS[data.layer];
   const optionLabel = options && option !== options[0].value ? options.find((o) => o.value === option)?.label : null;
@@ -182,6 +187,8 @@ export function AstroLayerModel({
   /** Un texto de serie: en el editor, para escribir encima (vacío vuelve al de serie); para la alumna, el que toca. */
   const txt = (key: string, shown: string, base: string, multiline = false): ReactNode => (edit?.text ? edit.text(key, shown, base, multiline) : shown);
   const baseLabel = `${ASTRO_LAYER_LABEL[data.layer]}${optionLabel ? ` · ${optionLabel}` : ""}`;
+  // A la alumna, el nombre de serie en su idioma (el de la dueña, si lo cambió, tal cual).
+  const shownLabel = edit?.text ? baseLabel : `${tl(ASTRO_LAYER_LABEL[data.layer])}${optionLabel ? ` · ${tl(optionLabel)}` : ""}`;
 
   /* ---- Recorrido guiado: avanza solo cada pocos segundos; se para al final o al tocar. ---- */
   const [playing, setPlaying] = useState(false);
@@ -221,7 +228,7 @@ export function AstroLayerModel({
   const tapFor = (k: string, label: string) => ({
     role: "button",
     tabIndex: 0,
-    "aria-label": label,
+    "aria-label": tl(label),
     "aria-pressed": selected === k,
     onClick: () => pick(k),
     onKeyDown: (e: React.KeyboardEvent) => {
@@ -268,7 +275,7 @@ export function AstroLayerModel({
   // Lo de arriba: la capa (y su configuración), el título, la entrada y los modos.
   const header = (
     <>
-        <p className="eyebrow">{txt("label", data.label?.trim() || baseLabel, baseLabel)}</p>
+        <p className="eyebrow">{txt("label", data.label?.trim() || shownLabel, baseLabel)}</p>
         {edit?.title ? <h3 className="display mt-1 text-[1.7rem] leading-tight">{edit.title}</h3> : data.title && <h3 className="display mt-1 text-[1.7rem] leading-tight"><Tr s={data.title} /></h3>}
         {edit?.intro ? (
           <div className="mt-2 text-[0.98rem] leading-relaxed text-ink/80">{edit.intro}</div>
@@ -276,14 +283,14 @@ export function AstroLayerModel({
           data.intro && <RichContent text={data.intro} format="MD" legacy="paragraphs" tone="account" className="mt-2 space-y-3 text-[0.98rem] leading-relaxed text-ink/80" />
         )}
         {/* Las versiones del modelo. */}
-        <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Modo del modelo">
+        <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label={tl("Modo del modelo")}>
           {modes.map((m) => (
             <button
               key={m}
               type="button"
               role="tab"
               aria-selected={mode === m}
-              title={MODEL_MODE_HINT[m]}
+              title={tl(MODEL_MODE_HINT[m])}
               onClick={() => chooseMode(m)}
               className={`min-h-9 rounded-full border px-3 text-[0.78rem] font-medium transition ${mode === m ? "border-gold bg-gold text-[#0B0B0D]" : "border-line text-ink/75 hover:border-gold/60 hover:text-ink"}`}
             >
@@ -588,10 +595,11 @@ function Wheel({
   centre: { glyph: string; name: string };
 }) {
   const ids = useWheelIds();
+  const t = useT();
   const tap = (k: string, label: string) => ({
     role: "button",
     tabIndex: 0,
-    "aria-label": label,
+    "aria-label": t(label),
     "aria-pressed": selected === k,
     onClick: () => onPick(k),
     onKeyDown: (e: React.KeyboardEvent) => {
@@ -634,7 +642,7 @@ function Wheel({
   );
 
   return (
-    <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label={ASTRO_LAYER_LABEL[layer]}>
+    <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label={t(ASTRO_LAYER_LABEL[layer])}>
       <WheelDefs ids={ids} />
       <WheelBase ids={ids} />
 

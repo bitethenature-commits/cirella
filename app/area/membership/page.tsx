@@ -41,6 +41,7 @@ export default async function MyMemberships() {
     ? await prisma.product.findMany({ where: { id: { in: tiers.map((t) => t.id) } }, select: { id: true, slug: true, type: true, summary: true, imageUrl: true, priceCents: true, currency: true, billingInterval: true, pageTexts: true } })
     : [];
   const isOwner = !!creator && user.creator?.id === creator.id;
+  const tt = await getT();
 
   const portals = tiers.map((t) => {
     const d = details.find((x) => x.id === t.id)!;
@@ -54,14 +55,14 @@ export default async function MyMemberships() {
         ? sub.status === "PAST_DUE"
           ? "Pago pendiente · actualiza tu tarjeta"
           : sub.cancelAtPeriodEnd
-            ? `Activa hasta el ${formatDate(sub.currentPeriodEnd, { day: "numeric", month: "long" })}`
-            : `Se renueva el ${formatDate(sub.currentPeriodEnd, { day: "numeric", month: "long" })}`
+            ? tt("Activa hasta el {date}", { date: formatDate(sub.currentPeriodEnd, { day: "numeric", month: "long" }) })
+            : tt("Se renueva el {date}", { date: formatDate(sub.currentPeriodEnd, { day: "numeric", month: "long" }) })
         : gift
           ? gift.expiresAt
-            ? `Acceso hasta el ${lastDayText(gift.expiresAt, creator!.timezone)}`
+            ? tt("Acceso hasta el {date}", { date: lastDayText(gift.expiresAt, creator!.timezone) })
             : "Acceso incluido"
           : via
-            ? `Por estar en «${via.via.title}»`
+            ? tt("Por estar en «{name}»", { name: via.via.title })
             : formatPrice(d.priceCents, d.currency, d.billingInterval);
     // La frase del portal: la que dejó en su panel (Comunidad → Cartas) o, si no, el resumen.
     const own = readTierCard(d.pageTexts);
@@ -95,7 +96,7 @@ export default async function MyMemberships() {
               title={t.title}
               intro={phrase}
               style={{ animationDelay: `${i * 0.15}s` }}
-              ariaLabel={open ? `Entrar en ${t.title}` : `${t.title}: descubre cómo unirte`}
+              ariaLabel={open ? tt("Entrar en {name}", { name: t.title }) : tt("{name}: descubre cómo unirte", { name: t.title })}
               bottom={
                 <>
                 {open ? (

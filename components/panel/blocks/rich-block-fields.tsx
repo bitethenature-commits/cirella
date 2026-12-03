@@ -29,7 +29,7 @@ import {
   type TimelineItem,
 } from "@/lib/page-blocks";
 import { LinkInput, type LinkTarget } from "./link-input";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Campos de los bloques «Foto y texto», «Tarjetas», «Cita», «Trayectoria», «Modelo interactivo», «Enlaces en

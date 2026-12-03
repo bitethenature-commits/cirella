@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { askText } from "@/components/ui/ask-confirm";
 import { uploadImage } from "@/components/ui/image-upload";
 import { DeviceBox, DeviceToggle, WebFrame, type Device } from "./web-frame";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Las piezas de «Mi página» (la web con todo editable encima): la barra de arriba, la web a pantalla completa (o en

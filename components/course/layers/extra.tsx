@@ -3,11 +3,11 @@
 import { ANGLE_INFO, BODY_INFO, SIGNS, type AngleKey, type Modality } from "@/components/models/data/astrology";
 import { AETT_NAME, RUNES, RUNE_SPREADS, TEXT_VS, type RuneSpreadId } from "@/components/models/data/runes";
 import { LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
-import { C, CREAM, GOLD, INK, LINE, MUTED, SAND, VS, degIn, listEs, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
+import { C, CREAM, GOLD, INK, LINE, MUTED, SAND, VS, degIn, listEs, listT, pieceT, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
 import { MODALITY_TEXT } from "./texts";
 import { AnglesWheel, ModalityWheel } from "./astro-wheels";
 import { NIGHT_GOLD, NightDefs, NightPanel, OptionChips, STAR, Stars, usePrefix } from "./night";
-import { useT, Tr } from "@/lib/i18n/client";
+import { useT, Tr } from "@/lib/i18n/client-models";
 
 /**
  * Más capas: de la carta astral, las 3 cualidades y los 4 ángulos; de las runas, las 24 runas en sus
@@ -42,18 +42,28 @@ export function extraMine(layer: ExtraLayer, { c }: LayerCtx): string[] {
   return [];
 }
 
-export function extraPiece(layer: ExtraLayer, key: string, { option, c }: LayerCtx): SystemPiece {
+export function extraPiece(layer: ExtraLayer, key: string, ctx: LayerCtx): SystemPiece {
+  const { option, c } = ctx;
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
   switch (layer) {
     case "modalities": {
       const m = MODALITY_TEXT[key as Modality];
       const signs = SIGNS.filter((s) => s.modality === key);
       const ps = planetsBy(c, key as Modality);
+      const plural = { cardinal: "cardinales", fijo: "fijos", mutable: "mutables" }[key as Modality];
       return {
         glyph: "",
-        name: `${m.name} · ${m.verb}`,
-        kicker: listEs(signs.map((s) => s.name)),
-        meaning: m.meaning,
-        personal: c ? (ps.length ? `En tu carta: ${listEs(ps)} ${ps.length === 1 ? "está" : "están"} en signos ${{ cardinal: "cardinales", fijo: "fijos", mutable: "mutables" }[key as Modality]}.` : "Ninguno de tus planetas está en esta cualidad: es una energía que buscas fuera.") : null,
+        name: `${t(m.name)} · ${t(m.verb)}`,
+        kicker: listT(signs.map((s) => t(s.name)), t),
+        meaning: t(m.meaning),
+        personal: c
+          ? ps.length
+            ? ps.length === 1
+              ? t("En tu carta: {list} está en signos {kind}.", { list: listT(ps.map((x) => t(x)), t), kind: t(plural) })
+              : t("En tu carta: {list} están en signos {kind}.", { list: listT(ps.map((x) => t(x)), t), kind: t(plural) })
+            : t("Ninguno de tus planetas está en esta cualidad: es una energía que buscas fuera.")
+          : null,
       };
     }
     case "angles": {
@@ -61,10 +71,14 @@ export function extraPiece(layer: ExtraLayer, key: string, { option, c }: LayerC
       const lon = c?.chart.angles?.[key as AngleKey];
       return {
         glyph: a.short,
-        name: a.name,
-        kicker: `${a.keyword} · cúspide de la casa ${a.house}`,
-        meaning: `${a.meaning}\n\nAscendente y Descendente forman el eje del horizonte (yo y el otro); Medio Cielo y Fondo del Cielo, el del meridiano (lo público y lo íntimo).`,
-        personal: c ? (lon != null ? `Tu ${a.name} está a ${degIn(lon)} de ${SIGNS[signIndex(lon)].name}: ${SIGNS[signIndex(lon)].keyword.toLowerCase()}.` : "Sin hora de nacimiento no se pueden calcular los ángulos.") : null,
+        name: t(a.name),
+        kicker: t("{keyword} · cúspide de la casa {house}", { keyword: t(a.keyword), house: a.house }),
+        meaning: `${t(a.meaning)}\n\n${t("Ascendente y Descendente forman el eje del horizonte (yo y el otro); Medio Cielo y Fondo del Cielo, el del meridiano (lo público y lo íntimo).")}`,
+        personal: c
+          ? lon != null
+            ? t("Tu {angle} está a {deg} de {sign}: {keyword}.", { angle: t(a.name), deg: degIn(lon), sign: t(SIGNS[signIndex(lon)].name), keyword: low(t(SIGNS[signIndex(lon)].keyword)) })
+            : t("Sin hora de nacimiento no se pueden calcular los ángulos.")
+          : null,
       };
     }
     case "rune-aettir": {
@@ -73,8 +87,8 @@ export function extraPiece(layer: ExtraLayer, key: string, { option, c }: LayerC
       return {
         glyph: r.glyph + TEXT_VS,
         name: r.name,
-        kicker: `${AETT_NAME[r.aett]} · runa ${n} · suena «${r.sound}»`,
-        meaning: `${r.meaning}.\n\nDerecha: ${r.upright}\n\n${r.reversed ? `Invertida (merkstave): ${r.reversed}` : "Es simétrica: no se invierte. Se lee igual caiga como caiga."}`,
+        kicker: t("{aett} · runa {n} · suena «{sound}»", { aett: t(AETT_NAME[r.aett]), n, sound: r.sound }),
+        meaning: `${t(r.meaning)}.\n\n${t("Derecha: {text}", { text: t(r.upright) })}\n\n${r.reversed ? t("Invertida (merkstave): {text}", { text: t(r.reversed) }) : t("Es simétrica: no se invierte. Se lee igual caiga como caiga.")}`,
         personal: null,
       };
     }
@@ -84,9 +98,9 @@ export function extraPiece(layer: ExtraLayer, key: string, { option, c }: LayerC
       const pos = s.positions[Number(i)];
       return {
         glyph: String(Number(i) + 1),
-        name: pos.name,
-        kicker: `${s.label} · posición ${Number(i) + 1} de ${s.positions.length}`,
-        meaning: `${pos.hint}\n\nLa runa que caiga aquí se lee desde esta pregunta. Si sale invertida, la energía está bloqueada o vuelta hacia dentro en este punto de la tirada.`,
+        name: t(pos.name),
+        kicker: t("{spread} · posición {n} de {total}", { spread: t(s.label), n: Number(i) + 1, total: s.positions.length }),
+        meaning: `${t(pos.hint)}\n\n${t("La runa que caiga aquí se lee desde esta pregunta. Si sale invertida, la energía está bloqueada o vuelta hacia dentro en este punto de la tirada.")}`,
         personal: null,
       };
     }

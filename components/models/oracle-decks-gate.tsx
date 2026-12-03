@@ -7,7 +7,7 @@ import { BUILTIN_ORACLE_DECK, type OracleDeckView } from "./data/oracle";
 import { loadAccess, type AccessData, type ModelGateInfo } from "./model-gate-scope";
 import { cn } from "./model-kit";
 import { OracleModel } from "./oracle-model";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * El oráculo en las páginas públicas de la web personal: la baraja del bloque (o la de serie) la usa todo

@@ -20,7 +20,7 @@ import { Pending } from "./inicio/pending";
 import { asPeriod, homeStats, PERIODS, type Kpi, type PeriodDays } from "./inicio/stats";
 import { TodayEnergy, type GeneralEnergy } from "./inicio/today-energy";
 import { StatsWheel, type WheelSector } from "./stats-wheel";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";

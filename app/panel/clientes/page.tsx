@@ -12,10 +12,13 @@ import { Badge, PersonDot } from "../ui";
 import { PeopleList } from "./people-list";
 import { ReadingsChecklist } from "./lecturas";
 import { PENDING_INCLUDE, RequestCard, type PendingRequest } from "./solicitudes";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: peopleLabel() };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t(peopleLabel()) };
+}
 
 const HERE = "/panel/clientes";
 

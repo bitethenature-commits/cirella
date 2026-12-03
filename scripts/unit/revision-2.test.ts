@@ -25,6 +25,7 @@ function topLevelNames(dir: string): string[] {
   const names: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const name = entry.name;
+    if (name.startsWith(".")) continue; // .DS_Store y demás archivos ocultos: ni se sirven ni son rutas
     if (entry.isDirectory()) {
       if (/^\(.+\)$/.test(name)) names.push(...topLevelNames(path.join(dir, name))); // grupo: no añade segmento
       else if (!name.startsWith("[") && !name.startsWith("_")) names.push(name); // [username] es la página de la creadora
@@ -40,10 +41,10 @@ function topLevelNames(dir: string): string[] {
 const routes = topLevelNames(APP);
 
 test("se encuentran las rutas de primer nivel (incluidas las de los grupos)", () => {
-  for (const r of ["panel", "contrasena", "pago-simulado", "aviso-legal", "icon.svg", "robots.txt"]) ok(routes.includes(r), `falta ${r}`);
+  for (const r of ["panel", "password", "test-payment", "legal-notice", "icon.svg", "robots.txt"]) ok(routes.includes(r), `falta ${r}`);
 });
 
 for (const r of routes) test(`«${r}» está reservado como nombre de usuario`, () => ok(RESERVED_USERNAMES.has(r), `«${r}» no está en RESERVED_USERNAMES`));
 
-for (const name of ["contrasena", "pago-simulado", "icon.svg"])
+for (const name of ["password", "test-payment", "icon.svg"])
   test(`validateUsername("${name}") lo rechaza`, () => eq(validateUsername(name), "Este nombre está reservado"));

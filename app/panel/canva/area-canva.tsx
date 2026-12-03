@@ -31,7 +31,7 @@ import { BarButton, CanvaBar, CanvaSheet, CanvaShell, oneAtATime, type SaveState
 import { PagesMenu } from "./pages-menu";
 import { useDevice } from "./web-frame";
 import type { AreaPageKey, PanelPage } from "./web-pages";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Una membresía (un nivel) para elegir y la página por dentro que se ve al lado. */
 export type AreaTier = { id: string; title: string; src: string };

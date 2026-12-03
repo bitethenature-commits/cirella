@@ -3,12 +3,12 @@
 import { HOUSES, SIGNS, ELEMENT_HUE } from "@/components/models/data/astrology";
 import { EIGHT_PHASES, FULL_MOON_IN_SIGN, MOON_IN_SIGN, NATAL_PHASE, NEW_MOON_IN_SIGN, PHASE_GUIDANCE, ZODIAC_SIGNS, moonPhase, moonSign } from "@/components/models/data/moon";
 import { LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
-import { C, CREAM, GOLD, INK, LINE, MUTED, ROMAN, SAND, VS, degIn, moonLit, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
+import { C, CREAM, GOLD, INK, LINE, MUTED, ROMAN, SAND, VS, degIn, moonLit, pieceT, pt, sector, signIndex, type DiagramProps, type LayerCtx, type SystemPiece } from "./common";
 import { MOON_NATAL_HOUSE, MOON_NATAL_SIGN, NORTH_NODE_SIGN, SOUTH_NODE_SIGN } from "./texts";
 import { NIGHT, NIGHT_GOLD, NightDefs, NightPanel, STAR, Stars, usePrefix } from "./night";
 import { DegreeTicks } from "./wheel-kit";
 import { CelestialDefs, MoonGlobe, SunGlobe } from "./celestial";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Las capas de la Luna: las 8 fases, la Luna en los 12 signos (natal, la del día, la nueva y la llena en
@@ -50,7 +50,9 @@ export function moonMine(layer: MoonLayer, { c }: LayerCtx): string[] {
   return [];
 }
 
-export function moonPiece(layer: MoonLayer, key: string, { option, c }: LayerCtx): SystemPiece {
+export function moonPiece(layer: MoonLayer, key: string, ctx: LayerCtx): SystemPiece {
+  const { option, c } = ctx;
+  const t = pieceT(ctx);
   switch (layer) {
     case "moon-phases": {
       const i = Number(key);
@@ -59,10 +61,10 @@ export function moonPiece(layer: MoonLayer, key: string, { option, c }: LayerCtx
       const natal = c?.natalMoon.phase === i;
       return {
         glyph: PHASE_GLYPH[i],
-        name,
-        kicker: `${g.intent}${phaseIndexToday() === i ? " · la Luna de hoy" : ""}`,
-        meaning: `${g.practice}\n\n${NATAL_PHASE[name]}`,
-        personal: c && natal ? "Naciste en esta fase: es tu Luna natal." : null,
+        name: t(name),
+        kicker: `${t(g.intent)}${phaseIndexToday() === i ? t(" · la Luna de hoy") : ""}`,
+        meaning: `${t(g.practice)}\n\n${t(NATAL_PHASE[name])}`,
+        personal: c && natal ? t("Naciste en esta fase: es tu Luna natal.") : null,
       };
     }
     case "moon-signs": {
@@ -74,19 +76,20 @@ export function moonPiece(layer: MoonLayer, key: string, { option, c }: LayerCtx
       const moonLonNatal = c?.chart.bodies.find((b) => b.id === "moon")?.lon ?? c?.natalMoon.moonLon ?? null;
       const today = todaySign() === i;
       const text = { natal: MOON_NATAL_SIGN, sky: MOON_IN_SIGN, new: NEW_MOON_IN_SIGN, full: FULL_MOON_IN_SIGN }[mode as "natal"] ?? MOON_NATAL_SIGN;
-      const name = mode === "new" ? `Luna nueva en ${s.name}` : mode === "full" ? `Luna llena en ${s.name}` : `Luna en ${s.name}`;
+      const sn = t(s.name);
+      const name = mode === "new" ? t("Luna nueva en {sign}", { sign: sn }) : mode === "full" ? t("Luna llena en {sign}", { sign: sn }) : t("Luna en {sign}", { sign: sn });
       const kicker =
         mode === "full"
-          ? `Con el Sol enfrente, en ${opp.name} · eje ${s.name}-${opp.name}`
+          ? t("Con el Sol enfrente, en {opp} · eje {sign}-{opp}", { sign: sn, opp: t(opp.name) })
           : mode === "new"
-            ? `El Sol y la Luna juntos en ${s.name} · qué sembrar`
-            : `${s.element} · ${s.modality}${today ? " · la Luna de hoy" : ""}`;
+            ? t("El Sol y la Luna juntos en {sign} · qué sembrar", { sign: sn })
+            : `${t(s.element)} · ${t(s.modality)}${today ? t(" · la Luna de hoy") : ""}`;
       return {
         glyph: s.glyph + VS,
         name,
         kicker,
-        meaning: text[i],
-        personal: c && natal != null && natal === i ? `Tu Luna natal está aquí, a ${degIn(moonLonNatal!)} de ${s.name}.` : null,
+        meaning: t(text[i]),
+        personal: c && natal != null && natal === i ? t("Tu Luna natal está aquí, a {deg} de {sign}.", { deg: degIn(moonLonNatal!), sign: sn }) : null,
       };
     }
     case "moon-houses": {
@@ -95,10 +98,10 @@ export function moonPiece(layer: MoonLayer, key: string, { option, c }: LayerCtx
       const mine = moonHouse(c);
       return {
         glyph: ROMAN[n - 1],
-        name: `Luna en ${h.name}`,
-        kicker: `${h.keyword} · eje ${h.axis}`,
-        meaning: `${MOON_NATAL_HOUSE[n - 1]}\n\nLa casa: ${h.meaning}`,
-        personal: c && mine === n ? "Tu Luna natal está en esta casa." : null,
+        name: t("Luna en {house}", { house: t(h.name) }),
+        kicker: t("{keyword} · eje {axis}", { keyword: t(h.keyword), axis: t(h.axis) }),
+        meaning: `${t(MOON_NATAL_HOUSE[n - 1])}\n\n${t("La casa: {text}", { text: t(h.meaning) })}`,
+        personal: c && mine === n ? t("Tu Luna natal está en esta casa.") : null,
       };
     }
     case "moon-nodes": {
@@ -108,15 +111,15 @@ export function moonPiece(layer: MoonLayer, key: string, { option, c }: LayerCtx
       const l = nodeLon(c);
       return {
         glyph: "☊" + VS,
-        name: `Nodo Norte en ${s.name}`,
-        kicker: `Hacia dónde creces · eje ${s.name}-${south.name}`,
-        meaning: `${NORTH_NODE_SIGN[i]}\n\nLos nodos son los dos puntos donde la órbita de la Luna cruza el camino del Sol. El Norte es lo que viniste a aprender; el Sur, lo conocido. Recorren el zodiaco hacia atrás en unos 18,6 años: ahí ocurren los eclipses.`,
-        personal: l != null && signIndex(l) === i ? `Tu Nodo Norte está aquí, a ${degIn(l)} de ${s.name}, y tu Nodo Sur en ${south.name}.` : null,
+        name: t("Nodo Norte en {sign}", { sign: t(s.name) }),
+        kicker: t("Hacia dónde creces · eje {sign}-{south}", { sign: t(s.name), south: t(south.name) }),
+        meaning: `${t(NORTH_NODE_SIGN[i])}\n\n${t("Los nodos son los dos puntos donde la órbita de la Luna cruza el camino del Sol. El Norte es lo que viniste a aprender; el Sur, lo conocido. Recorren el zodiaco hacia atrás en unos 18,6 años: ahí ocurren los eclipses.")}`,
+        personal: l != null && signIndex(l) === i ? t("Tu Nodo Norte está aquí, a {deg} de {sign}, y tu Nodo Sur en {south}.", { deg: degIn(l), sign: t(s.name), south: t(south.name) }) : null,
         extra: {
           glyph: "☋" + VS,
-          name: `Nodo Sur en ${south.name}`,
-          kicker: `Lo que ya traes · tu zona cómoda`,
-          meaning: SOUTH_NODE_SIGN[(i + 6) % 12],
+          name: t("Nodo Sur en {sign}", { sign: t(south.name) }),
+          kicker: t("Lo que ya traes · tu zona cómoda"),
+          meaning: t(SOUTH_NODE_SIGN[(i + 6) % 12]),
         },
       };
     }

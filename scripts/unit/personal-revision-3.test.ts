@@ -60,7 +60,7 @@ test("el layout raíz solo inyecta la marca y el favicon de la dueña en modo pe
 });
 
 test("automatizaciones: el aviso de email no entregado no menciona Cirella en modo personal", () => {
-  const src = read("app/panel/automatizaciones/page.tsx");
+  const src = read("app/panel/automatizaciones/automatic-emails.tsx"); // el aviso vive en la lista de emails
   const personal = /const FAILED_NOTE_PERSONAL = "([^"]+)";/.exec(src)?.[1] ?? "";
   ok(personal && !personal.includes("Cirella"), "falta el aviso de la web personal");
   ok(src.includes("const failedNote = isPersonalMode() ? FAILED_NOTE_PERSONAL : FAILED_NOTE;"));

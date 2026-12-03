@@ -2,7 +2,7 @@ import { circleNoticeKey, circleRecipients } from "@/lib/circle-recordings";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/tz";
 import { CircleNotifyForm } from "./circle-notify-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * «Avisar a las alumnas» del estudio de un círculo: las que tienen su grabación (las que se apuntaron

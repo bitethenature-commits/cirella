@@ -6,7 +6,7 @@ import { Flash } from "@/components/ui/flash";
 import { CardImageFramer } from "@/components/panel/card-image-framer";
 import { CARD_KEYWORD_MAX, CARD_MESSAGE_MAX, CARD_NAME_MAX, CARD_QUESTION_MAX } from "@/lib/oracle-rules";
 import { saveCard, type DeckActionState } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type EditableCard = {
   id: string | null;

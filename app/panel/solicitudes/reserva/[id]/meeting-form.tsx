@@ -3,7 +3,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { startTransition, useActionState } from "react";
 import { Flash } from "@/components/ui/flash";
 import { setMeetingUrl, type MeetingState } from "../../reservas-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Enlace de Zoom de esta sesión (vacío = el de la sesión), con aviso a la clienta. */
 export function MeetingForm({ bookingId, value, productUrl, name, canNotify }: { bookingId: string; value: string; productUrl: string | null; name: string; canNotify: boolean }) {

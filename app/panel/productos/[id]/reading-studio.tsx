@@ -21,7 +21,7 @@ import { KindBadge, kindStyle, ka } from "@/app/area/membership/kind-style";
 import { Ornament, SacredFlower } from "@/app/area/membership/vip";
 import { formatDate, formatSessionDate, labelToMinutes, zonedTimeToUtc } from "@/lib/tz";
 import { tzCity } from "@/lib/timezones";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Su publicación en la membresía (círculo de la luna). */
 export type StudioCirclePost = {
@@ -539,7 +539,7 @@ export function ReadingStudio({
                             type="button"
                             onClick={() => setIconOpen((o) => (o === i ? null : i))}
                             className="grid h-8 w-8 shrink-0 place-items-center rounded-full ring-1 ring-[color-mix(in_oklab,var(--c-gold)_30%,transparent)] transition hover:ring-[var(--c-gold)]"
-                            aria-label={`Cambiar el icono de la frase ${i + 1}`}
+                            aria-label={t("Cambiar el icono de la frase {n}", { n: i + 1 })}
                             aria-expanded={iconOpen === i}
                           >
                             <Icon className="h-[1.1rem] w-[1.1rem]" strokeWidth={1.4} />
@@ -634,7 +634,7 @@ export function ReadingStudio({
                 title={t("En la membresía")}
                 hint={
                   circlePost.tier
-                    ? `Así lo ven las de «${circlePost.tier}»: su tarjeta en el feed y su página. El título, la luna y la fecha son los de arriba; aquí escribes su texto y el botón del enlace.`
+                    ? t("Así lo ven las de «{name}»: su tarjeta en el feed y su página. El título, la luna y la fecha son los de arriba; aquí escribes su texto y el botón del enlace.", { name: circlePost.tier })
                     : t("Cuando tengas una membresía, este círculo saldrá también dentro de ella, así.")
                 }
               >

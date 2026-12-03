@@ -86,8 +86,9 @@ test("creatorLegalHref", () => {
 
 // ── Casillas del checkout ──
 
-test("waiverKindFor: digital y curso → acceso inmediato; «Lo preparo yo» → preparado; membresía → empezar ya; sesión individual → ninguna", () => {
-  for (const t of ["DIGITAL", "COURSE"]) eq(waiverKindFor(t), "DIGITAL_IMMEDIATE");
+test("waiverKindFor: curso → acceso inmediato; digital (siempre preparado a mano) → preparado; membresía → empezar ya; sesión individual → ninguna", () => {
+  eq(waiverKindFor("COURSE"), "DIGITAL_IMMEDIATE");
+  eq(waiverKindFor("DIGITAL"), "DIGITAL_PREPARED");
   eq(waiverKindFor("MEMBERSHIP"), "MEMBERSHIP_START");
   eq(waiverKindFor("DIGITAL", "PERSONAL"), "DIGITAL_PREPARED");
   eq(waiverKindFor("SESSION"), null);
@@ -96,7 +97,7 @@ test("waiverKindFor: digital y curso → acceso inmediato; «Lo preparo yo» →
 });
 test("waiverKindFor: un taller pide siempre su casilla (fecha fija, art. 103 l), queden los días que queden", () => {
   eq(waiverKindFor("SESSION", null, { groupSession: true }), "WORKSHOP_FIXED_DATE");
-  eq(waiverKindFor("DIGITAL", null, { groupSession: true }), "DIGITAL_IMMEDIATE");
+  eq(waiverKindFor("DIGITAL", null, { groupSession: true }), "DIGITAL_PREPARED");
 });
 test("textos de las casillas: renuncia en lo digital; reconocimiento en los talleres; empezar ya en las membresías", () => {
   for (const k of ["DIGITAL_IMMEDIATE", "DIGITAL_PREPARED"] as const) {
@@ -130,9 +131,11 @@ test("termsCheckboxText: mensual y sin suscripción", () => {
 test("sessionChangePolicyText", () => eq(sessionChangePolicyText(), "Cambios gratis hasta 24 h antes de la sesión"));
 
 test("parseCheckoutConsents: sin condiciones → error", () => eq(parseCheckoutConsents({}, "DIGITAL"), { ok: false, error: TERMS_REQUIRED_ERROR }));
-test("parseCheckoutConsents: digital sin la renuncia → error de acceso inmediato", () => {
-  const r = parseCheckoutConsents({ acceptTerms: "on" }, "DIGITAL");
+test("parseCheckoutConsents: curso sin la renuncia → error de acceso inmediato; digital → «se prepare ya»", () => {
+  const r = parseCheckoutConsents({ acceptTerms: "on" }, "COURSE");
   ok(!r.ok && r.error.includes("acceso inmediato"), JSON.stringify(r));
+  const d = parseCheckoutConsents({ acceptTerms: "on" }, "DIGITAL");
+  ok(!d.ok && d.error.includes("se prepare ya"), JSON.stringify(d));
 });
 test("parseCheckoutConsents: «Lo preparo yo» sin la renuncia → error", () => {
   const r = parseCheckoutConsents({ acceptTerms: "on" }, "DIGITAL", "PERSONAL");

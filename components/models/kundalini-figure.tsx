@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { CHAKRA_INFO, K_CHAKRAS, type KChakra } from "./data/kundalini";
-import { useT, Tr } from "@/lib/i18n/client";
+import { useT, Tr } from "@/lib/i18n/client-models";
 
 /**
  * El cuerpo sutil para Kundalini: una figura sentada en meditación con los chakras en la columna (cada uno un loto

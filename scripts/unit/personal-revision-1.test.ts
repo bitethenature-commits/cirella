@@ -66,7 +66,7 @@ test("accessGrantedEmail: botón para confirmar las novedades solo si se pidiero
   ok(!without.includes("Confirmar que quiero recibir novedades"));
   ok(without.includes("Hola, ya puedes entrar"), "sin nombre: «Hola, ya puedes entrar…»");
   const withLink = accessGrantedEmail({ ...base, newsletterUrl: "https://a.es/auth/link?t=2&x=1" }).html;
-  ok(withLink.includes('<a href="https://a.es/auth/link?t=2&amp;x=1" style="color:#0E1024;font-weight:600">Confirmar que quiero recibir novedades</a>'));
+  ok(withLink.includes('<a href="https://a.es/auth/link?t=2&amp;x=1" style="color:#D9BF8C;font-weight:600">Confirmar que quiero recibir novedades</a>'));
   // El botón principal sigue siendo el del contenido (las pruebas e2e lo buscan por su etiqueta).
   ok(withLink.includes(">Empezar el curso</a>"));
   ok(withLink.indexOf("Empezar el curso") < withLink.indexOf("Confirmar que quiero"), "el de novedades va después");
@@ -74,7 +74,7 @@ test("accessGrantedEmail: botón para confirmar las novedades solo si se pidiero
 
 const creator: LegalIdentity & { displayName: string; legalTerms: string | null; legalRefunds: string | null; legalPrivacy: string | null } = {
   legalEntityType: "INDIVIDUAL",
-  legalName: "Cirella",
+  legalName: "Ana Luna", // no se llama como la plataforma: así se ve que la privacidad no nombra a «Cirella»
   legalTaxId: "12345678Z",
   legalAddress: "Calle de la Luna 7",
   legalPostalCode: "28004",
@@ -82,7 +82,7 @@ const creator: LegalIdentity & { displayName: string; legalTerms: string | null;
   legalCountry: "ES",
   legalEmail: "ana@example.com",
   legalRegistry: null,
-  displayName: "Cirella",
+  displayName: "Ana Luna",
   legalTerms: null,
   legalRefunds: null,
   legalPrivacy: null,

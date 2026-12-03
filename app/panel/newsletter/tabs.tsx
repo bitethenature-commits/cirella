@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Settings } from "lucide-react";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Las pestañas de la Newsletter: Newsletter (tus newsletters, crear una y las plantillas), Automatizaciones y

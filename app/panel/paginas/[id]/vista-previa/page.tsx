@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { barePage, hiddenProductSlugs, SitePageView } from "@/components/creator-page/site-page-view";
@@ -10,10 +11,13 @@ import { getPublicCreator } from "@/lib/public";
 import { isPersonalMode } from "@/lib/site-mode";
 import { readSitePageContent, sitePagePath } from "@/lib/site-pages";
 import { tenantDb } from "@/lib/tenant";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Vista previa", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Vista previa"), robots: { index: false } };
+}
 
 /** Vista previa del borrador de una página extra, con el diseño de la web. Solo la dueña. */
 export default async function SitePagePreview({ params }: { params: Promise<{ id: string }> }) {

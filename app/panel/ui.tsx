@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Lo de arriba de cada sección: sin cabecera (ni cielo, ni emblema, ni título a la vista). El título queda solo

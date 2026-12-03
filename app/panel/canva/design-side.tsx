@@ -11,7 +11,7 @@ import { LiveFrame } from "../pagina/live-frame";
 import { PieceSheet, type PickedPiece } from "../pagina/piece-sheet";
 import { saveSiteDesign } from "./actions";
 import { CanvaSheet, oneAtATime, type SaveState } from "./canva-ui";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * «Diseño» en Mi página: en el lateral, al lado de la web, el diseño de la página que se está viendo (o, con un

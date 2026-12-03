@@ -45,7 +45,7 @@ import { requestCta } from "@/lib/types";
 import { HORIZON_DEFAULT_DAYS } from "@/lib/slots";
 import { resolveTheme, themeStyle } from "@/lib/templates";
 import { paidSessionNoticeDays } from "@/lib/withdrawal";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export type ProductSettingsNotes = { nuevo?: string; error?: string; acceso?: string; leccion?: string; avisadas?: string; publicacion?: string };

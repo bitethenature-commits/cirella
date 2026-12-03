@@ -1,7 +1,7 @@
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { CreatorLegalDocs } from "@/lib/legal-templates";
 import { saveLegalDocs } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 const DOCS: { key: keyof CreatorLegalDocs; title: string }[] = [

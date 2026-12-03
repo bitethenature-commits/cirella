@@ -11,7 +11,7 @@ import { tenantDb } from "@/lib/tenant";
 import { formatDateTime } from "@/lib/tz";
 import { Badge, Locked } from "../ui";
 import { saveAutomation } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 type Tone = "success" | "warning" | "neutral" | "danger";
 

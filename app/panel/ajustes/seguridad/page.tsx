@@ -4,10 +4,13 @@ import { ArrowLeft } from "lucide-react";
 import { TwoFactorSettings } from "@/components/auth/two-factor-settings";
 import { requireCreator } from "@/lib/auth";
 import { PageHeader } from "../../ui";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Seguridad" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Seguridad") };
+}
 
 export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ paso?: string; ok?: string; aviso?: string }> }) {
   const t = await getT();

@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { CalendarClock, FilePen, FolderOpen, LayoutGrid, X } from "lucide-react";
 import { SpinningSolid } from "@/app/area/spinning-solid";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export type FolderItem = { id: string; tierId: string; node: ReactNode };
 export type Folder = { key: "programadas" | "borradores"; title: string; hint: string; empty: string; items: FolderItem[] };

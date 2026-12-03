@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * Diseño Humano y Gene Keys calculados: del instante de nacimiento a las 26 activaciones, la carta
  * (canales, centros, tipo, autoridad, estrategia, perfil, definición, cruz) y el perfil hologenético.

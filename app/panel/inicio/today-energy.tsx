@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import type { SavedBirthProfile } from "@/lib/birth-profiles-rules";
 import type { EnergySynthesis } from "@/lib/energy-today";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useLocale, useT } from "@/lib/i18n/client-panel";
 
 /** La energía del día para todo el mundo (se calcula en el servidor: no hace falta ninguna carta). */
 export type GeneralEnergy = {
@@ -35,6 +35,7 @@ const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
  */
 export function TodayEnergy({ general, profile, setupHref }: { general: GeneralEnergy; profile: SavedBirthProfile | null; setupHref: string | null }) {
   const t = useT();
+  const locale = useLocale();
   const [mine, setMine] = useState<EnergySynthesis | null>(null);
   const key = profile ? JSON.stringify(profile) : "";
 
@@ -44,14 +45,14 @@ export function TodayEnergy({ general, profile, setupHref }: { general: GeneralE
     Promise.all([import("@/lib/birth-profile"), import("@/lib/energy-today")])
       .then(([bp, et]) => {
         if (!alive) return;
-        const today = et.energyToday(bp.computeAll(JSON.parse(key)));
+        const today = et.energyToday(bp.computeAll(JSON.parse(key)), undefined, locale);
         setMine(et.energySynthesis(today));
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [key]);
+  }, [key, locale]);
 
   const rows = mine
     ? mine.lines.map((l) => ({ label: l.label, text: l.text }))

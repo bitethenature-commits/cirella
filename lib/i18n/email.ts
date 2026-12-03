@@ -28,8 +28,11 @@ export const et = (s: string, vars?: TrVars) => tr(mailLocale(), s, vars);
 /** Monta un email en un idioma concreto. */
 export const withMailLocale = <T>(locale: Locale, build: () => T): T => store.run(locale, build);
 
-/** El idioma de una dirección: la dueña y la administración, el de su panel; las demás, el suyo o alemán. */
-export async function recipientLocale(email: string): Promise<Locale> {
+/**
+ * El idioma de una dirección: la dueña y la administración, el de su panel; las demás, el suyo o, si no hay
+ * ninguno guardado, `fallback` (el de la web en la que lo pide, si el email lo pide ella misma) o alemán.
+ */
+export async function recipientLocale(email: string, fallback?: Locale | null): Promise<Locale> {
   const to = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: to }, select: { locale: true, panelLocale: true, isAdmin: true, creator: { select: { id: true } } } });
   if (user && (user.isAdmin || user.creator)) return isLocale(user.panelLocale) ? user.panelLocale : "es";
@@ -40,7 +43,7 @@ export async function recipientLocale(email: string): Promise<Locale> {
   }
   if (isLocale(user?.locale)) return user.locale;
   const sub = await prisma.subscriber.findFirst({ where: { email: to, locale: { not: null } }, orderBy: { createdAt: "desc" }, select: { locale: true } });
-  return isLocale(sub?.locale) ? sub.locale : DEFAULT_LOCALE;
+  return isLocale(sub?.locale) ? sub.locale : fallback ?? DEFAULT_LOCALE;
 }
 
 /** Monta el email en el idioma de quien lo recibe: `...(await inMail(to, () => T.algoEmail({ … })))`. */

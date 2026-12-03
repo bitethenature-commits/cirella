@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -8,9 +9,12 @@ import { tenantDb } from "@/lib/tenant";
 import { PageHeader } from "../../../../ui";
 import { deleteCard } from "../../../actions";
 import { CardForm } from "../../../card-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
-export const metadata: Metadata = { title: "Editar carta" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Editar carta") };
+}
 
 export default async function EditCardPage({ params }: { params: Promise<{ id: string; cardId: string }> }) {
   const { id, cardId } = await params;

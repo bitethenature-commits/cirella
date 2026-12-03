@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Monitor, Smartphone } from "lucide-react";
 import { useState } from "react";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Vista previa de un email tal cual saldrá (el HTML lo prepara el servidor con el mismo código que

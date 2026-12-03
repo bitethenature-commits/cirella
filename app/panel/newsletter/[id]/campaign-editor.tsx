@@ -9,7 +9,7 @@ import type { EmailDesign, SocialNetwork } from "@/lib/email-blocks";
 import { peopleCount, type Segment } from "@/lib/newsletter-rules";
 import { previewCampaign, saveCampaign, scheduleCampaign, segmentPreview, sendNow, sendSummary, sendTestCampaign, unscheduleCampaign } from "../actions";
 import { saveCampaignAsTemplate } from "../plantillas/actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 type Props = {
   id: string;

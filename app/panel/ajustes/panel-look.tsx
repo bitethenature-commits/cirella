@@ -11,7 +11,7 @@ import type { PageConfig } from "@/lib/page-config";
 import { LOCKED_NAV, orderNav, panelDesign, type PanelPrefs } from "@/lib/panel-prefs";
 import { DesignEditor } from "../pagina/design-editor";
 import { savePanelPrefs } from "./panel-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Una sección del menú y el borde del panel donde va («Arriba», «Izquierda»…). */
 type NavEntry = { href: string; label: string; edge: string };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { hiddenProductSlugs } from "@/components/creator-page/site-page-view";
 import { requireCreator } from "@/lib/auth";
 import { CODE_STATE_LABEL, codeState, dateKeyFromExpiry, readCodePhotos, readCodeRecommendations } from "@/lib/discount-codes";
@@ -25,7 +26,10 @@ import { HomeCanva, type CanvaCode } from "../canva/home-canva";
 import { PageCanva } from "../canva/page-canva";
 import { AREA_PAGES, LEGAL_PAGES, WEB_PAGES, type PanelPage } from "../canva/web-pages";
 
-export const metadata: Metadata = { title: "Mi página" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Mi página") };
+}
 
 /** Dónde se cambia lo que enseña cada página que se crea sola. */
 const MANAGE: Partial<Record<SectionPage | "legal", { href: string; label: string }>> = {

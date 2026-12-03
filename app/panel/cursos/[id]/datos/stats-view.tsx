@@ -1,5 +1,5 @@
 import { Stat } from "../../../ui";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export type StatsLesson = { id: string; title: string; module: string; published: boolean; viewers: number; views: number; completions: number };

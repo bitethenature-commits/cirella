@@ -3,7 +3,7 @@
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 import { contrastRatio, normalizeHex } from "@/lib/colors";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Selector de color pensado para el iPhone: los colores de su marca en botones grandes, «Otro» con

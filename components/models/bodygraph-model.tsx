@@ -8,7 +8,7 @@ import type { BirthProfile, ComputedProfile } from "@/lib/birth-profile";
 import { useComputedProfile } from "./use-birth-profile";
 import { DEFINITION_ES, HD_BODIES, HD_BODY_ES, HD_BODY_GLYPH } from "@/lib/human-design-names";
 import type { Activation, HumanDesign, Side } from "@/lib/human-design-calc";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * El bodygraph como instrumento (portado de la web antigua). Al tocar una puerta se enciende; si las dos

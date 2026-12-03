@@ -23,7 +23,7 @@ import { TierDesign, TierStageField, useTierLookSaver } from "./tiers-look";
 import type { PanelPage } from "./web-pages";
 import { useDevice } from "./web-frame";
 import type { WebTiers } from "@/lib/web-tiers";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 type Props = Omit<ComponentProps<typeof SitePageEditor>, "publishedJson" | "everPublished" | "publishedSlug" | "notice" | "pages"> & {
   /** Hacerte miembro: sus niveles, para escribirlos encima en su sección. */

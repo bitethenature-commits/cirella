@@ -7,7 +7,7 @@
  * Sin diseño, el panel de siempre (noche y oro: .panel-night).
  */
 import { z } from "zod";
-import { isHex, mixHex, normalizeHex, textOn } from "./colors";
+import { contrastRatio, isHex, mixHex, normalizeHex, textOn } from "./colors";
 import { readDesign } from "./page-config";
 import type { Design } from "./templates";
 
@@ -69,7 +69,10 @@ export function parsePanelPrefs(raw: unknown): { ok: true; value: PanelPrefs } |
 export function panelSideVars(sidebar: string | null): Record<string, string> {
   if (!sidebar || !isHex(sidebar)) return {};
   const side = sidebar.toUpperCase();
-  const sideText = textOn(side, "#0E1024", "#F6F1E7");
+  // El azul noche o la crema de la marca; en los colores medios (p. ej. terracota) ninguno llega a 4,5:1
+  // y se pasa al blanco o al negro puros, que siempre lo consiguen con uno de los dos.
+  const brandText = textOn(side, "#0E1024", "#F6F1E7");
+  const sideText = contrastRatio(brandText, side) >= 4.5 ? brandText : textOn(side, "#000000", "#FFFFFF");
   return { "--panel-side-bg": side, "--panel-side-text": sideText, "--panel-side-hover": mixHex(side, sideText, 0.1) };
 }
 

@@ -7,6 +7,8 @@ import { eclipsesBetween, lonDiff, longitude, meanNode, moonIngressesBetween, ty
 import { apsidesBetween, lunarReturnsBetween, lunationsBetween, nearestApsides, SPAIN_TZ, type Lunation } from "@/lib/lunar-sky";
 import { houseOf } from "@/lib/natal-chart";
 import { zonedTimeToUtc } from "@/lib/tz";
+import { makeT } from "@/lib/i18n/dict";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -28,11 +30,12 @@ function memo<T>(key: string, fn: () => T): T {
 export const thisYear = () => Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: SPAIN_TZ }).format(new Date()));
 const monthOf = (d: Date) => Number(new Intl.DateTimeFormat("en", { month: "numeric", timeZone: SPAIN_TZ }).format(d)) - 1;
 
-export const fmtDay = (d: Date) => d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: SPAIN_TZ });
-export const fmtDate = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: SPAIN_TZ });
-export const fmtShort = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: SPAIN_TZ }).replace(".", "");
-export const fmtTime = (d: Date) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: SPAIN_TZ });
-export const fmtWhen = (d: Date) => `${fmtDay(d)} a las ${fmtTime(d)}`;
+// Las fechas, en el idioma de la página (español si no se dice).
+export const fmtDay = (d: Date, locale: Locale = "es") => d.toLocaleDateString(INTL_LOCALE[locale], { weekday: "long", day: "numeric", month: "long", timeZone: SPAIN_TZ });
+export const fmtDate = (d: Date, locale: Locale = "es") => d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric", timeZone: SPAIN_TZ });
+export const fmtShort = (d: Date, locale: Locale = "es") => d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "short", timeZone: SPAIN_TZ }).replace(".", "");
+export const fmtTime = (d: Date, locale: Locale = "es") => d.toLocaleTimeString(INTL_LOCALE[locale], { hour: "2-digit", minute: "2-digit", timeZone: SPAIN_TZ });
+export const fmtWhen = (d: Date, locale: Locale = "es") => makeT(locale)("{day} a las {time}", { day: fmtDay(d, locale), time: fmtTime(d, locale) });
 export function fmtSpan(ms: number) {
   const h = Math.floor(ms / HOUR);
   const m = Math.round((ms % HOUR) / 60000);

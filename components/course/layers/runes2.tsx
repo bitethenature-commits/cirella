@@ -2,10 +2,11 @@
 
 import { AETT_NAME, RUNES, TEXT_VS, type Rune } from "@/components/models/data/runes";
 import { LAYER_KEYS, type AstroLayer } from "@/lib/lesson-blocks";
-import { listEs, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { listEs, listT, pieceT, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { makeT, type TFn } from "@/lib/i18n/dict";
 import { Stone, StoneDefs } from "./extra";
 import { NIGHT, NIGHT_GOLD, NightChips, NightPanel, OptionChips, STAR, Stars, usePrefix } from "./night";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Las runas a fondo, en 5 capas: las runas invertidas (merkstave), las runas por elemento y por dios o diosa,
@@ -18,7 +19,7 @@ export const RUNES2_LAYERS = new Set<string>(["rune-reversed", "rune-elements", 
 
 const R = (id: string) => RUNES.find((r) => r.id === id)!;
 const G = (id: string) => R(id).glyph + TEXT_VS;
-const names = (ids: string[]) => listEs(ids.map((i) => `${R(i).name} ${R(i).glyph}${TEXT_VS}`));
+const names = (ids: string[], t: TFn = makeT("es")) => listT(ids.map((i) => `${R(i).name} ${R(i).glyph}${TEXT_VS}`), t);
 
 /* ------------------------------------------------- la runa de nacimiento */
 
@@ -131,17 +132,26 @@ export function runes2Mine(layer: Runes2Layer, { option, c }: LayerCtx): string[
   }
 }
 
-export function runes2Piece(layer: Runes2Layer, key: string, { option, c }: LayerCtx): SystemPiece {
+export function runes2Piece(layer: Runes2Layer, key: string, ctx: LayerCtx): SystemPiece {
+  const { option, c } = ctx;
+  const t = pieceT(ctx);
+  const low = (s: string) => (ctx.locale === "de" ? s : s.toLowerCase());
   const b = birthOf(c);
+  const nm = (ids: string[]) => names(ids, t);
+  const birth = b ? t("Tu runa de nacimiento es {rune}", { rune: `${b.name} ${b.glyph}${TEXT_VS}` }) : "";
   switch (layer) {
     case "rune-reversed": {
       const r = R(key);
       return {
         glyph: r.glyph + TEXT_VS,
-        name: `${r.name} invertida`,
-        kicker: `${r.meaning} · ${AETT_NAME[r.aett]}`,
-        meaning: `Invertida (merkstave): ${r.reversed}\n\nDerecha: ${r.upright}\n\nUna runa invertida no es una mala noticia: su energía está bloqueada, vuelta hacia dentro o pide más tiempo. Nueve runas son simétricas y no se invierten nunca: ${names(RUNES.filter((x) => !x.reversed).map((x) => x.id))}.`,
-        personal: b ? (b.id === r.id ? "Es tu runa de nacimiento: así se ve cuando está bloqueada en ti." : `${birthLine(c)}${b.reversed ? "." : ", que es simétrica: no se invierte."}`) : null,
+        name: t("{rune} invertida", { rune: r.name }),
+        kicker: `${t(r.meaning)} · ${t(AETT_NAME[r.aett])}`,
+        meaning: [
+          t("Invertida (merkstave): {text}", { text: t(r.reversed ?? "") }),
+          t("Derecha: {text}", { text: t(r.upright) }),
+          t("Una runa invertida no es una mala noticia: su energía está bloqueada, vuelta hacia dentro o pide más tiempo. Nueve runas son simétricas y no se invierten nunca: {list}.", { list: nm(RUNES.filter((x) => !x.reversed).map((x) => x.id)) }),
+        ].join("\n\n"),
+        personal: b ? (b.id === r.id ? t("Es tu runa de nacimiento: así se ve cuando está bloqueada en ti.") : b.reversed ? `${birth}.` : t("{birth}, que es simétrica: no se invierte.", { birth })) : null,
       };
     }
     case "rune-elements": {
@@ -149,10 +159,14 @@ export function runes2Piece(layer: Runes2Layer, key: string, { option, c }: Laye
       const e = (gods ? GODS : ELEMENTS)[key];
       return {
         glyph: "",
-        name: e.name,
-        kicker: `${e.runes.length === 1 ? "Una runa" : `${e.runes.length} runas`}: ${e.runes.map((i) => R(i).name).join(", ")}`,
-        meaning: `${e.text}\n\n${e.runes.map((i) => `${R(i).glyph}${TEXT_VS} ${R(i).name}: ${R(i).meaning.toLowerCase()}`).join("\n")}\n\n${gods ? "Cada runa tiene a un dios o una diosa detrás, según los poemas antiguos y la tradición rúnica actual." : "Los elementos de las runas vienen de la tradición rúnica moderna: no son de los antiguos y varían según la escuela."}`,
-        personal: b ? (e.runes.includes(b.id) ? `${birthLine(c)}: está aquí.` : `${birthLine(c)}.`) : null,
+        name: t(e.name),
+        kicker: `${e.runes.length === 1 ? t("Una runa") : t("{n} runas", { n: e.runes.length })}: ${e.runes.map((i) => R(i).name).join(", ")}`,
+        meaning: [
+          t(e.text),
+          e.runes.map((i) => `${R(i).glyph}${TEXT_VS} ${R(i).name}: ${low(t(R(i).meaning))}`).join("\n"),
+          gods ? t("Cada runa tiene a un dios o una diosa detrás, según los poemas antiguos y la tradición rúnica actual.") : t("Los elementos de las runas vienen de la tradición rúnica moderna: no son de los antiguos y varían según la escuela."),
+        ].join("\n\n"),
+        personal: b ? (e.runes.includes(b.id) ? t("{birth}: está aquí.", { birth }) : `${birth}.`) : null,
       };
     }
     case "rune-big-spreads": {
@@ -161,9 +175,15 @@ export function runes2Piece(layer: Runes2Layer, key: string, { option, c }: Laye
       const nine = kind === "nine";
       return {
         glyph: String(Number(i) + 1),
-        name: pos.name,
-        kicker: `${nine ? "Tirada de nueve runas" : "La cruz rúnica"} · posición ${Number(i) + 1} de ${nine ? 9 : 6}`,
-        meaning: `${pos.hint}\n\n${nine ? "Nueve es el número sagrado de las runas: nueve noches pasó Odín en el árbol, y nueve son los mundos. Esta tirada lee el pasado, el presente y el futuro en tres capas: lo que te guía, lo que se ve y lo que está oculto." : "La cruz rúnica pone la pregunta en el centro: a los lados, el pasado y el futuro; abajo, tu base; arriba, el reto y, en lo más alto, el resultado."}\n\nSi la runa de esta posición sale invertida, su energía está bloqueada justo aquí.`,
+        name: t(pos.name),
+        kicker: t("{spread} · posición {n} de {total}", { spread: nine ? t("Tirada de nueve runas") : t("La cruz rúnica"), n: Number(i) + 1, total: nine ? 9 : 6 }),
+        meaning: [
+          t(pos.hint),
+          nine
+            ? t("Nueve es el número sagrado de las runas: nueve noches pasó Odín en el árbol, y nueve son los mundos. Esta tirada lee el pasado, el presente y el futuro en tres capas: lo que te guía, lo que se ve y lo que está oculto.")
+            : t("La cruz rúnica pone la pregunta en el centro: a los lados, el pasado y el futuro; abajo, tu base; arriba, el reto y, en lo más alto, el resultado."),
+          t("Si la runa de esta posición sale invertida, su energía está bloqueada justo aquí."),
+        ].join("\n\n"),
         personal: null,
       };
     }
@@ -171,20 +191,24 @@ export function runes2Piece(layer: Runes2Layer, key: string, { option, c }: Laye
       const bd = BINDS[key];
       return {
         glyph: "",
-        name: bd.name,
+        name: t(bd.name),
         kicker: bd.runes.map((i) => R(i).name).join(" + "),
-        meaning: `${bd.text}\n\nUna runa ligada (bindrune) une dos o tres runas en un solo signo, compartiendo sus trazos. Se usa como amuleto: se graba, se dibuja o se lleva encima para sostener una intención. Elige pocas runas y que no se contradigan.`,
-        personal: b ? (bd.runes.includes(b.id) ? `Lleva tu runa de nacimiento, ${b.name}.` : `${birthLine(c)}: puedes ligarla a estas para hacerla tuya.`) : null,
+        meaning: `${t(bd.text)}\n\n${t("Una runa ligada (bindrune) une dos o tres runas en un solo signo, compartiendo sus trazos. Se usa como amuleto: se graba, se dibuja o se lleva encima para sostener una intención. Elige pocas runas y que no se contradigan.")}`,
+        personal: b ? (bd.runes.includes(b.id) ? t("Lleva tu runa de nacimiento, {rune}.", { rune: b.name }) : t("{birth}: puedes ligarla a estas para hacerla tuya.", { birth })) : null,
       };
     }
     case "rune-yggdrasil": {
       const w = WORLDS[key];
       return {
         glyph: "",
-        name: w.name,
-        kicker: `El mundo de ${w.who}`,
-        meaning: `${w.text}\n\nSus runas: ${names(w.runes)}.\n\nYggdrasil es el fresno que sostiene los nueve mundos: los dioses en la copa, las personas en el tronco y los muertos en las raíces. Odín se colgó de él para recibir las runas. Las runas de cada mundo son una correspondencia moderna.`,
-        personal: b ? (w.runes.includes(b.id) ? `${birthLine(c)}: tu runa vive en este mundo.` : `${birthLine(c)}.`) : null,
+        name: t(w.name),
+        kicker: t("El mundo de {who}", { who: t(w.who) }),
+        meaning: [
+          t(w.text),
+          t("Sus runas: {list}.", { list: nm(w.runes) }),
+          t("Yggdrasil es el fresno que sostiene los nueve mundos: los dioses en la copa, las personas en el tronco y los muertos en las raíces. Odín se colgó de él para recibir las runas. Las runas de cada mundo son una correspondencia moderna."),
+        ].join("\n\n"),
+        personal: b ? (w.runes.includes(b.id) ? t("{birth}: tu runa vive en este mundo.", { birth }) : `${birth}.`) : null,
       };
     }
   }
@@ -239,6 +263,7 @@ export function Runes2Diagram({ layer, selected, mine, keys, tap, ctx }: Diagram
 
 /** La runa elegida derecha e invertida, grandes; debajo, las 15 que se pueden invertir, ya del revés. */
 function ReversedStones({ selected, keys, tap, own }: { selected: string; keys: string[]; tap: Tap; own: Set<string> }) {
+  const tt = useT();
   const t = useT();
   const p = usePrefix();
   const r = R(selected);
@@ -270,7 +295,7 @@ function ReversedStones({ selected, keys, tap, own }: { selected: string; keys: 
       ))}
       {rows.flatMap((row, ri) => row.map((k, i) => ({ k, x: 170 + (i - (row.length - 1) / 2) * w, y: top(ri) + 34 }))).map(({ k, x, y }) => {
         return (
-          <g key={k} {...tap(k, `${R(k).name} invertida`)}>
+          <g key={k} {...tap(k, tt("{rune} invertida", { rune: R(k).name }))}>
             <g transform={`rotate(180 ${x} ${y})`}>
               <Stone p={p} x={x} y={y} w={w - 8} h={40} glyph={G(k)} on={k === selected} />
             </g>
@@ -350,10 +375,11 @@ function BigSpread({ keys, selected, tap }: { keys: string[]; selected: string; 
 
 /** Las runas sueltas y, al lado, la runa ligada: los mismos trazos superpuestos en un solo signo. */
 function BindRune({ bind }: { bind: { runes: string[]; name: string } }) {
+  const tt = useT();
   const p = usePrefix();
   const n = bind.runes.length;
   return (
-    <svg viewBox="0 0 340 230" className="mx-auto block h-auto w-full max-w-[26rem] select-none" role="group" aria-label={`Runa ligada: ${bind.name}`}>
+    <svg viewBox="0 0 340 230" className="mx-auto block h-auto w-full max-w-[26rem] select-none" role="group" aria-label={tt("Runa ligada: {name}", { name: tt(bind.name) })}>
       <StoneDefs p={p} />
       <Stars w={340} h={230} n={30} />
       {bind.runes.map((id, i) => {

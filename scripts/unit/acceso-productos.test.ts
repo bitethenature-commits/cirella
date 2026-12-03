@@ -25,18 +25,18 @@ test("asAccessMode: desconocido o vacío → PAID (nunca se regala por error)", 
 test("plataforma: el formulario solo ofrece pago en la web", () => {
   for (const t of ["DIGITAL", "COURSE", "MEMBERSHIP", "SESSION"]) eq(accessModesFor("platform", t), ["PAID"], t);
 });
-test("web personal: gratis con email y pago fuera (nunca PAID)", () => {
-  for (const t of ["DIGITAL", "COURSE", "MEMBERSHIP"]) eq(accessModesFor("personal", t), ["FREE_EMAIL", "EXTERNAL"], t);
+test("web personal: «Con solicitud» (PAID) primero, luego gratis con email y pago fuera", () => {
+  for (const t of ["DIGITAL", "COURSE", "MEMBERSHIP"]) eq(accessModesFor("personal", t), ["PAID", "FREE_EMAIL", "EXTERNAL"], t);
 });
-test("web personal: una sesión solo se reserva fuera (no hay sesión gratis con email)", () => eq(accessModesFor("personal", "SESSION"), ["EXTERNAL"]));
-test("producto nuevo: PAID en la plataforma, gratis o externo en la web personal", () =>
-  eq([defaultAccessMode("platform", "COURSE"), defaultAccessMode("personal", "COURSE"), defaultAccessMode("personal", "SESSION")], ["PAID", "FREE_EMAIL", "EXTERNAL"]));
+test("web personal: una sesión, con solicitud o fuera (no hay sesión gratis con email)", () => eq(accessModesFor("personal", "SESSION"), ["PAID", "EXTERNAL"]));
+test("producto nuevo: PAID en la plataforma y «Con solicitud» (PAID) en la web personal", () =>
+  eq([defaultAccessMode("platform", "COURSE"), defaultAccessMode("personal", "COURSE"), defaultAccessMode("personal", "SESSION")], ["PAID", "PAID", "PAID"]));
 test("hostsContent: todo menos las sesiones", () => eq(["DIGITAL", "COURSE", "MEMBERSHIP", "SESSION"].map(hostsContent), [true, true, true, false]));
 
 test("resolveAccessMode: web personal, el elegido si está permitido", () => eq(resolveAccessMode("EXTERNAL", "FREE_EMAIL", "personal", "COURSE"), "EXTERNAL"));
-test("resolveAccessMode: web personal, PAID pedido → se queda el actual permitido", () => eq(resolveAccessMode("PAID", "FREE_EMAIL", "personal", "COURSE"), "FREE_EMAIL"));
+test("resolveAccessMode: web personal, PAID («Con solicitud») pedido → PAID", () => eq(resolveAccessMode("PAID", "FREE_EMAIL", "personal", "COURSE"), "PAID"));
 test("resolveAccessMode: web personal, un producto de pago no cambia sin elegirlo (sin modo en el formulario)", () => eq(resolveAccessMode(undefined, "PAID", "personal", "DIGITAL"), "PAID"));
-test("resolveAccessMode: web personal, una sesión gratis pedida → externa", () => eq(resolveAccessMode("FREE_EMAIL", "PAID", "personal", "SESSION"), "EXTERNAL"));
+test("resolveAccessMode: web personal, una sesión gratis pedida (no se puede) → se queda con solicitud", () => eq(resolveAccessMode("FREE_EMAIL", "PAID", "personal", "SESSION"), "PAID"));
 test("resolveAccessMode: plataforma, PAID sigue PAID", () => eq(resolveAccessMode(undefined, "PAID", "platform", "COURSE"), "PAID"));
 test("resolveAccessMode: plataforma, un gratis existente (demo) conserva su modo", () => eq(resolveAccessMode(undefined, "FREE_EMAIL", "platform", "COURSE"), "FREE_EMAIL"));
 test("resolveAccessMode: plataforma, no se puede pasar a gratis desde el formulario", () => eq(resolveAccessMode("FREE_EMAIL", "PAID", "platform", "COURSE"), "PAID"));

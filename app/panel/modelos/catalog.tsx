@@ -10,7 +10,7 @@ import { LAYER_OPTIONS, LAYER_SYSTEMS, MODEL_MODES, MODEL_MODE_LABEL, modesFor, 
 import type { ModelKind } from "@/lib/page-blocks";
 import { FullModels, type FullInfo } from "./full-models";
 import { ModelThumb } from "./model-thumb";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 // Los modelos por partes se cargan aparte: la página sale antes y cada miniatura se dibuja al llegar.
 const AstroLayerModel = dynamic(() => import("@/components/course/astro-layer").then((m) => m.AstroLayerModel));
@@ -80,7 +80,7 @@ export function ModelsCatalog({ rows, full, fullInfo, profile, others }: { rows:
         <Tile label={t("Modelos completos")} value={full.length} hint={t("En el bloque «Modelo interactivo»")} />
         <Tile label={t("Modelos por partes")} value={rows.length} hint={`${LAYER_SYSTEMS.length} tipos`} />
         <Tile label={t("Versiones")} value={versions} hint={`Configuraciones × ${MODEL_MODES.length} modos`} />
-        <Tile label={t("En tus lecciones")} value={`${used} de ${rows.length}`} hint={`${rows.length - used} sin usar todavía`} />
+        <Tile label={t("En tus lecciones")} value={`${used} de ${rows.length}`} hint={t("{n} sin usar todavía", { n: rows.length - used })} />
       </div>
       {!profile && <p className="rounded-2xl border border-line bg-sand/60 px-4 py-3 text-sm text-muted"><Tr s={"Las vistas previas usan una carta de ejemplo. Guarda tus datos en tu área de alumna («Mi energía») para verlas con la tuya."} /></p>}
 
@@ -95,7 +95,7 @@ export function ModelsCatalog({ rows, full, fullInfo, profile, others }: { rows:
         <SectionTitle
           n="2"
           title={t("Modelos por partes")}
-          text={`Los modelos de tus lecciones, por tipo. Cada uno tiene sus configuraciones y los ${MODEL_MODES.length} modos: ${MODEL_MODES.map((m) => MODEL_MODE_LABEL[m]).join(", ")}.`}
+          text={t("Los modelos de tus lecciones, por tipo. Cada uno tiene sus configuraciones y los {n} modos: {modes}.", { n: MODEL_MODES.length, modes: MODEL_MODES.map((m) => t(MODEL_MODE_LABEL[m])).join(", ") })}
         />
         <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={t("Filtrar")}>
           {FILTERS.map((f) => {
@@ -199,8 +199,8 @@ function LayerItem({ row, profile, others, computed }: { row: LayerRow; profile:
           <p className="text-xs text-muted">
             {row.pieces}{" "}<Tr s={"piezas"} />{row.options.length > 0 && ` · ${row.options.length} configuraciones: ${row.options.join(" · ")}`}
           </p>
-          <p className="text-xs text-muted"><Tr s={"Modos:"} />{" "}{modesFor(row.layer).map((m) => (row.modes.includes(m) ? `${MODEL_MODE_LABEL[m]} ✓` : MODEL_MODE_LABEL[m])).join(" · ")}
-            <Tr s={row.modes.length ? "" : ` (los ${modesFor(row.layer).length} disponibles; ninguna lección empieza aún en uno)`} />
+          <p className="text-xs text-muted"><Tr s={"Modos:"} />{" "}{modesFor(row.layer).map((m) => (row.modes.includes(m) ? `${t(MODEL_MODE_LABEL[m])} ✓` : t(MODEL_MODE_LABEL[m]))).join(" · ")}
+            <Tr s={row.modes.length ? "" : " (los {n} disponibles; ninguna lección empieza aún en uno)"} vars={{ n: modesFor(row.layer).length }} />
           </p>
           {row.lessons.length > 0 && (
             <p className="text-xs"><Tr s={"En:"} />{" "}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Languages } from "lucide-react";
 import { LOCALES, LOCALE_NAME } from "@/lib/i18n/config";
-import { useLocale, useT, Tr } from "@/lib/i18n/client";
+import { useLocale, useT, Tr } from "@/lib/i18n/client-panel";
 import { setPanelLocale } from "@/lib/i18n/panel-locale-action";
 
 /**

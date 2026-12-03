@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -16,9 +17,12 @@ import { dateKeyInTz, minutesToLabel, zonedParts } from "@/lib/tz";
 import { PageHeader } from "../../ui";
 import { deletePortalItem } from "../actions";
 import { PortalForm } from "../portal-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
-export const metadata: Metadata = { title: "Portal de Noticias" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Portal de Noticias") };
+}
 
 const SAVED: Record<string, string> = { publicado: "Publicado en tu portal.", borrador: "Guardado como borrador: no se ve en tu web." };
 

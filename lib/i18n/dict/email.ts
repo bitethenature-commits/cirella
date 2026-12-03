@@ -8,6 +8,7 @@ export const EMAIL: DictEntries = {
   // Pie y marca
   "Enviado con Cirella · Convierte tu perfil social en tu negocio.": { de: "Gesendet mit Cirella · Mach aus deinem Social-Profil dein Business.", en: "Sent with Cirella · Turn your social profile into your business." },
   "Tu área:": { de: "Dein Bereich:", en: "Your area:" },
+  "Este enlace es personal y funciona hasta el {fecha}. No lo reenvíes.": { de: "Dieser Link ist persönlich und gilt bis zum {fecha}. Bitte leite ihn nicht weiter.", en: "This link is personal and works until {fecha}. Please don't forward it." },
   "Hola{name}": { de: "Hallo{name}", en: "Hi{name}" },
   "Hola{name},": { de: "Hallo{name},", en: "Hi{name}," },
   "Hola, {name}": { de: "Hallo, {name}", en: "Hi, {name}" },

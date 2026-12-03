@@ -2,7 +2,7 @@
 
 import { GEO_INTRO, GEO_KEYS, GEO_TITLE, GeoDiagram, geoPiece, type GeoLayer } from "@/components/course/layers/geo";
 import { LayerExplorer, type ExplorerTab } from "./layer-explorer";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client-models";
 
 /**
  * Filosofía · geometría sagrada: el modelo principal. Las doce figuras de los modelos por partes en uno: se elige la

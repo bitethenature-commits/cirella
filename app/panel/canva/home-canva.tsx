@@ -43,7 +43,7 @@ import { PagesMenu } from "./pages-menu";
 import { setPath } from "./paths";
 import { useDevice } from "./web-frame";
 import type { PanelPage } from "./web-pages";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Lo que necesita la portada para pintarse y editarse. */
 export type HomeEditor = {

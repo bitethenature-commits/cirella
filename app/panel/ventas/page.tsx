@@ -17,7 +17,7 @@ import { Badge, PageHeader, Pager, RangeTabs, Stat } from "../ui";
 import { formatDate } from "@/lib/tz";
 import { deleteOrderAction } from "./actions";
 import { SignupsView } from "./inscripciones";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { PAID: "success", PENDING: "warning", PROCESSING: "warning", FAILED: "danger", ABANDONED: "neutral", REFUNDED: "neutral" };

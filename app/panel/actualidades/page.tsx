@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Hourglass, Newspaper, Percent, Plus } from "lucide-react";
+import { ExternalLink, Hourglass, Newspaper, Percent } from "lucide-react";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
@@ -10,11 +10,13 @@ import { homeFoldPath } from "@/lib/site-sections";
 import { PageHeader } from "../ui";
 import { removeNews, setNewsDays } from "./actions";
 import { NEWS_DAY_OPTIONS } from "./options";
-import { PostsList } from "./posts-list";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Actualidades" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Actualidades") };
+}
 
 /**
  * «Actualidades» (antes «Publicaciones»): la lista que se llena sola en la web (lo nuevo de las
@@ -37,11 +39,9 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
     <div className="max-w-3xl">
       <PageHeader
         title={t("Actualidades")}
-        subtitle={t("Tus publicaciones salen arriba, como en la portada; debajo, lo nuevo de la web, que se llena solo.")}
+        subtitle={t("Se llenan solas con lo nuevo de tu web: cursos, lecturas, sesiones, lo nuevo de las membresías, códigos de descuento y el próximo círculo de la luna.")}
         actions={
           <>
-            <Link href="/panel/publicaciones/nueva" className="btn btn-primary btn-sm">
-              <Plus className="h-4 w-4" />{" "}<Tr s={"Nueva publicación"} /></Link>
             <Link href="/panel/ofertas" className="btn btn-outline btn-sm">
               <Percent className="h-4 w-4" />{" "}<Tr s={"Ofertas"} /></Link>
             <Link href={listHref} target="_blank" className="btn btn-outline btn-sm">
@@ -53,12 +53,6 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
       {sp.borrada && <Flash ok="Publicación borrada." />}
       {sp.quitada && <Flash ok="Quitada de las actualidades." />}
 
-      {/* Tus publicaciones (las que escribes tú) */}
-      <section className="mb-8" aria-labelledby="tuyas-t">
-        <h2 id="tuyas-t" className="mb-3 font-semibold"><Tr s={"Tus publicaciones"} /></h2>
-        <PostsList creator={creator} />
-      </section>
-
       {/* Cuántos días dura cada actualidad */}
       <section className="card p-5 sm:p-6" aria-labelledby="dias-t">
         <div className="flex items-center gap-3">
@@ -67,7 +61,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           </span>
           <div>
             <h2 id="dias-t" className="font-semibold"><Tr s={"Cada actualidad se quita a los…"} /></h2>
-            <p className="text-xs text-muted"><Tr s={"Vale para tus publicaciones y para lo nuevo de la web. Después salen contadas al final: «y 12 actualidades más». Nada se borra: solo sale de la lista."} /></p>
+            <p className="text-xs text-muted"><Tr s={"Después salen contadas al final: «y 12 actualidades más». Nada se borra: solo sale de la lista."} /></p>
           </div>
         </div>
         <form action={setNewsDays} className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">

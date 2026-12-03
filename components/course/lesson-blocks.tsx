@@ -9,7 +9,7 @@ import { NIGHT_CHART_STYLE } from "@/components/models/night-chart-style";
 import { FOCUS_BODY_LABEL, readBlock, type FocusBody, type GlossaryData, type MyChartData, type QuizData, type TodayData } from "@/lib/lesson-blocks";
 import dynamic from "next/dynamic";
 import { RichContent } from "@/components/rich-text/rich-content";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useLocale } from "@/lib/i18n/client";
 // Los modelos por partes y el modelo principal también se cargan aparte: solo pesan en las lecciones que los llevan.
 const AstroLayerModel = dynamic(() => import("./astro-layer").then((m) => m.AstroLayerModel), { loading: () => <p className="grid min-h-60 place-items-center text-sm opacity-70"><Tr s={"Cargando el modelo…"} /></p> });
 const MainModel = dynamic(() => import("./main-model").then((m) => m.MainModel), { loading: () => <p className="grid min-h-60 place-items-center text-sm opacity-70"><Tr s={"Cargando el modelo…"} /></p> });
@@ -92,6 +92,7 @@ const dark = { background: "#0B0B0D", color: "#EDE6D6" };
 const GOLD = "#C9A86A";
 
 function MyPlanet({ data, computed, ctx, titleNode }: { data: MyChartData; computed: ComputedProfile | null; ctx: BlockContext; titleNode?: ReactNode }) {
+  const locale = useLocale();
   const name = FOCUS_BODY_LABEL[data.focus];
   const title = data.title || `Tu ${name}`;
   if (!ctx.profile)
@@ -129,8 +130,8 @@ function MyPlanet({ data, computed, ctx, titleNode }: { data: MyChartData; compu
           <Tr s={body.retro ? " ℞" : ""} />
         </p>
       </div>
-      <p className="mt-3 text-[0.95rem] leading-relaxed text-[#DCD7EA]">{bodyInSignText(info, sign)}</p>
-      {house && <p className="mt-2 text-[0.95rem] leading-relaxed text-[#DCD7EA]">{bodyInHouseText(info, house)}</p>}
+      <p className="mt-3 text-[0.95rem] leading-relaxed text-[#DCD7EA]">{bodyInSignText(info, sign, locale)}</p>
+      {house && <p className="mt-2 text-[0.95rem] leading-relaxed text-[#DCD7EA]">{bodyInHouseText(info, house, locale)}</p>}
       {!house && <p className="mt-2 text-xs text-[#9A97AE]"><Tr s={"Sin hora de nacimiento no hay casas: el signo es lo que cuenta."} /></p>}
       {aspects.length > 0 && (
         <div className="mt-4 border-t pt-4" style={{ borderColor: "#2A2A2E" }}>
@@ -173,6 +174,7 @@ function natalAspects(c: ComputedProfile, focus: FocusBody) {
 function TodayPlanet({ data, computed, titleNode }: { data: TodayData; computed: ComputedProfile | null; titleNode?: ReactNode }) {
   const name = FOCUS_BODY_LABEL[data.focus];
   const [now] = useState(() => new Date());
+  const locale = useLocale();
   const [today, setToday] = useState<{ lon: number; house: number | null; transits: AstroToday["transits"] } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -180,13 +182,13 @@ function TodayPlanet({ data, computed, titleNode }: { data: TodayData; computed:
       if (!alive) return;
       const lon = nc.bodyLongitude(data.focus, now);
       const house = computed?.chart.houses ? nc.houseOf(lon, computed.chart.houses.cusps) : null;
-      const transits = et && computed ? et.astroToday(computed, now).transits.filter((t) => t.transit === data.focus) : [];
+      const transits = et && computed ? et.astroToday(computed, now, locale).transits.filter((t) => t.transit === data.focus) : [];
       setToday({ lon, house, transits });
     });
     return () => {
       alive = false;
     };
-  }, [data.focus, computed, now]);
+  }, [data.focus, computed, now, locale]);
   const info = BODY_INFO[data.focus];
   return (
     <section className={`${card} border border-line bg-white`} data-block="today">
@@ -198,7 +200,7 @@ function TodayPlanet({ data, computed, titleNode }: { data: TodayData; computed:
         <>
           <p className="mt-2 text-[0.98rem] leading-relaxed text-ink/85"><Tr s={"Hoy"} />{" "}<Tr s={name} />{" "}<Tr s={"está en"} />{" "}<strong><Tr s={signOf(today.lon).name} /></strong> ({Math.floor(((today.lon % 30) + 30) % 30)}°){today.house ? <>{" "}<Tr s={"y pasa por tu"} />{" "}<strong><Tr s={HOUSES[today.house - 1].name} /></strong></> : null}.
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{bodyInSignText(info, signOf(today.lon))}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{bodyInSignText(info, signOf(today.lon), locale)}</p>
           {today.transits.length > 0 ? (
             <ul className="mt-4 space-y-3 border-t border-line pt-4">
               {today.transits.slice(0, 4).map((t) => (

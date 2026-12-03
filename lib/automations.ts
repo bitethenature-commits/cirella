@@ -480,7 +480,13 @@ async function bookingAccess(b: { id: string; orderId: string | null; creator: {
   const path = `/area/sessions/${b.id}${hash}`;
   if (!b.orderId) return { url: `${base}${loginPath(b.creator.username)}?next=${encodeURIComponent(path)}`, linkNote: undefined };
   const link = await createOrderLink({ orderId: b.orderId, path, validFrom });
-  return { url: link.url, linkNote: orderLinkNote(link.expiresAt) };
+  // La nota se escribe al montar el email (`...access` dentro de inMail), en su idioma: por eso es un getter.
+  return {
+    url: link.url,
+    get linkNote() {
+      return orderLinkNote(link.expiresAt);
+    },
+  };
 }
 
 /** ¿Le faltan datos obligatorios para la lectura? Entonces sus emails llevan el enlace para completarlos. */
@@ -499,7 +505,8 @@ export async function sendBookingConfirmation(bookingId: string, change?: Bookin
   const base = appUrl();
   const s = await setting(b.creatorId, "BOOKING_CONFIRMED");
   const tz = s.creator.timezone;
-  const when = b.startAt ? sessionWhen(b.startAt, b.customerTimezone, tz) : null;
+  // La fecha, en el idioma del email: se escribe dentro de inMail (fuera saldría en el de la página).
+  const when = () => (b.startAt ? sessionWhen(b.startAt, b.customerTimezone, tz) : null);
   const confirmKey = `booking:${b.id}:${b.startAt?.toISOString() ?? "pending"}`;
   if (!s.enabled || (await emailAlreadyQueued(confirmKey))) return;
   const r = await setting(b.creatorId, "SESSION_REMINDER");
@@ -518,7 +525,7 @@ export async function sendBookingConfirmation(bookingId: string, change?: Bookin
       ...(await inMail(b.customer.email, async () => BT.manualSessionEmail({
         creatorName: s.creator.displayName,
         productTitle: b.product.title,
-        when,
+        when: when(),
         gift: meta.manual === "gift",
         message: meta.message ?? null,
         meetingUrl: b.meetingUrl,
@@ -530,18 +537,19 @@ export async function sendBookingConfirmation(bookingId: string, change?: Bookin
     });
     return;
   }
-  const custom = customEmail(s, { nombre: firstName(b.customer.name), mi_nombre: s.creator.displayName, producto: b.product.title, fecha: when });
   await enqueueEmail({
     to: b.customer.email,
     creatorId: b.creatorId,
     template: "BOOKING_CONFIRMED",
     dedupeKey: confirmKey,
-    ...(await inMail(b.customer.email, async () => withCustomSubject(
+    ...(await inMail(b.customer.email, async () => {
+          const custom = customEmail(s, { nombre: firstName(b.customer.name), mi_nombre: s.creator.displayName, producto: b.product.title, fecha: when() });
+          return withCustomSubject(
       T.bookingConfirmedEmail({
         introHtml: custom.introHtml,
         creatorName: s.creator.displayName,
         productTitle: b.product.title,
-        when,
+        when: when(),
         ...access,
         meetingUrl: b.meetingUrl,
         reminderMinutes: reminderScheduled ? r.delayMinutes : null,
@@ -552,7 +560,8 @@ export async function sendBookingConfirmation(bookingId: string, change?: Bookin
         ...(change === "moved" ? { variant: "moved" as const } : b.groupSeat ? { variant: "seat" as const } : {}),
       }),
       custom.subject,
-    ))),
+    );
+    })),
   });
 }
 
@@ -562,7 +571,8 @@ export async function scheduleSessionReminders(bookingId: string) {
   if (!b || b.status !== "CONFIRMED" || !b.startAt) return;
   const base = appUrl();
   const tz = b.creator.timezone;
-  const when = sessionWhen(b.startAt, b.customerTimezone, tz);
+  // La fecha, en el idioma del email: se escribe dentro de inMail (fuera saldría en el de la página).
+  const when = () => sessionWhen(b.startAt!, b.customerTimezone, tz);
   const intake = missingIntake(b);
   // Círculo de la luna: su propio recordatorio (con la luna y su signo) en lugar del de siempre.
   const moon = b.product.moonCircle ? await setting(b.creatorId, "MOON_CIRCLE_REMINDER") : null;
@@ -577,26 +587,28 @@ export async function scheduleSessionReminders(bookingId: string) {
       } catch {
         sky = null;
       }
-      const custom = customEmail(moon, { nombre: firstName(b.customer.name), mi_nombre: moon.creator.displayName, producto: b.product.title, fecha: when, luna: sky?.title ?? "luna" });
       await enqueueEmail({
         to: b.customer.email,
         creatorId: b.creatorId,
         template: "SESSION_REMINDER",
         dedupeKey: key,
         sendAt: at,
-        ...(await inMail(b.customer.email, async () => withCustomSubject(
+        ...(await inMail(b.customer.email, async () => {
+          const custom = customEmail(moon, { nombre: firstName(b.customer.name), mi_nombre: moon.creator.displayName, producto: b.product.title, fecha: when(), luna: sky?.title ?? "luna" });
+          return withCustomSubject(
           T.moonCircleReminderEmail({
             introHtml: custom.introHtml,
             creatorName: moon.creator.displayName,
             productTitle: b.product.title,
-            when,
+            when: when(),
             ...a,
             sky: sky ? { glyph: sky.glyph, title: sky.title, phrase: sky.phrase } : null,
             meetingUrl: b.meetingUrl,
             ...(b.meetingUrl && meetingLabel(b.meetingUrl) !== "Enlace de la videollamada" ? { meetingLabel: meetingLabel(b.meetingUrl) } : {}),
           }),
           custom.subject,
-        ))),
+        );
+        })),
       });
     }
   }
@@ -607,7 +619,6 @@ export async function scheduleSessionReminders(bookingId: string) {
     const at = new Date(end + thanks.delayMinutes * 60000);
     const key = `reminder:${b.id}:${b.startAt.toISOString()}:thanks`;
     if (at > new Date() && !(await emailAlreadyQueued(key))) {
-      const custom = customEmail(thanks, { nombre: firstName(b.customer.name), mi_nombre: thanks.creator.displayName, producto: b.product.title, fecha: when });
       await enqueueEmail({
         to: b.customer.email,
         creatorId: b.creatorId,
@@ -615,10 +626,13 @@ export async function scheduleSessionReminders(bookingId: string) {
         dedupeKey: key,
         sendAt: at,
         replyTo: thanks.creator.contactEmail || thanks.creator.user.email,
-        ...(await inMail(b.customer.email, async () => withCustomSubject(
+        ...(await inMail(b.customer.email, async () => {
+          const custom = customEmail(thanks, { nombre: firstName(b.customer.name), mi_nombre: thanks.creator.displayName, producto: b.product.title, fecha: when() });
+          return withCustomSubject(
           T.sessionThanksEmail({ name: firstName(b.customer.name), creatorName: thanks.creator.displayName, productTitle: b.product.title, url: `${base}/area`, introHtml: custom.introHtml }),
           custom.subject,
-        ))),
+        );
+        })),
       });
     }
   }
@@ -631,26 +645,28 @@ export async function scheduleSessionReminders(bookingId: string) {
     if (await emailAlreadyQueued(key)) continue;
     // El enlace del recordatorio cuenta desde su envío: si la sesión es dentro de semanas, no llega caducado.
     const a = await bookingAccess(b, base, at);
-    const custom = customEmail(r, { nombre: firstName(b.customer.name), mi_nombre: r.creator.displayName, producto: b.product.title, fecha: when });
     await enqueueEmail({
       to: b.customer.email,
       creatorId: b.creatorId,
       template: "SESSION_REMINDER",
       dedupeKey: key,
       sendAt: at,
-      ...(await inMail(b.customer.email, async () => withCustomSubject(
+      ...(await inMail(b.customer.email, async () => {
+          const custom = customEmail(r, { nombre: firstName(b.customer.name), mi_nombre: r.creator.displayName, producto: b.product.title, fecha: when() });
+          return withCustomSubject(
         T.sessionReminderEmail({
           introHtml: custom.introHtml,
           creatorName: r.creator.displayName,
           productTitle: b.product.title,
-          when,
+          when: when(),
           ...a,
           meetingUrl: b.meetingUrl,
           ...(b.meetingUrl && meetingLabel(b.meetingUrl) !== "Enlace de la videollamada" ? { meetingLabel: meetingLabel(b.meetingUrl) } : {}),
           ...(intake ? { intakeUrl: (await bookingAccess(b, base, at, "#datos")).url } : {}),
         }),
         custom.subject,
-      ))),
+      );
+      })),
     });
   }
 }

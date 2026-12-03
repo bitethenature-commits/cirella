@@ -1,6 +1,6 @@
 "use client";
 import { ErrorView, useErrorRetry } from "@/components/error-view";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client-panel";
 
 /** Error dentro de la sección: se mantiene la navegación del layout. */
 export default function PanelError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {

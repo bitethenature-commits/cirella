@@ -1,3 +1,5 @@
+// Sus textos (y los que monta en marcha) se traducen con el diccionario de los modelos: viaja con este código.
+import "@/lib/i18n/dict-models";
 /**
  * Nombres y símbolos de la carta de Diseño Humano calculada (lib/human-design-calc.ts), sin dependencias:
  * los modelos los usan al dibujar sin cargar las efemérides hasta que hay un perfil que calcular.

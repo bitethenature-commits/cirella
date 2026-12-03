@@ -604,8 +604,8 @@ export function ContentBlocks({
               </section>
             );
           return (
-            <section key={b.id} data-block="tiers" aria-label={b.title || "Niveles de la comunidad"}>
-              {b.title && <div className="mb-10 text-center">{bare || luxe ? luxeTitle(b.title) : title(b.title)}</div>}
+            <section key={b.id} data-block="tiers" aria-label={b.title || undefined} aria-labelledby={b.title ? undefined : `tiers-${b.id}`}>
+              {b.title ? <div className="mb-10 text-center">{bare || luxe ? luxeTitle(b.title) : title(b.title)}</div> : <span id={`tiers-${b.id}`} hidden><Tr s={"Niveles de la comunidad"} /></span>}
               <TiersShow b={b} data={tiers} />
             </section>
           );

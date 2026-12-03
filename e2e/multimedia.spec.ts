@@ -1,9 +1,9 @@
 import { randomBytes, createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { mp4 } from "../scripts/fixtures/iso-media";
 
@@ -30,10 +30,35 @@ const TAG = `multimedia-${stamp}`;
 const tmp = mkdtempSync(path.join(tmpdir(), "cirella-e2e-media-"));
 
 async function demoLogin(page: Page, label: string) {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
   await page.goto("/login");
-  await page.locator("form", { hasText: label }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.locator("form").filter({ has: page.getByText(label, { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
+}
+
+/** El lienzo del editor de lecciones (un iframe en la misma página). */
+const canvas = (page: Page) => page.frameLocator("main iframe");
+
+/** Escribe en un texto del lienzo: lo vacía, escribe y sale (el lienzo lo toma al salir). */
+async function typeIn(field: Locator, text: string) {
+  await field.click();
+  await field.press("ControlOrMeta+a");
+  await field.press("Backspace");
+  await field.pressSequentially(text);
+  await field.evaluate((el) => (el as HTMLElement).blur());
+}
+
+/** Lección nueva en el estudio de Cursos (en el primer módulo), con su título y publicada. Devuelve su id. */
+async function newLesson(page: Page, title: string) {
+  await page.goto(`/panel/cursos/${courseId}`);
+  await page.getByRole("button", { name: /^Añadir lección a «/ }).first().click();
+  await page.waitForURL(new RegExp(`/panel/cursos/${courseId}/lecciones/[^/?]+$`));
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  created.lessons.push(id);
+  const c = canvas(page);
+  await typeIn(c.locator("article h2 [contenteditable]"), title);
+  await c.getByRole("radiogroup", { name: "Estado de la lección" }).getByRole("radio", { name: "Publicada" }).click();
+  return id;
 }
 
 let anaId = "";
@@ -60,12 +85,12 @@ test.afterAll(async () => {
 });
 
 /** Guarda un archivo privado de Cirella (en el disco del almacenamiento local) y su ProductFile. */
-async function privateFile(name: string, kind: string, mimeType: string, bytes: Buffer, ext: string) {
+async function privateFile(name: string, kind: string, mimeType: string, bytes: Buffer, ext: string, productId = courseId) {
   const storageKey = `${anaId}/${TAG}-${randomBytes(4).toString("hex")}.${ext}`;
   const full = path.join(process.cwd(), "storage", "private", storageKey);
   mkdirSync(path.dirname(full), { recursive: true });
   writeFileSync(full, bytes);
-  const f = await prisma.productFile.create({ data: { creatorId: anaId, productId: courseId, name, kind, mimeType, sizeBytes: bytes.length, storageKey } });
+  const f = await prisma.productFile.create({ data: { creatorId: anaId, productId, name, kind, mimeType, sizeBytes: bytes.length, storageKey } });
   created.files.push(f.id);
   return f;
 }
@@ -97,21 +122,17 @@ test.describe.serial("Multimedia", () => {
     created.files.push(saved.id);
     expect([saved.videoCodec, saved.width, saved.height, saved.durationSec, saved.mimeType]).toEqual(["HEVC", 1080, 1920, 125, "video/quicktime"]);
 
-    // Lección nueva (estudio de Cursos) con el archivo de los materiales: la duración sale sola del vídeo.
-    await page.goto(`/panel/cursos/${courseId}`);
-    await page.locator("[data-structure-board]").getByRole("link", { name: "Añadir lección" }).first().click();
-    await page.getByLabel("Título de la lección").fill(`${TAG} lección HEVC`);
-    await page.getByRole("radiogroup", { name: "Estado de la lección" }).getByText("Publicada").click();
-    await page.getByRole("button", { name: "Vídeo", exact: true }).click();
+    // Lección nueva (estudio de Cursos) con el vídeo de los materiales.
+    const lessonId = await newLesson(page, `${TAG} lección HEVC`);
+    await canvas(page).getByRole("button", { name: "Vídeo", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: new RegExp(`${TAG}-vertical\\.mov`) }).click();
-    const card = page.locator('[data-part="VIDEO"]');
-    await expect(card.getByText("HEVC", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Duración (min)")).toHaveAttribute("placeholder", "Auto · 3");
-    await page.getByRole("button", { name: "Guardar lección" }).click();
-    await expect(page.getByText("Lección guardada")).toBeVisible();
-    const lesson = await prisma.lesson.findFirstOrThrow({ where: { creatorId: anaId, title: `${TAG} lección HEVC` } });
-    created.lessons.push(lesson.id);
-    expect(lesson.durationMin).toBe(3);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await prisma.lesson.findUnique({ where: { id: lessonId }, include: { parts: true } }))?.parts.map((p) => p.fileId) ?? [], { timeout: 30_000 })
+      .toEqual([saved.id]);
+    const lesson = await prisma.lesson.findUniqueOrThrow({ where: { id: lessonId } });
+    expect(lesson.title).toBe(`${TAG} lección HEVC`);
+    expect(lesson.published).toBe(true);
 
     await demoLogin(page, "Laura Martín");
     await page.goto(`/area/courses/${courseId}?leccion=${lesson.id}`);
@@ -163,10 +184,10 @@ test.describe.serial("Multimedia", () => {
   test("plataforma: la URL firmada del audio se renueva sola y sigue en el mismo segundo", async ({ page }) => {
     const lesson = await prisma.lesson.findFirstOrThrow({ where: { productId: courseId, title: "Estrategia y autoridad" }, include: { file: true } });
     await page.clock.install();
-    await page.context().clearCookies();
+    await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
     await page.goto(`${PLATFORM}/login`);
-    await page.locator("form", { hasText: "Laura Martín" }).getByRole("button").click();
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+    await page.locator("form").filter({ has: page.getByText("Laura Martín", { exact: true }) }).getByRole("button").click();
+    await page.waitForURL((u) => !u.pathname.endsWith("/login"));
     await page.goto(`${PLATFORM}/area/courses/${courseId}?leccion=${lesson.id}`);
     const audio = page.locator("[data-audio-player] audio");
     await expect(audio).toHaveAttribute("src", `/api/download/${lesson.file!.id}?inline=1`);
@@ -206,31 +227,37 @@ test.describe.serial("Multimedia", () => {
     await expect(viewer.getByRole("link", { name: "Abrir" }).first()).toHaveAttribute("href", `/api/download/${lesson.file!.id}?inline=1`);
   });
 
-  test("producto digital: «Ver» desde «Tu compra», también con la sesión de la compra; otro archivo no", async ({ page }) => {
-    const gk = await prisma.product.findFirstOrThrow({ where: { creatorId: anaId, slug: "gene-keys" }, include: { files: true } });
+  test("producto digital: «Abrir la guía» desde «Tu compra», también con la sesión de la compra; otro archivo no", async ({ page }) => {
+    // La guía de Gene Keys que compró Laura, con un PDF (copia del cuaderno de la demo, que es un PDF de verdad) y,
+    // mientras dura la prueba, con entrega automática (las lecturas de la demo se preparan a mano y no enseñan archivos).
+    const gk = await prisma.product.findFirstOrThrow({ where: { creatorId: anaId, slug: "gene-keys" } });
     const order = await prisma.order.findFirstOrThrow({ where: { productId: gk.id, customer: { userId: lauraId } } });
-    const pdf = gk.files.find((f) => f.kind === "PDF")!;
-    await demoLogin(page, "Laura Martín");
-    await page.goto(`/area/orders/${order.id}`);
-    await page.locator("li", { hasText: pdf.name }).getByRole("link", { name: "Ver" }).click();
-    await page.waitForURL(`**/area/files/${pdf.id}`);
-    await expect(page.locator('[data-pdf-page="1"] canvas')).toBeVisible();
-    await expect(page.locator("main").getByRole("link", { name: "Mis archivos" }).first()).toHaveAttribute("href", "/area/files");
+    const cuaderno = await prisma.productFile.findFirstOrThrow({ where: { productId: courseId, name: "Cuaderno de trabajo.pdf" } });
+    const bytes = readFileSync(path.join(process.cwd(), "storage", "private", cuaderno.storageKey!));
+    const pdf = await privateFile(`${TAG}-guia.pdf`, "PDF", "application/pdf", bytes, "pdf", gk.id);
+    await prisma.product.update({ where: { id: gk.id }, data: { deliveryMode: "AUTOMATIC" } });
+    try {
+      await demoLogin(page, "Laura Martín");
+      await page.goto(`/area/orders/${order.id}`);
+      await page.getByRole("link", { name: "Abrir la guía" }).first().click();
+      await page.waitForURL(`**/area/files/${pdf.id}**`);
+      await expect(page.locator('[data-pdf-page="1"] canvas')).toBeVisible();
 
-    // Sesión limitada a ese pedido (la de justo después de pagar).
-    const token = randomBytes(32).toString("base64url");
-    const id = createHash("sha256").update(token).digest("hex");
-    await prisma.session.create({ data: { id, userId: lauraId, verified: false, orderId: order.id, expiresAt: new Date(Date.now() + 3600_000) } });
-    created.sessions.push(id);
-    await page.context().clearCookies();
-    await page.context().addCookies([{ name: "cirella_session", value: token, url: PERSONAL }]);
-    await page.goto(`/area/files/${pdf.id}`);
-    await expect(page.getByRole("link", { name: "Volver a tu compra" })).toHaveAttribute("href", `/area/orders/${order.id}`);
-    await expect(page.locator('[data-pdf-page="1"] canvas')).toBeVisible();
+      // Sesión limitada a ese pedido (la de justo después de recibir el acceso).
+      const token = randomBytes(32).toString("base64url");
+      const id = createHash("sha256").update(token).digest("hex");
+      await prisma.session.create({ data: { id, userId: lauraId, verified: false, orderId: order.id, expiresAt: new Date(Date.now() + 3600_000) } });
+      created.sessions.push(id);
+      await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
+      await page.context().addCookies([{ name: "cirella_session", value: token, url: PERSONAL }]);
+      await page.goto(`/area/files/${pdf.id}`);
+      await expect(page.locator('[data-pdf-page="1"] canvas')).toBeVisible();
 
-    // Un archivo de otro producto (el curso, que no es de este pedido) no se enseña.
-    const other = await prisma.productFile.findFirstOrThrow({ where: { productId: courseId, kind: "PDF" } });
-    expect((await page.request.get(`/api/stream/${other.id}`)).status()).toBe(403);
+      // Un archivo de otro producto (el curso, que no es de este pedido) no se enseña.
+      expect((await page.request.get(`/api/stream/${cuaderno.id}`)).status()).toBe(403);
+    } finally {
+      await prisma.product.update({ where: { id: gk.id }, data: { deliveryMode: gk.deliveryMode } });
+    }
   });
 
   test("imagen privada: se amplía, doble toque, Escape; /api/stream con nosniff y sandbox", async ({ page }) => {
@@ -258,7 +285,7 @@ test.describe.serial("Multimedia", () => {
     await expect(page.getByRole("link", { name: "Descargar para imprimir" })).toBeVisible();
 
     // Sin acceso: sin sesión pide entrar; con otra cuenta sin compra, prohibido.
-    await page.context().clearCookies();
+    await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
     expect((await page.request.get(`/api/stream/${file.id}`)).status()).toBe(401);
   });
 
@@ -266,25 +293,20 @@ test.describe.serial("Multimedia", () => {
     const vimeo = await lessonWith({ title: `${TAG} Vimeo`, kind: "VIDEO", mediaUrl: "https://vimeo.com/76979871/abcdef1234" });
     const shorts = await lessonWith({ title: `${TAG} Shorts`, kind: "VIDEO", mediaUrl: "https://youtube.com/shorts/dQw4w9WgXcQ" });
 
-    // El panel avisa del enlace de Loom pero lo guarda.
+    // Un enlace de Loom también se guarda (la alumna lo abre fuera).
     await demoLogin(page, "Cirella");
-    await page.goto(`/panel/cursos/${courseId}`);
-    await page.locator("[data-structure-board]").getByRole("link", { name: "Añadir lección" }).first().click();
-    await page.getByLabel("Título de la lección").fill(`${TAG} Loom`);
-    await page.getByRole("radiogroup", { name: "Estado de la lección" }).getByText("Publicada").click();
-    await page.getByRole("button", { name: "Vídeo", exact: true }).click();
+    const loomId = await newLesson(page, `${TAG} Loom`);
+    await canvas(page).getByRole("button", { name: "Vídeo", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Pegar un enlace de YouTube o Vimeo" }).click();
-    await page.getByLabel("Enlace de YouTube o Vimeo").fill("https://vimeo.com/76979871/abcdef1234");
-    await expect(page.getByText(/Vimeo · oculto ✓/)).toBeVisible();
-    await page.getByLabel("Enlace de YouTube o Vimeo").fill("https://www.loom.com/share/abc123");
-    await expect(page.locator("[data-video-warning]")).toBeVisible();
-    await page.getByRole("button", { name: "Guardar lección" }).click();
-    await expect(page.getByText("Lección guardada")).toBeVisible();
-    await expect(page.getByText(/No reconocemos el enlace del vídeo/)).toBeVisible();
-    const loom = await prisma.lesson.findFirstOrThrow({ where: { creatorId: anaId, title: `${TAG} Loom` }, include: { parts: true } });
-    created.lessons.push(loom.id);
+    const link = canvas(page).getByRole("toolbar", { name: "Vídeo" }).getByRole("textbox", { name: "Enlace" });
+    await link.fill("https://www.loom.com/share/abc123");
+    await link.press("Enter");
+    await link.evaluate((el) => (el as HTMLElement).blur());
+    await expect
+      .poll(async () => (await prisma.lesson.findUnique({ where: { id: loomId }, include: { parts: true } }))?.parts.map((p) => [p.kind, p.url]) ?? [], { timeout: 30_000 })
+      .toEqual([["EMBED", "https://www.loom.com/share/abc123"]]);
+    const loom = await prisma.lesson.findUniqueOrThrow({ where: { id: loomId } });
     expect(loom.mediaUrl).toBe("https://www.loom.com/share/abc123");
-    expect(loom.parts.map((p) => [p.kind, p.url])).toEqual([["EMBED", "https://www.loom.com/share/abc123"]]);
 
     await demoLogin(page, "Laura Martín");
     await page.goto(`/area/courses/${courseId}?leccion=${vimeo.id}`);
@@ -337,10 +359,10 @@ test.describe.serial("Multimedia", () => {
     // Plataforma: el mismo archivo va en un solo PUT, sin /api/upload/parts.
     const plat = path.join(tmp, `${TAG}-plataforma.mp4`);
     writeFileSync(plat, Buffer.alloc(70 * 1024 * 1024, 3));
-    await page.context().clearCookies();
+    await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
     await page.goto(`${PLATFORM}/login`);
-    await page.locator("form", { hasText: "Cirella" }).getByRole("button").click();
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+    await page.locator("form").filter({ has: page.getByText("Cirella", { exact: true }) }).getByRole("button").click();
+    await page.waitForURL((u) => !u.pathname.endsWith("/login"));
     await page.goto(`${PLATFORM}/panel/productos/${courseId}`);
     await expect(page.getByText(/Hasta 1 GB por archivo/).first()).toBeVisible();
     const before = { ...calls };

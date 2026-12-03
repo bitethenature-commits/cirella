@@ -67,11 +67,16 @@ export function dripDayLabel(day: number): string {
   return day <= 0 ? "Desde el primer día" : day === 1 ? "Al día siguiente" : `A los ${day} días`;
 }
 
+/** Lo mismo, traducido (el número va aparte para que cada idioma lo coloque). */
+export function dripDayText(day: number, t: (s: string, vars?: Record<string, string | number>) => string): string {
+  return day <= 0 ? t("Desde el primer día") : day === 1 ? t("Al día siguiente") : t("A los {n} días", { n: day });
+}
+
 /** Resumen para el estudio: «Una lección cada 7 días». */
-export function dripSummary(drip: DripSettings): string {
-  if (drip.mode === "INTERVAL" && drip.everyDays) return drip.everyDays === 1 ? "Una lección cada día" : `Una lección cada ${drip.everyDays} días`;
-  if (drip.mode === "LESSON") return "Cada lección, el día que elijas";
-  return "Todas las lecciones a la vez";
+export function dripSummary(drip: DripSettings, t: (s: string, vars?: Record<string, string | number>) => string = (s, v) => s.split("{n}").join(String(v?.n ?? ""))): string {
+  if (drip.mode === "INTERVAL" && drip.everyDays) return drip.everyDays === 1 ? t("Una lección cada día") : t("Una lección cada {n} días", { n: drip.everyDays });
+  if (drip.mode === "LESSON") return t("Cada lección, el día que elijas");
+  return t("Todas las lecciones a la vez");
 }
 
 /** Lee los días de un formulario («7», "", basura) → número válido o null. */

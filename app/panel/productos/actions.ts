@@ -5,9 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
-  ACCESS_MODE_LABEL,
   ACCESS_MODES,
-  accessModesFor,
   asAccessMode,
   defaultAccessMode,
   EXTERNAL_LABEL_MAX,
@@ -362,11 +360,7 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
   revalidatePath(`/${creator.username}`);
   translateSoon(creator.id, true);
   if (notes.length) return { ok: `${d.status === "PUBLISHED" ? "Guardado y publicado." : "Guardado."} ${notes.join(" ")}` };
-  // En la web personal sin cobros lo que se cobraba en la web se guarda tal cual, pero no se ve: se dice.
-  if (accessMode === "PAID" && siteMode() === "personal" && !hasPaymentProvider()) {
-    const choices = accessModesFor("personal", product.type).map((m) => `«${ACCESS_MODE_LABEL[m]}»`).join(" o ");
-    return { ok: `Guardado. No se ve en tu página: en tu web no se cobra nada. Elige ${choices} para que aparezca.` };
-  }
+  // (PAID es «Con solicitud» y se ve también en la web personal sin cobros: lib/requests.ts.)
   return { ok: d.status === "PUBLISHED" ? "Guardado y publicado en tu página" : "Guardado como borrador" };
 }
 
@@ -422,7 +416,7 @@ const grantSchema = z.object({
   productId: z.string().min(1),
   name: z.string().trim().min(2, "Escribe su nombre").max(80),
   email: z.string().trim().toLowerCase().max(200).email("Revisa el email"),
-  accessEnd: z.unknown().transform(asAccessEndChoice),
+  accessEnd: z.unknown().optional().transform(asAccessEndChoice),
   accessEndDate: z.string().max(10).optional(),
 });
 

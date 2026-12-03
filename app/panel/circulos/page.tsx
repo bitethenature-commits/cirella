@@ -12,10 +12,13 @@ import { moonCircleSky, moonSkyFor } from "@/lib/moon-circle-sky";
 import { readMoonChoice } from "@/lib/product-texts";
 import { circlePackPrice } from "@/lib/circle-pack";
 import { saveCirclePack } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Círculos de la Luna" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Círculos de la Luna") };
+}
 
 /**
  * «Círculos de la Luna»: los círculos de luna nueva, luna llena y eclipse, con su fecha grande como un calendario.

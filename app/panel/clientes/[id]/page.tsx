@@ -18,7 +18,7 @@ import { SignupItem } from "../../ventas/signup-item";
 import { listSignups } from "../../ventas/signups-data";
 import { deleteCustomerAction } from "../actions";
 import { ANSWERED_INCLUDE, ANSWERED_WHERE, AnsweredRow, PENDING_INCLUDE, RequestCard } from "../solicitudes";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /**

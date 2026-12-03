@@ -6,7 +6,7 @@ import { readIntakeConfig } from "@/lib/intake";
 import { tenantDb } from "@/lib/tenant";
 import { PageHeader } from "../../../ui";
 import { GiveForm } from "./give-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /** «Dar una sesión o lectura»: un regalo o algo que le pagaron fuera (Bizum, transferencia). */

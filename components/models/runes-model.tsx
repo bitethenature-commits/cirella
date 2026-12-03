@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AETT_NAME, RUNES, RUNE_SPREADS, TEXT_VS, type Rune, type RuneSpreadId } from "./data/runes";
 import { GOLD, ModelFrame, PanelBody, PanelHeading, PanelIdle, PanelRow, ToolButton, cn, drawDistinct, randomInt, usePrefersReducedMotion } from "./model-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Tirada de runas con el futhark antiguo (24 runas). Se elige la tirada (una, tres o la cruz de cinco),

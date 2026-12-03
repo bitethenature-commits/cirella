@@ -31,6 +31,8 @@ export const EXTRA: DictEntries = {
   "Términos del servicio": { de: "Nutzungsbedingungen", en: "Terms of service" },
   "Producto no encontrado": { de: "Produkt nicht gefunden", en: "Product not found" },
   "Página no encontrada": { de: "Seite nicht gefunden", en: "Page not found" },
+  "Página {current} de {total}": { de: "Seite {current} von {total}", en: "Page {current} of {total}" },
+  "Página {n}": { de: "Seite {n}", en: "Page {n}" },
   "Publicación no encontrada": { de: "Beitrag nicht gefunden", en: "Post not found" },
   "Aviso legal y privacidad": { de: "Impressum und Datenschutz", en: "Legal notice and privacy" },
   "Aviso legal y condiciones": { de: "Impressum und Bedingungen", en: "Legal notice and terms" },

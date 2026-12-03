@@ -20,7 +20,7 @@ import { richToPlain, truncateWords } from "@/lib/rich-text";
 import { tzCity } from "@/lib/timezones";
 import { saveStudioPost, type ComposerState } from "./actions";
 import { WhenPicker } from "./when-picker";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type ComposerPost = {
   id: string | null;
@@ -151,6 +151,7 @@ export function Composer({
   personal: boolean;
   closeHref?: string;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState<ComposerState, FormData>(saveStudioPost, undefined);
   const editing = !!post.id;
   const live = post.state === "PUBLISHED";
@@ -357,7 +358,7 @@ export function Composer({
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
         className="hidden"
-        aria-label="Subir la foto de portada"
+        aria-label={t("Subir la foto de portada")}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
@@ -470,7 +471,7 @@ export function Composer({
                 onChange={(e) => setSummary(e.target.value)}
                 maxLength={SUMMARY_MAX}
                 rows={2}
-                placeholder={autoExcerpt || "Escribe aquí la frase que se lee en el muro…"}
+                placeholder={autoExcerpt || t("Escribe aquí la frase que se lee en el muro…")}
                 aria-label="La frase de la tarjeta"
                 className={`mt-3 block w-full resize-none px-1 font-serif text-[1.08rem] leading-relaxed text-ink/75 [field-sizing:content] ${inline}`}
               />

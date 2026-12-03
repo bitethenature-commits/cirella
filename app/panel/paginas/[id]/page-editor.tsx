@@ -18,7 +18,7 @@ import { COMMUNITY_SLUG, GIFTS_SLUG, isFixedPageSlug, sitePagePath, type SitePag
 import { slugify } from "@/lib/slug";
 import type { OracleDeckView } from "@/components/models/data/oracle";
 import { addSitePageButtonAction, deleteSitePageAction, publishSitePageAction, saveSitePageDraft, unpublishSitePageAction } from "../actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 type Props = {
   id: string;

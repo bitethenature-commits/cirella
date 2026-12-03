@@ -4,7 +4,8 @@ import { DeleteButton } from "@/components/ui/delete-button";
 import { deleteProduct } from "../../productos/actions";
 import { Badge } from "../../ui";
 import { SectionEmblem } from "../../section-emblem";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
+import { getT } from "@/lib/i18n/server";
 
 export type StudioTab = "estructura" | "alumnas" | "datos";
 
@@ -18,7 +19,8 @@ const TABS: { key: StudioTab; label: string; href: (id: string) => string; icon:
  * Cabecera del estudio de un curso: vuelta a Cursos, título y estado, «Ver como alumna», ajustes del
  * producto (precio, página de venta, acceso) y las pestañas. Puro.
  */
-export function StudioHeader({ course, tab }: { course: { id: string; title: string; emoji: string | null; status: string }; tab: StudioTab }) {
+export async function StudioHeader({ course, tab }: { course: { id: string; title: string; emoji: string | null; status: string }; tab: StudioTab }) {
+  const t = await getT();
   return (
     <div className="mb-6">
       <Link href="/panel/cursos" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
@@ -36,11 +38,11 @@ export function StudioHeader({ course, tab }: { course: { id: string; title: str
         </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/panel/cursos/${course.id}/lecciones`} className="btn btn-primary btn-sm" title="Las lecciones sobre la vista de alumna">
+          <Link href={`/panel/cursos/${course.id}/lecciones`} className="btn btn-primary btn-sm" title={t("Las lecciones sobre la vista de alumna")}>
             <Pencil className="h-4 w-4" />{" "}<Tr s={"Editar lecciones"} /></Link>
           <Link href={`/area/courses/${course.id}`} target="_blank" className="btn btn-outline btn-sm" data-view-as-student>
             <Eye className="h-4 w-4" />{" "}<Tr s={"Ver como alumna"} /></Link>
-          <Link href={`/panel/productos/${course.id}`} className="btn btn-ghost btn-sm" title="Precio, página de venta, acceso y publicación">
+          <Link href={`/panel/productos/${course.id}`} className="btn btn-ghost btn-sm" title={t("Precio, página de venta, acceso y publicación")}>
             <Settings2 className="h-4 w-4" />{" "}<Tr s={"Precio y venta"} /></Link>
           <DeleteButton action={deleteProduct} id={course.id} variant="button" label="Borrar el curso" message={`¿Borrar el curso «${course.title}» con todas sus lecciones? Si tiene alumnas, también se borran sus inscripciones y pierden el acceso. No se puede deshacer.`} />
         </div>

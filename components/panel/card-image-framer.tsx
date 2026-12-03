@@ -3,7 +3,7 @@ import { Move, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { cardFrameStyle, cardFrameText, DEFAULT_CARD_FRAME, parseCardFrame, type CardFrame } from "@/components/models/data/oracle";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Una cara de una carta de oráculo (anverso o reverso): subir la imagen y ajustarla a la carta (5 × 8)

@@ -14,7 +14,7 @@ import { BarButton, CanvaShell, stopWebLinks } from "@/app/panel/canva/canva-ui"
 import { DeviceToggle, useDevice, type Device } from "@/app/panel/canva/web-frame";
 import { addStudioLesson, addStudioModule } from "../../actions";
 import { StructureBoard, type BoardModule } from "../structure-board";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** El curso en el editor de lecciones: su nombre, su portada, los colores del área de alumna, su diseño y cómo se abre. */
 export type CanvaCourse = {

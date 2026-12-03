@@ -11,7 +11,7 @@ import { OnePlayerAtATime } from "@/components/media/one-player-at-a-time";
 import { areaProductId } from "@/lib/area-product";
 import { markFirstAccess, requireBuyerFor } from "@/lib/buyer-access";
 import { enrolledAt, recordLessonView } from "@/lib/course-access";
-import { dripDayFor, dripDayLabel, lessonLocks, readDrip } from "@/lib/course-drip";
+import { dripDayFor, lessonLocks, readDrip } from "@/lib/course-drip";
 import { accessSource } from "@/lib/membership-access";
 import { prisma } from "@/lib/db";
 import { partView } from "@/lib/lesson-parts";
@@ -192,7 +192,9 @@ export default async function CoursePlayer({ params, searchParams }: { params: P
       ? !currentMeta.published
         ? "Borrador: tus alumnas aún no ven esta lección. Publícala en el estudio cuando esté lista."
         : drip.mode && (dripDay.get(current.id) ?? 0) > 0
-          ? `Tus alumnas la verán ${dripDayLabel(dripDay.get(current.id)!).toLowerCase()} de apuntarse.`
+          ? dripDay.get(current.id) === 1
+            ? t("Tus alumnas la verán al día siguiente de apuntarse.")
+            : t("Tus alumnas la verán a los {n} días de apuntarse.", { n: dripDay.get(current.id)! })
           : null
       : null;
   // El diseño del curso (con el propio de la lección encima): sus colores, su fondo y su foto en toda el área; sus

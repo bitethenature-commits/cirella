@@ -37,7 +37,7 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
               <div className="space-y-4 px-4 pb-5">
                 {c.files.length === 0 && <p className="text-sm italic text-muted"><Tr s={"La grabación y el workbook llegarán aquí en unos días."} /></p>}
                 {videos.map((f) => (
-                  <MediaView key={f.id} file={f} title={`${c.title} · grabación`} />
+                  <MediaView key={f.id} file={f} title={t("{name} · grabación", { name: c.title })} />
                 ))}
                 {others.length > 0 && (
                   <div className="flex flex-wrap gap-2.5">

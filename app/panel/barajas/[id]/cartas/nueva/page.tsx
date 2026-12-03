@@ -8,7 +8,10 @@ import { PageHeader } from "../../../../ui";
 import { CardForm } from "../../../card-form";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Nueva carta" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Nueva carta") };
+}
 
 export default async function NewCardPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getT();

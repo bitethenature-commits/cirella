@@ -21,7 +21,7 @@ import type { BirthProfile, ComputedProfile } from "@/lib/birth-profile";
 import type { GeneKeysProfile } from "@/lib/human-design-calc";
 import { useComputedProfile } from "./use-birth-profile";
 import { BG, CompactSummary, GOLD, INK, LegendDot, ModelFrame, PanelBody, PanelHeading, PanelIdle, PanelRow, ToolButton, cn, tap, useShown } from "./model-kit";
-import { Tr } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * El perfil hologenético dibujado como la carta de Gene Keys: once esferas sobre el Camino Dorado en sus
@@ -114,6 +114,7 @@ export function GeneKeysModel({ profile, computed, compact = false }: { profile?
 }
 
 function GeneKeysView({ calc, person, compact }: { calc: GeneKeysProfile | null; person?: BirthProfile; compact?: boolean }) {
+  const tg = useT();
   const [manualKeys, setProfile] = useState<Record<string, number>>({ ...EXAMPLE_PROFILE });
   const profile = calc ? calc.keys : manualKeys;
   const lines = calc ? calc.lines : EXAMPLE_LINES;
@@ -151,7 +152,7 @@ function GeneKeysView({ calc, person, compact }: { calc: GeneKeysProfile | null;
       className={`cp-model-svg cp-model-draw mx-auto block h-auto w-full ${shown ? "is-shown" : ""}`}
       style={{ color: INK }}
       role="group"
-      aria-label="Perfil hologenético: las once esferas del Camino Dorado en sus tres secuencias"
+      aria-label={tg("Perfil hologenético: las once esferas del Camino Dorado en sus tres secuencias")}
     >
       <defs>
         {SPHERES.map((s) => {

@@ -22,7 +22,7 @@ import { GEOMETRY_FIGURES, GEOMETRY_LABEL } from "@/lib/page-blocks";
 import { FIGURE_POS, type FigurePos } from "@/lib/sacred-figures";
 import { DECOR_GROUPS, DECORS, FONT_CATEGORIES, FONTS, FONT_KEYS, fontsHref, type Decor, type DecorGroup, type FontCategory, type FontKey } from "@/lib/templates";
 import { saveCourseLook } from "../../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type LookSave = { kind: "idle" | "saving" | "saved" } | { kind: "error"; error: string };
 

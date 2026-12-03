@@ -16,10 +16,13 @@ import { createProduct } from "../productos/actions";
 import { managesAccessOf } from "../productos/[id]/access-rows";
 import { LinkIcon } from "./course-sheet";
 import { CoursesBrowser } from "./courses-browser";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Cursos" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Cursos") };
+}
 
 /** «Nuevo curso»: crea un curso en borrador, sin temática (se elige luego en el estudio o en Ajustes), y abre su estudio. */
 function NewCourseButton({ label = "Nuevo curso" }: { label?: string }) {

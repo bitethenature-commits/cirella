@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, MessageCircle } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty";
@@ -7,9 +8,12 @@ import { tenantDb } from "@/lib/tenant";
 import { formatDate } from "@/lib/tz";
 import { CommentModeration, type StudioComment } from "../../comunidad/comment-moderation";
 import { PageHeader } from "../../ui";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
-export const metadata: Metadata = { title: "Comentarios de los cursos" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Comentarios de los cursos") };
+}
 
 /**
  * Cursos › Comentarios: lo que escriben las alumnas en las lecciones, lección a lección (la de

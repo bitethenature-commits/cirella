@@ -19,8 +19,9 @@ import { brandName } from "@/lib/newsletter";
 import { blockEmail, saveFooterText, saveSendingLimits } from "./actions";
 import { BlockedList } from "./blocked-list";
 import { DomainCard, SenderForm, TestEmail } from "./sending-client";
-import { Tr } from "@/lib/i18n/client";
-import { getT } from "@/lib/i18n/server";
+import { Tr } from "@/lib/i18n/client-panel";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { INTL_LOCALE } from "@/lib/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -38,15 +39,16 @@ function Row({ ok, title, children }: { ok: boolean; title: string; children: Re
 
 const TONE = { ok: "nl-rel-real", wait: "nl-rel-aprox", bad: "nl-rel-bad", none: "nl-rel-none" } as const;
 
-function HealthBox({ title, rate, count, h }: { title: string; rate: number; count: number; h: Health }) {
+async function HealthBox({ title, rate, count, h }: { title: string; rate: number; count: number; h: Health }) {
+  const locale = await getLocale();
   return (
     <div className="rounded-2xl bg-sand/60 p-4">
       <div className="flex items-center gap-2">
         <span className="nl-dot" data-tone={h.tone} aria-hidden />
         <p className="text-sm font-semibold">{title}</p>
-        <span className={`nl-rel ml-auto ${TONE[h.tone]}`}><Tr s={h.label} /></span>
+        <span className={`nl-rel ml-auto ${TONE[h.tone]}`}><Tr s={locale !== "es" && h.tone === "bad" ? "Riesgo alto" : h.label} /></span>
       </div>
-      <p className="mt-2 text-2xl font-semibold">{rate.toLocaleString("es-ES", { maximumFractionDigits: 2 })} %</p>
+      <p className="mt-2 text-2xl font-semibold">{rate.toLocaleString(INTL_LOCALE[locale], { maximumFractionDigits: 2 })} %</p>
       <p className="text-xs text-muted">{formatNumber(count)}{" "}<Tr s={"en 30 días"} /></p>
       <p className="mt-2 text-xs text-muted"><Tr s={h.text} /></p>
     </div>

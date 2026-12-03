@@ -12,6 +12,7 @@ import { newsSender } from "../sending-domain";
 import { emailProvider } from "./provider";
 import { AREA_LINK_TOKEN, areaLinkFooter, esc, SITE_NAME_TOKEN } from "./templates";
 import { recipientLocale } from "@/lib/i18n/email";
+import { isLocale } from "@/lib/i18n/config";
 
 /**
  * Bandeja de salida de emails.
@@ -96,7 +97,10 @@ export async function enqueueEmail(input: EnqueueInput) {
   const sender = await senderFor(input, to, site);
   const subject = site ? input.subject.replaceAll(SITE_NAME_TOKEN, site) : input.subject;
   const named = site ? input.html.replaceAll(SITE_NAME_TOKEN, esc(site)) : input.html;
-  const html = named.includes(AREA_LINK_TOKEN) ? named.replaceAll(AREA_LINK_TOKEN, (await isTeamAddress(to)) ? "" : areaLinkFooter(appUrl(), await recipientLocale(to))) : named;
+  // El pie «Tu área», en el idioma en que se montó el email (su <html lang>), no en el que se adivina por la dirección.
+  const builtIn = named.match(/^<!doctype html><html lang="([a-z]{2})"/i)?.[1];
+  const footerLocale = isLocale(builtIn) ? builtIn : await recipientLocale(to);
+  const html = named.includes(AREA_LINK_TOKEN) ? named.replaceAll(AREA_LINK_TOKEN, (await isTeamAddress(to)) ? "" : areaLinkFooter(appUrl(), footerLocale)) : named;
   let msg;
   try {
     msg = await prisma.emailMessage.create({
@@ -295,5 +299,6 @@ export async function discardEmail(id: string) {
  * una copia de la BD no debe servir para entrar en la cuenta de nadie.
  */
 export function redactLoginTokens(html: string) {
-  return html.replace(/(\/auth\/(?:enlace\?t|magic\?token)=)[A-Za-z0-9_-]+/g, "$1[redactado]");
+  // /auth/link es la ruta de ahora (lib/order-links.ts); /auth/enlace, la de antes (emails viejos).
+  return html.replace(/(\/auth\/(?:link\?t|enlace\?t|magic\?token)=)[A-Za-z0-9_-]+/g, "$1[redactado]");
 }

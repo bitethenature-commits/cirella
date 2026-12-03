@@ -6,7 +6,7 @@ import { Flash } from "@/components/ui/flash";
 import { formatMoney } from "@/lib/money";
 import { CREATOR_REFUND_REASONS, REFUND_REASONS, parseRefundAmount } from "@/lib/refund-math";
 import { refundOrderAction, type RefundState } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Reembolso total o parcial de un pedido, con confirmación. */
 export function RefundForm({

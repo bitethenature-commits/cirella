@@ -32,7 +32,7 @@ import { GEOMETRY_FIGURES, GEOMETRY_LABEL, MODEL_KINDS, MODEL_LABEL, hasQuickVer
 import { videoEmbed } from "@/lib/video-embed";
 import { EditText } from "@/app/panel/canva/canva-ui";
 import type { EditorFile, EditorPart } from "@/app/panel/productos/[id]/lecciones/part-card";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * Las piezas de la lección, editadas en su sitio (como en Canva, nada en un formulario aparte):

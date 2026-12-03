@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { fmtValue, type ValueFormat } from "./format";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Las gráficas de Inicio: una sola serie cada una, en el oro del panel (se adaptan a cualquier diseño del panel:

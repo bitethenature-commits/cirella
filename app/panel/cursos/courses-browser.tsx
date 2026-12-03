@@ -4,7 +4,7 @@ import { BookOpen, X } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { CategoryIcons } from "@/components/creator-page/category-icons";
 import type { CourseCategory } from "@/lib/course-categories";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type BrowserGroup = { key: string; label: string; categories: CourseCategory[]; count: number };
 export type BrowserCourse = { id: string; group: string; draft: boolean; card: ReactNode };

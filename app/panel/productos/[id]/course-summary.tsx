@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Eye, GraduationCap } from "lucide-react";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /**

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { CategoryIcons } from "@/components/creator-page/category-icons";
 import { COURSE_CATEGORIES, COURSE_CATEGORY_LABEL, COURSE_CATEGORY_SEP, courseCategoriesOf, type CourseCategory } from "@/lib/course-categories";
 import { setStudioCourseCategory } from "../actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /**
  * «Temática del curso» en el estudio: los iconos de cada temática para marcar una o varias (un curso

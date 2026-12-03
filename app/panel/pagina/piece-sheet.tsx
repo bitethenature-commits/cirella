@@ -9,7 +9,7 @@ import { pieceHasLook, PIECES_MAX, type Piece, type PieceKind } from "@/lib/piec
 import { FIGURE_POS, type FigurePos } from "@/lib/sacred-figures";
 import { designValue, PANEL_GEOS, PHOTO_SHAPES, type Design, type PhotoShape } from "@/lib/templates";
 import { ButtonFrameSwatch, CardFrameSwatch, FramePicker } from "./design-editor";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** La pieza que se ha tocado en la vista en vivo: su dirección (lib/pieces.ts), qué es, su texto y si es una foto suelta. */
 export type PickedPiece = { id: string; kind: PieceKind; label: string; img?: boolean };

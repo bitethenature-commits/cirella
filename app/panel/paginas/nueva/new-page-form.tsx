@@ -3,7 +3,7 @@ import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SITE_PAGE_TEMPLATE_META, SITE_PAGE_TEMPLATES, type SitePageTemplate } from "@/lib/site-pages";
 import { createSitePageAction } from "../actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export function NewPageForm() {
   const [state, action] = useActionState(createSitePageAction, undefined);

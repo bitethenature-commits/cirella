@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { ImageUpload } from "@/components/ui/image-upload";
 import type { ImageBlock } from "@/lib/page-blocks";
 import { LinkInput, type LinkTarget } from "./link-input";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /** Bloque «Imagen»: el gráfico entero (contain), su descripción, pie, enlace y título opcionales. */
 export function ImageBlockFields({

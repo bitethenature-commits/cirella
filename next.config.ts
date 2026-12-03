@@ -3,6 +3,9 @@ import { buildEnvSnapshot, securityHeaderOptionsFromEnv, securityHeaders } from 
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Las pruebas e2e necesitan dos builds (el modo del sitio queda fijado al compilar): la plataforma en .next
+  // y la web personal en .next-personal (npm run build:e2e). Sin la variable, como siempre.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   eslint: { ignoreDuringBuilds: true },
   // Sentry se carga solo con SENTRY_DSN (import dinámico en lib/monitoring.ts): fuera del bundle.
   serverExternalPackages: ["@sentry/nextjs"],

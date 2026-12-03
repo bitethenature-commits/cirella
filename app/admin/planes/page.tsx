@@ -7,7 +7,7 @@ import { PRODUCT_TYPE_LABEL, PRODUCT_TYPES } from "@/lib/types";
 import { PageHeader } from "../../panel/ui";
 import { savePlan } from "../actions";
 import { platformOnly } from "../platform-only";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 type PlanRow = Awaited<ReturnType<typeof prisma.plan.findMany>>[number];

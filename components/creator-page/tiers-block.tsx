@@ -56,7 +56,7 @@ export function TiersShow({ b, data }: { b: TiersBlock; data: WebTiers }) {
           look={t.look}
           title={<span id={`nivel-${t.id}`}>{t.title}</span>}
           intro={t.intro || null}
-          badge={t.highlight && b.badge ? b.badge : null}
+          badge={t.highlight && b.badge ? <Tr s={b.badge} /> : null}
           className={t.highlight ? "is-highlight" : ""}
           style={{ animationDelay: `${t.level * 0.15}s` }}
           ariaLabel={t.title}

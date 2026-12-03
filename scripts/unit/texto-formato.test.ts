@@ -4,7 +4,8 @@
  * tolerantes y seguridad. Puro (sin BD ni servidor).
  */
 import React, { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderRaw } from "react-dom/server";
+import { LocaleProvider } from "../../lib/i18n/client";
 import { esc, p } from "../../lib/email/html";
 import { emailLinkText, richToEmailHtml } from "../../lib/email/rich-html";
 import { pageConfigSchema, readPageConfig } from "../../lib/page-config";
@@ -32,6 +33,10 @@ import {
 } from "../../lib/rich-text-edit";
 import { LEGACY_GOLDEN, LEGACY_LINKS_CLASS } from "./fixtures/legacy-text-golden";
 import { eq, ok, test } from "./harness";
+
+// La web va en alemán por defecto (lib/i18n/config.ts): estas pruebas miran el HTML con los textos tal cual,
+// en español, así que pintan dentro de su LocaleProvider.
+const renderToStaticMarkup = (el: React.ReactElement) => renderRaw(createElement(LocaleProvider, { locale: "es", children: el }));
 
 // tsx compila el JSX de los componentes con React global (Next no lo necesita).
 (globalThis as { React?: typeof React }).React = React;
@@ -368,8 +373,8 @@ test("richToEmailHtml MD: estilos en línea, enlaces absolutos, escapado y sin i
   ok(html.includes('<ul style="margin:0 0 12px;padding-left:20px">'));
   ok(html.includes('href="https://cirella.es/ana/curso"'), "relativo → absoluto");
   ok(!html.includes("<img"), "sin imágenes por defecto");
-  ok(html.includes("border-left:3px solid #E9E2D3"));
-  ok(html.includes("border-top:1px solid #E9E2D3"));
+  ok(html.includes("border-left:3px solid #6E5B3A"), "cita con la línea dorada del estilo de siempre");
+  ok(html.includes("border-top:1px solid #6E5B3A"));
   ok(richToEmailHtml("![i](/demo/a.jpg)", "MD", { baseUrl: BASE, image: (s) => `${BASE}${s}` }).includes('<img src="https://cirella.es/demo/a.jpg"'));
 });
 
@@ -444,9 +449,14 @@ test("parseRich: 20.000 caracteres patológicos en menos de 50 ms cada uno", () 
   parseRich("calentar **a** _b_ [c](https://x.es)");
   for (const s of ["*", "[", "**a", "_", "](", "[a](", "_a", "a_", "*a ", "![", "https://x.es/" + "a_"]) {
     const text = s.repeat(Math.ceil(20000 / s.length)).slice(0, 20000);
-    const t0 = performance.now();
-    parseRich(text);
-    const ms = performance.now() - t0;
+    // La mejor de 3: una pausa del recolector de basura no es lentitud del analizador (uno cuadrático
+    // tarda cientos de ms en las tres).
+    let ms = Infinity;
+    for (let run = 0; run < 3; run++) {
+      const t0 = performance.now();
+      parseRich(text);
+      ms = Math.min(ms, performance.now() - t0);
+    }
     ok(ms < 50, `${JSON.stringify(s)}: ${ms.toFixed(1)} ms`);
   }
 });

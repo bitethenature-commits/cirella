@@ -6,7 +6,7 @@ import type { PieceLook } from "@/lib/course-design";
 import { BLOCK_LABEL, isBlockKind, type BlockPart } from "@/lib/lesson-blocks";
 import { LESSON_TEXT_MAX, PART_VIEW_LABEL, partView, type AddPartKind } from "@/lib/lesson-parts";
 import { videoEmbed } from "@/lib/video-embed";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 export type EditorFile = {
   id: string;

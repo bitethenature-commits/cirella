@@ -12,7 +12,7 @@ import { formatDateTime } from "@/lib/tz";
 import { getDeliveryHealth } from "@/lib/watchdog";
 import { Badge, PageHeader } from "../../panel/ui";
 import { discardEmailAction, retryEmailAction, retryEventAction } from "./actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";

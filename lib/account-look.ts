@@ -79,7 +79,7 @@ export const ACC_ACCENT_COLORS: { hex: string; name: string }[] = [
   { hex: "#B8653F", name: "Terracota" },
 ];
 
-const hex = z.unknown().transform((v) => normalizeHex(v));
+const hex = z.unknown().optional().transform((v) => normalizeHex(v));
 const lookSchema = z.object({
   bar: hex,
   page: hex,

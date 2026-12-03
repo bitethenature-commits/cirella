@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { CopyButton } from "@/components/ui/copy-button";
 import { DOMAIN_STATUS, RECORD_HELP, recordShortName, type SendingDomain } from "@/lib/sending-rules";
 import { checkDomain, connectDomain, removeDomain, saveSender, sendSendingTest, type SendingResult } from "./actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 function Note({ r }: { r: SendingResult | null }) {
   if (!r) return null;

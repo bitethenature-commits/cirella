@@ -42,7 +42,7 @@ import {
   type Modality,
 } from "./data/astrology";
 import { CompactSummary, GOLD, INK, LegendDot, ModelFrame, PanelBody, PanelHeading, PanelIdle, PanelLink, PanelRow, ToolButton, cn, describeArc, polar, tap, useShown } from "./model-kit";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useLocale, useT } from "@/lib/i18n/client-models";
 
 /**
  * La carta natal de verdad: con la fecha, la hora y el lugar de nacimiento calcula (en el navegador, con
@@ -168,6 +168,7 @@ export function ChartModel({
   custom,
   onCustomChange,
 }: { profile?: BirthProfile; ownForm?: boolean; compact?: boolean; custom?: CustomChartData; onCustomChange?: (c: CustomChartData) => void } = {}) {
+  const locale = useLocale();
   const ownForm = custom ? false : ownFormProp;
   /** Con `onCustomChange`, la carta a mano se edita sobre la propia rueda: se arrastran los puntos y, al tocarlos, sale su burbuja. */
   const editing = !!custom && !!onCustomChange;
@@ -808,7 +809,7 @@ export function ChartModel({
             {angles && <PanelRow label="Medio Cielo" value={signLink(angles.mc)} />}
             <PanelRow label="Sol" value={signLink(byId.get("sun")!.lon)} />
             <PanelRow label="Luna" value={signLink(byId.get("moon")!.lon)} />
-            <PanelRow label="Aspectos" value={`${aspects.length} dentro del orbe`} />
+            <PanelRow label="Aspectos" value={<Tr s={"{n} dentro del orbe"} vars={{ n: aspects.length }} />} />
           </dl>
         </PanelBody>
       );
@@ -918,7 +919,7 @@ export function ChartModel({
             <strong>
               <Tr s={info.name} />{" "}<Tr s={"en"} />{" "}<Tr s={sign.name} />.
             </strong>{" "}
-            {bodyInSignText(info, sign)}
+            {bodyInSignText(info, sign, locale)}
           </p>
           {b.house && (
             <p
@@ -930,7 +931,7 @@ export function ChartModel({
               <strong>
                 <Tr s={info.name} />{" "}<Tr s={"en la"} />{" "}<Tr s={HOUSES[b.house - 1].name} />.
               </strong>{" "}
-              {bodyInHouseText(info, HOUSES[b.house - 1])}
+              {bodyInHouseText(info, HOUSES[b.house - 1], locale)}
             </p>
           )}
           {b.id === "moon" && resolved.moonRange && (
@@ -988,7 +989,7 @@ export function ChartModel({
             <strong>
               <Tr s={a.name} />{" "}<Tr s={"en"} />{" "}<Tr s={sign.name} />.
             </strong>{" "}
-            {angleInSignText(sign)}
+            {angleInSignText(sign, locale)}
           </p>
           <dl className="mt-6">
             <PanelRow label="Posición" value={signLink(lon)} />

@@ -16,7 +16,8 @@ import { firstPeriodEnd } from "./membership-renewal";
 import { fulfillOrder, type SessionOrderMeta } from "./orders";
 import { canonicalTimezone } from "./timezones";
 import { formatSessionDate, labelToMinutes, zonedTimeToUtc } from "./tz";
-import { et, inMail, requestLocale } from "@/lib/i18n/email";
+import { isLocale } from "@/lib/i18n/config";
+import { et, inMail, recipientLocale, requestLocale, withMailLocale } from "@/lib/i18n/email";
 
 /**
  * Solicitudes: la web no cobra. En vez de pagar, la clienta rellena un formulario (sus datos, un
@@ -107,13 +108,14 @@ export async function createRequest(input: {
 
   // Avisos: a la dueña (con todo) y a la clienta (recibido; se habla por email).
   const tz = product.creator.timezone;
-  const when = slotStart ? formatSessionDate(new Date(slotStart), tz) : group && product.eventStartAt ? formatSessionDate(product.eventStartAt, tz) : null;
+  // La fecha y las líneas, en el idioma de cada email: se escriben dentro de inMail/withMailLocale.
+  const when = () => (slotStart ? formatSessionDate(new Date(slotStart), tz) : group && product.eventStartAt ? formatSessionDate(product.eventStartAt, tz) : null);
   const price = meta.priceCents ? formatPrice(meta.priceCents, product.currency, product.billingInterval) : null;
-  const lines = [
+  const lines = () => [
     { label: "Nombre", value: order.buyerName ?? "" },
     { label: "Email", value: order.buyerEmail },
     ...(meta.phone ? [{ label: "Teléfono", value: meta.phone }] : []),
-    ...(when ? [{ label: "Día y hora", value: when }] : []),
+    ...(when() ? [{ label: "Día y hora", value: when()! }] : []),
     ...(price ? [{ label: "Precio", value: price }] : []),
     ...(meta.message ? [{ label: "Mensaje", value: meta.message }] : []),
     ...(input.intake ? intakeLines(input.intake) : []),
@@ -127,7 +129,7 @@ export async function createRequest(input: {
       title: et("Nueva solicitud"),
       body:
         p(et("<strong>{buyer}</strong> quiere <strong>{productTitle}</strong>.", { buyer: esc(buyer), productTitle: esc(product.title) })) +
-        detailsTable(lines) +
+        detailsTable(lines()) +
         p(
           slotStart
             ? et("Respóndele a este email para hablar del pago. Cuando esté, confírmalo en el panel y recibirá el acceso y la reserva.")
@@ -146,30 +148,36 @@ export async function createRequest(input: {
   });
   const rs = await automationSetting(product.creatorId, "REQUEST_RECEIVED");
   if (rs.enabled) {
-    const custom = customEmail(rs, {
-      nombre: order.buyerName?.trim().split(/\s+/)[0] || null,
-      mi_nombre: product.creator.displayName,
-      producto: product.title,
-      fecha: when,
-    });
+    const custom = () =>
+      customEmail(rs, {
+        nombre: order.buyerName?.trim().split(/\s+/)[0] || null,
+        mi_nombre: product.creator.displayName,
+        producto: product.title,
+        fecha: when(),
+      });
     await enqueueEmail({
       to: order.buyerEmail,
       creatorId: product.creatorId,
       template: "REQUEST_RECEIVED",
       dedupeKey: `request-received:${order.id}`,
       replyTo: product.creator.contactEmail || product.creator.user.email,
-      ...(await inMail(order.buyerEmail, () => ({
-        subject: custom.subject || et("He recibido tu mensaje ✦ {title}", { title: product.title }),
-        html: receivedEmailHtml({
-          brand: product.creator.displayName,
-          buyer: order.buyerName,
-          productTitle: product.title,
-          when,
-          price,
-          message: meta.message ?? null,
-          introHtml: custom.introHtml,
-        }),
-      }))),
+      // En el idioma en que escribió la carta (order.locale): aún no tiene cuenta, y recipientLocale le daría el de la
+      // web por defecto (alemán) aunque la escribiera en español.
+      ...(await withMailLocale(isLocale(order.locale) ? order.locale : await recipientLocale(order.buyerEmail), () => {
+        const c = custom();
+        return {
+          subject: c.subject || et("He recibido tu mensaje ✦ {title}", { title: product.title }),
+          html: receivedEmailHtml({
+            brand: product.creator.displayName,
+            buyer: order.buyerName,
+            productTitle: product.title,
+            when: when(),
+            price,
+            message: meta.message ?? null,
+            introHtml: c.introHtml,
+          }),
+        };
+      })),
     });
   }
   return order;

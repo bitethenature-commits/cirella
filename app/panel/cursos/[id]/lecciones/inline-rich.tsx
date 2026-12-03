@@ -7,7 +7,7 @@ import { normalizeHex } from "@/lib/colors";
 import { LESSON_TEXT_MAX } from "@/lib/lesson-parts";
 import { parseRich, safeLinkHref, type RichBlock, type RichInline } from "@/lib/rich-text";
 import { ALIGN_OPTIONS, SIZE_LABEL } from "./design-panel";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /*
  * El texto de una lección escrito encima, como en Canva: lo que se ve es lo que verá la alumna. Por dentro se guarda

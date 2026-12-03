@@ -7,7 +7,7 @@ import { TimezoneSelect } from "@/components/booking/timezone-select";
 import { Flash } from "@/components/ui/flash";
 import type { IntakeConfig } from "@/lib/intake";
 import { giveManually, type GiveState } from "../../reservas-actions";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 type P = { id: string; title: string; kind: "session" | "workshop" | "reading"; intake: IntakeConfig };
 

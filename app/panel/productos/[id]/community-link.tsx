@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Eye, Plus, UsersRound } from "lucide-react";
 import type { MemberPostState } from "@/lib/community-rules";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * Ficha de una membresía: sus publicaciones ya no se gestionan aquí sino en el estudio Comunidad

@@ -209,10 +209,10 @@ test("validateEnv: en una previsualización de Vercel (VERCEL_ENV=preview) no se
 
 // ── «Lo preparo yo»: su propia renuncia (se prepara en cuanto paga) y lo vende la creadora ──
 
-test("waiverKindFor: digital preparado a mano → se prepara ya; automático → acceso inmediato", () => {
+test("waiverKindFor: un digital siempre se prepara a mano → se prepara ya (aunque diga AUTOMATIC); curso → acceso inmediato", () => {
   eq(waiverKindFor("DIGITAL", "PERSONAL"), "DIGITAL_PREPARED");
-  eq(waiverKindFor("DIGITAL", "AUTOMATIC"), "DIGITAL_IMMEDIATE");
-  eq(waiverKindFor("DIGITAL"), "DIGITAL_IMMEDIATE");
+  eq(waiverKindFor("DIGITAL", "AUTOMATIC"), "DIGITAL_PREPARED");
+  eq(waiverKindFor("DIGITAL"), "DIGITAL_PREPARED");
   eq(waiverKindFor("COURSE", "PERSONAL"), "DIGITAL_IMMEDIATE");
   eq(waiverKindFor("SESSION"), null);
 });

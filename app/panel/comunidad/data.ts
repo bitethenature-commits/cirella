@@ -1,6 +1,7 @@
 import "server-only";
 import { NO_CHARGE_LABEL, type NoChargeProvider } from "@/lib/access-mode";
 import { lastDayText } from "@/lib/access-end";
+import { getT } from "@/lib/i18n/server";
 import { loadFeed } from "@/lib/community";
 import { datetimeLocalValue, memberPostState, scheduleLabel, visibleMemberPostWhere } from "@/lib/community-rules";
 import { communityTiers, type CommunityTier } from "@/lib/community-tiers";
@@ -173,6 +174,7 @@ export type MemberRow = {
 
 /** Miembros de un nivel (acceso directo a esa membresía): activas primero, luego las demás. */
 export async function loadMembers(owner: Owner, tierId: string, now = new Date()): Promise<MemberRow[]> {
+  const t = await getT();
   const db = tenantDb(owner.id);
   const tz = owner.timezone;
   const rows = await db.access.findMany({
@@ -200,9 +202,9 @@ export async function loadMembers(owner: Owner, tierId: string, now = new Date()
     const manual = provider === "manual";
     const origin = sub ? "Suscripción" : provider && provider in NO_CHARGE_LABEL ? NO_CHARGE_LABEL[provider as NoChargeProvider] : provider ? "Pago" : "Dado a mano";
     let until: string;
-    if (!live) until = a.expiresAt ? `Terminó el ${short(a.expiresAt)}` : "Acceso retirado";
-    else if (sub && sub.status !== "CANCELED") until = sub.cancelAtPeriodEnd ? `Termina el ${short(sub.currentPeriodEnd)}` : `Se renueva el ${short(sub.currentPeriodEnd)}`;
-    else until = a.expiresAt ? `Hasta el ${lastDayText(a.expiresAt, tz, now)}` : "Sin fecha de fin";
+    if (!live) until = a.expiresAt ? t("Terminó el {date}", { date: short(a.expiresAt) }) : t("Acceso retirado");
+    else if (sub && sub.status !== "CANCELED") until = sub.cancelAtPeriodEnd ? t("Termina el {date}", { date: short(sub.currentPeriodEnd) }) : t("Se renueva el {date}", { date: short(sub.currentPeriodEnd) });
+    else until = a.expiresAt ? t("Hasta el {date}", { date: lastDayText(a.expiresAt, tz, now) }) : t("Sin fecha de fin");
     const daysLeft = a.expiresAt && !sub ? Math.ceil((a.expiresAt.getTime() - now.getTime()) / 86_400_000) - 1 : null;
     return {
       accessId: a.id,

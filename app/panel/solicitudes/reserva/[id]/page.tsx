@@ -20,7 +20,7 @@ import { clearIntake, setIntakeByOwner } from "../../reservas-actions";
 import { deleteBookingAction } from "../../actions";
 import { ChangeForm } from "./change-form";
 import { MeetingForm } from "./meeting-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 const OK: Record<string, string> = {

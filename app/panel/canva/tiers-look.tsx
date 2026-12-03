@@ -9,7 +9,7 @@ import { resolveTierLook, tierFxLabel, TIER_FRAME_INFO, TIER_FRAMES, TIER_FX, TI
 import type { WebTier, WebTiers } from "@/lib/web-tiers";
 import { saveCanvaTierLook } from "./actions";
 import type { SaveState } from "./canva-ui";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * El diseño de las tarjetas de miembro en Mi página › Hacerte miembro:

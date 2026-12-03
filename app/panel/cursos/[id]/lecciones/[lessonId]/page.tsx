@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { lessonCanvaProps } from "../editor-data";
 import { LessonCanva } from "../lesson-canva";
 
-export const metadata: Metadata = { title: "Editar lección" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Editar lección") };
+}
 
 /** Editor de una lección sobre la vista de alumna (como el Canva de la web), con el índice del curso a la izquierda. */
 export default async function StudioLessonPage({ params, searchParams }: { params: Promise<{ id: string; lessonId: string }>; searchParams: Promise<{ capitulo?: string; nueva?: string }> }) {

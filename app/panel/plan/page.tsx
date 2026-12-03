@@ -11,7 +11,7 @@ import { PageHeader } from "../ui";
 import { changePlan } from "./actions";
 import { formatDate } from "@/lib/tz";
 import { isPersonalMode } from "@/lib/site-mode";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ elegir?: string; ok?: string; error?: string }> }) {
@@ -53,8 +53,8 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
               <p className={`text-sm ${current ? "text-cream/60" : "text-muted"}`}><Tr s={p.tagline} /></p>
               <p className="mt-5 text-3xl font-semibold tracking-tight">{formatMoney(p.priceMonthlyCents)}<span className={`text-base font-normal ${current ? "text-cream/60" : "text-muted"}`}><Tr s={"/mes"} /></span></p>
               <ul className="mt-5 flex-1 space-y-2 text-sm">
-                {planBullets(p).map((b) => (
-                  <li key={b} className="flex gap-2"><Check className={`mt-0.5 h-4 w-4 shrink-0 ${current ? "text-gold" : "text-sage"}`} /><Tr s={b} /></li>
+                {planBullets(p, t).map((b) => (
+                  <li key={b} className="flex gap-2"><Check className={`mt-0.5 h-4 w-4 shrink-0 ${current ? "text-gold" : "text-sage"}`} />{b}</li>
                 ))}
               </ul>
               {!current && (

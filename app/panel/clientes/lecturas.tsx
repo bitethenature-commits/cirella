@@ -3,7 +3,7 @@ import { ChevronRight, Sparkles, Square, SquareCheck } from "lucide-react";
 import { tenantDb } from "@/lib/tenant";
 import { formatDate } from "@/lib/tz";
 import { markReadingSent, unmarkReadingSent } from "../solicitudes/reservas-actions";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /** Las lecturas «Lo preparo yo» pagadas: las que quedan por enviar y las ya hechas. */

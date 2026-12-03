@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { TwoFactorBanner } from "@/components/auth/two-factor-banner";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
@@ -13,7 +14,10 @@ import { ownerUsername } from "@/lib/site-mode";
 import { PanelFrame } from "./frame";
 import { panelNavFlags } from "./nav-flags";
 
-export const metadata: Metadata = { title: "Panel", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Panel"), robots: { index: false } };
+}
 
 /**
  * El panel: sin barra arriba ni a la izquierda. El menú va en los 4 bordes (app/panel/frame.tsx) y el contenido,

@@ -5,10 +5,10 @@ import { DIM_CHAKRAS, DIM_COLOR, DIM_FIGURES, DIM_KEYS, DIM_NOTE, DIMENSIONS, SH
 import { CHAKRA_INFO, type KChakra } from "@/components/models/data/kundalini";
 import { ChakraLotus, FigureDefs, SeatedFigure } from "@/components/models/kundalini-figure";
 import type { AstroLayer } from "@/lib/lesson-blocks";
-import { C, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
+import { C, pieceT, type DiagramProps, type LayerCtx, type SystemPiece, type Tap } from "./common";
 import { at, circ, line, ngon, poly, starPath, type P } from "./geo";
 import { Astrolabe, NIGHT_GOLD, NightChips, NightDefs, NightPanel, STAR, usePrefix } from "./night";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-models";
 
 /**
  * Las dimensiones del ser por partes, de la 3D a la 12D: las diez dimensiones (una figura dentro de otra, como una
@@ -32,22 +32,23 @@ export function dimMine(_layer: DimLayer, _ctx: LayerCtx): string[] {
 
 const CHAKRA_NOTE = "\n\nLos chakras del 8.º al 12.º están por encima de la cabeza (los chakras transpersonales). Las correspondencias cambian según la escuela.";
 
-export function dimPiece(layer: DimLayer, key: string, _ctx: LayerCtx): SystemPiece {
+export function dimPiece(layer: DimLayer, key: string, ctx: LayerCtx): SystemPiece {
+  const t = pieceT(ctx);
   if (layer === "dim-shift") {
-    const t = SHIFT[key as keyof typeof SHIFT] ?? { name: key, kicker: "", meaning: "" };
-    return { glyph: "", name: t.name, kicker: t.kicker, meaning: t.meaning, personal: null };
+    const s = SHIFT[key as keyof typeof SHIFT] ?? { name: key, kicker: "", meaning: "" };
+    return { glyph: "", name: t(s.name), kicker: t(s.kicker), meaning: t(s.meaning), personal: null };
   }
   if (!isDim(key)) return { glyph: "", name: key, kicker: "", meaning: "", personal: null };
   const d = DIMENSIONS[key];
   if (layer === "dim-chakras") {
     const c = DIM_CHAKRAS[key];
-    return { glyph: `${key}D`, name: `${key}D · ${c.name}`, kicker: d.short, meaning: c.meaning + CHAKRA_NOTE, personal: null };
+    return { glyph: `${key}D`, name: `${key}D · ${t(c.name)}`, kicker: t(d.short), meaning: t(c.meaning + CHAKRA_NOTE), personal: null };
   }
   if (layer === "dim-geometry") {
     const f = DIM_FIGURES[key];
-    return { glyph: `${key}D`, name: `${key}D · ${f.name}`, kicker: f.kicker, meaning: f.meaning, personal: null };
+    return { glyph: `${key}D`, name: `${key}D · ${t(f.name)}`, kicker: t(f.kicker), meaning: t(f.meaning), personal: null };
   }
-  return { glyph: `${key}D`, name: d.name, kicker: d.kicker, meaning: `${d.meaning}\n\nSu clave: ${d.key}\n\n${DIM_NOTE}`, personal: null };
+  return { glyph: `${key}D`, name: t(d.name), kicker: t(d.kicker), meaning: [t(d.meaning), t("Su clave: {text}", { text: t(d.key) }), t(DIM_NOTE)].join("\n\n"), personal: null };
 }
 
 /** El nombre de cada parte y lo que se cuenta antes de tocar nada (el modelo principal). */
@@ -308,10 +309,11 @@ const TRANS: Record<string, number> = { t8: 118, t9: 96, t10: 74, t11: 52, t12: 
 const chakraY = (c: string) => (c in TRANS ? TRANS[c] : yOf(CHAKRA_INFO[c as KChakra].y));
 
 function ChakraColumn({ p, selected, tap, label }: { p: string; selected: string; tap: Tap; label: (k: DimKey) => string }) {
+  const tt = useT();
   const sel = isDim(selected) ? selected : null;
   const litChakras = new Set(sel ? DIM_CHAKRAS[sel].chakras : []);
   return (
-    <svg viewBox="0 0 340 392" className="mx-auto block h-auto w-full max-w-[30rem] select-none" role="group" aria-label="Las dimensiones en los chakras">
+    <svg viewBox="0 0 340 392" className="mx-auto block h-auto w-full max-w-[30rem] select-none" role="group" aria-label={tt("Las dimensiones en los chakras")}>
       <NightDefs p={p} />
       <defs>
         <FigureDefs p={p} />

@@ -6,6 +6,7 @@ import { addDays, safeNext } from "./auth-utils";
 import { prisma } from "./db";
 import { appUrl } from "./env";
 import { formatDate } from "./tz";
+import { et } from "@/lib/i18n/email";
 
 /**
  * Enlaces personales de los emails (recibo, acceso al curso, reserva, recordatorio).
@@ -54,9 +55,9 @@ export async function revokeOrderAccess(orderId: string) {
   await prisma.$transaction([prisma.orderLink.deleteMany({ where: { orderId } }), prisma.session.deleteMany({ where: { orderId } })]);
 }
 
-/** Texto bajo el botón de los emails con enlace personal. */
+/** Texto bajo el botón de los emails con enlace personal, en el idioma del email (se llama dentro de inMail). */
 export function orderLinkNote(expiresAt: Date) {
-  return `Este enlace es personal y funciona hasta el ${formatDate(expiresAt, { day: "numeric", month: "long" })}. No lo reenvíes.`;
+  return et("Este enlace es personal y funciona hasta el {fecha}. No lo reenvíes.", { fecha: formatDate(expiresAt, { day: "numeric", month: "long" }) });
 }
 
 /** ¿Ya existe (y no está descartado) el email con esta clave? Evita crear enlaces que nadie recibirá. */

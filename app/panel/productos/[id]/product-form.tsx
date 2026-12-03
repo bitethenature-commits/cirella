@@ -30,7 +30,7 @@ import { useDesktop } from "@/components/panel/use-desktop";
 import type { ProductPageProduct } from "@/components/creator-page/product-page-view";
 import { updateProduct, type ActionState } from "../actions";
 import { DesktopPreview, PreviewButton, PreviewSheet, type PreviewTab, type ProductPreviewContext } from "./product-preview";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 
 export type EditableProduct = {
   id: string;
@@ -258,15 +258,15 @@ export function ProductForm({
                   >
                     <input type="radio" name="accessModeChoice" value={m} checked={access === m} onChange={() => setAccess(m)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0E1024]" />
                     <span>
-                      <span className="block font-semibold">{optionLabel(m)}</span>
-                      <span className="mt-1 block text-xs text-muted">{optionHint(m)}</span>
+                      <span className="block font-semibold"><Tr s={optionLabel(m)} /></span>
+                      <span className="mt-1 block text-xs text-muted"><Tr s={optionHint(m)} /></span>
                     </span>
                   </label>
                 ))}
               </div>
             ) : (
               <p className="text-sm text-muted">
-                <strong className="text-ink">{optionLabel(access)}.</strong> {optionHint(access)}
+                <strong className="text-ink"><Tr s={optionLabel(access)} />.</strong> <Tr s={optionHint(access)} />
               </p>
             )}
             {hiddenPaid && access === "PAID" && (

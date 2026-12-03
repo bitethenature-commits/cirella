@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { UPLOAD_CANCELLED, uploadFile } from "@/components/ui/upload-client";
 import { PAGE_VIDEO_MAX } from "@/lib/page-blocks";
 import type { PostMedia } from "@/lib/posts";
-import { Tr, useT } from "@/lib/i18n/client";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 const ACCEPT = "video/mp4,video/quicktime,.mp4,.mov,.m4v,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.mp3,.m4a,.wav";
 

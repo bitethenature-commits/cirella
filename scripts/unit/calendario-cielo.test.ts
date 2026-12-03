@@ -1,6 +1,5 @@
 /**
- * Calendario de la dueña: el cielo del mes (lib/astro-calendar.ts) y la rejilla en su zona
- * (lib/owner-calendar.ts).
+ * El cielo de cada mes (lib/astro-calendar.ts): lunas, eclipses, conjunciones, estaciones y posiciones.
  *
  * Las fechas de referencia:
  *   · Lunas y eclipses de 2026: tablas de fases de la NASA (Espenak, «Phases of the Moon») y los
@@ -39,8 +38,6 @@ import {
   zodiac,
   type AstroEvent,
 } from "../../lib/astro-calendar";
-import { astroByDay, dayRangeUtc, monthGrid, monthTitle, parseMonthParam, shiftMonth } from "../../lib/owner-calendar";
-import { ALL_VISIBLE, dayMarks, parseVisible, serializeVisible } from "../../lib/calendar-marks";
 import { eq, ok, test } from "./harness";
 
 const MIN = 60_000;
@@ -169,49 +166,6 @@ test("zodiac / formatZodiac: signos en español, grados y minutos truncados", ()
   eq(zodiac(95.5), { sign: 3, deg: 5, min: 30 });
 });
 
-test("monthGrid: semanas de lunes a domingo (octubre de 2026 empieza en jueves)", () => {
-  const g = monthGrid({ year: 2026, month: 10 });
-  eq(g[0], "2026-09-28");
-  eq(g[g.length - 1], "2026-11-01");
-  eq(g.length, 35);
-  const feb = monthGrid({ year: 2027, month: 2 }); // 1-2-2027 es lunes, 28 días
-  eq([feb[0], feb[feb.length - 1], feb.length], ["2027-02-01", "2027-02-28", 28]);
-});
-
-test("parseMonthParam / shiftMonth / monthTitle", () => {
-  eq(parseMonthParam("2026-11", "2026-10-25"), { year: 2026, month: 11 });
-  eq(parseMonthParam("2026-13", "2026-10-25"), { year: 2026, month: 10 });
-  eq(parseMonthParam("<script>", "2026-10-25"), { year: 2026, month: 10 });
-  eq(shiftMonth({ year: 2026, month: 12 }, 1), { year: 2027, month: 1 });
-  eq(shiftMonth({ year: 2026, month: 1 }, -1), { year: 2025, month: 12 });
-  eq(monthTitle({ year: 2026, month: 10 }), "Octubre de 2026");
-});
-
-test("dayRangeUtc: los días en la zona de la dueña (cambio de hora del 25-10-2026 en Madrid)", () => {
-  const r = dayRangeUtc("2026-10-25", "2026-10-25", "Europe/Madrid");
-  eq(r.from.toISOString(), "2026-10-24T22:00:00.000Z");
-  eq(r.to.toISOString(), "2026-10-25T23:00:00.000Z");
-});
-
-test("astroByDay: la luna llena del 26-10-2026 (04:12 UTC) cae el 26 en Madrid y el 25 en Bogotá", () => {
-  const keys = ["2026-10-25", "2026-10-26"];
-  const madrid = astroByDay(keys, "Europe/Madrid");
-  const full = (d: { lines: Parameters<typeof dayMarks>[0] }) => dayMarks(d.lines, ALL_VISIBLE).fullMoon;
-  ok(full(madrid.get("2026-10-26")!) && !full(madrid.get("2026-10-25")!));
-  eq(madrid.get("2026-10-26")!.lines.find((l) => l.kind === "moon"), { kind: "moon", label: "Luna llena", text: "Luna llena en Tauro 2°46′", time: "05:12", detail: "full", groups: ["moon"], mark: true });
-  const bogota = astroByDay(keys, "America/Bogota");
-  ok(full(bogota.get("2026-10-25")!));
-  eq(bogota.get("2026-10-25")!.lines.find((l) => l.kind === "moon")!.time, "23:12");
-});
-
-test("astroByDay: conjunción Sol–Venus del 24-10-2026 con su hora en Madrid; signo de la Luna cada día", () => {
-  const d = astroByDay(["2026-10-24"], "Europe/Madrid").get("2026-10-24")!;
-  const sv = d.lines.find((l) => l.text.startsWith("☌ Sol – Venus"));
-  ok(sv?.text.startsWith("☌ Sol – Venus ℞ en Escorpio 0°"), sv?.text); // conjunción inferior: Venus va retrógrada
-  ok(/^05:\d\d$/.test(sv!.time), sv!.time);
-  ok(d.moon.sign.length > 0);
-});
-
 test("Estaciones de Mercurio en 2026: retrógrado 26-2, 29-6 y 24-10; directo 20-3, 23-7 y 13-11", () => {
   const st = stationsBetween(Y2026.from, Y2026.to).filter((e) => e.kind === "station" && e.body === "Mercury");
   eq(
@@ -264,16 +218,3 @@ test("positionsAt: Sol a Lilith (con asteroides y Nodo Sur) y ℞ (25-10-2026: M
   eq(formatZodiac(p.find((x) => x.body === "Venus")!.lon), "Libra 29°55′");
 });
 
-test("Qué mostrar: marcas del día según los grupos (la Luna no marca conjunciones; asteroides fuera)", () => {
-  const lines = astroByDay(["2026-01-28"], "Europe/Madrid").get("2026-01-28")!.lines;
-  const all = dayMarks(lines, ALL_VISIBLE);
-  ok(lines.some((l) => l.text.startsWith("☌ Sol – Vesta")), "Sol–Vesta el 28-1-2026");
-  const sinAsteroides = dayMarks(lines, { ...ALL_VISIBLE, asteroids: false });
-  eq(all.conjunctions - sinAsteroides.conjunctions, lines.filter((l) => l.kind === "conjunction" && l.mark && l.groups.includes("asteroids")).length);
-  const moonConj = lines.filter((l) => l.kind === "conjunction" && l.groups.includes("moon"));
-  ok(moonConj.every((l) => !l.mark));
-  eq(parseVisible(serializeVisible({ ...ALL_VISIBLE, moon: false })), { ...ALL_VISIBLE, moon: false });
-  eq(parseVisible(null), ALL_VISIBLE);
-  eq(parseVisible("planetas,xx"), ALL_VISIBLE);
-  eq(parseVisible(""), { planets: false, moon: false, asteroids: false, points: false });
-});

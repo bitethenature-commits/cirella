@@ -6,10 +6,13 @@ import { requireCreator } from "@/lib/auth";
 import { tenantDb } from "@/lib/tenant";
 import { PageHeader } from "../../ui";
 import { GiveAccessForm, type GiveProduct } from "./give-access-form";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Dar acceso" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Dar acceso") };
+}
 
 /** «Dar acceso»: a quien haya hablado contigo directamente, sin solicitud previa. Cualquier producto. */
 export default async function GiveAccessPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {

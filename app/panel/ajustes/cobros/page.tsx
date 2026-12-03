@@ -11,7 +11,7 @@ import { getSettings } from "@/lib/settings";
 import { PageHeader } from "../../ui";
 import { openPayoutDashboard } from "./actions";
 import { isPersonalMode } from "@/lib/site-mode";
-import { Tr } from "@/lib/i18n/client";
+import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 export default async function PayoutsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
