@@ -302,6 +302,7 @@ model Creator {
   legalCountry    String    @default("ES") // ISO 3166-1 alfa-2
   legalEmail      String? // email público de contacto (aviso legal y recibos)
   legalRegistry   String? // datos registrales o colegio profesional (opcional)
+  legalRepresentative String? // quien representa a la empresa (Impressum: «Vertreten durch»; opcional)
   // Textos legales personalizados; null = plantilla de lib/legal-templates.ts
   legalTerms      String?
   legalRefunds    String?

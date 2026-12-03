@@ -128,35 +128,97 @@ export function currentLegalDocs(
  * de por medio ni pagos aquí; lo de pago se cobra en otras webs, que tratan esos datos por su cuenta.
  * BORRADOR igual que el resto: revisar con una asesoría de protección de datos.
  */
-export function renderPersonalPrivacy(i: { displayName: string }): string {
-  return `## Qué datos
-Tu nombre y tu email cuando te apuntas a un contenido gratuito o cuando ${i.displayName} te da acceso a algo que compraste en otra web, los contenidos a los que tienes acceso, tu progreso en los cursos y los mensajes que envíes. Si los guardas en «Mi energía», los datos de nacimiento (nombre, fecha, hora y lugar) tuyos y de las personas que añadas.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function renderPersonalPrivacy(_i: { displayName: string }): string {
+  return `## Qué datos tratamos
+• Tu nombre y tu email, cuando creas tu cuenta, te apuntas a un contenido gratuito o la titular te da acceso a algo que compraste en otra web.
+• Los contenidos a los que tienes acceso, tu progreso en los cursos y los mensajes que envías.
+• Si los guardas en «Mi energía», los datos de nacimiento (nombre, fecha, hora y lugar) tuyos y de las personas que añadas.
+• Si te apuntas a las novedades, tu email y la fecha en que lo confirmaste.
+• Al visitar la web, datos técnicos (dirección IP, navegador, página y hora) que el servidor registra por seguridad.
 
-## Para qué y con qué base
-• Darte acceso al contenido que pides y enviarte el enlace para entrar: ejecución de lo que solicitas.
-• Calcular cartas con los datos de nacimiento que guardas en «Mi energía»: consentimiento, que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú; puedes borrarlos cuando quieras desde tu área y se borran del todo.
-• Enviarte novedades, solo si marcas la casilla: consentimiento. Puedes retirarlo cuando quieras desde el enlace de cada email o desde tu cuenta.
-• Contar las visitas de la página de forma agregada y anónima, sin cookies: interés legítimo.
+## Para qué y con qué base legal
+• Darte acceso a tu cuenta y a lo que pides o compraste, y enviarte el enlace para entrar: ejecución del contrato (art. 6.1.b del RGPD).
+• Calcular cartas con los datos de nacimiento que guardas en «Mi energía»: tu consentimiento (art. 6.1.a del RGPD), que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú y puedes borrarlos cuando quieras.
+• Enviarte novedades, solo si te apuntas y lo confirmas: tu consentimiento (art. 6.1.a del RGPD). Puedes retirarlo cuando quieras desde el enlace de cada email o desde tu cuenta.
+• Mantener la web segura y en marcha, y contar las visitas de forma agregada y anónima, sin cookies: interés legítimo (art. 6.1.f del RGPD).
+• Cumplir las obligaciones legales, por ejemplo de contabilidad: obligación legal (art. 6.1.c del RGPD).
+
+## Una empresa con sede en EE. UU.
+La titular de esta web es una empresa con sede en Estados Unidos. Como ofrece sus contenidos a personas de la Unión Europea, trata tus datos según el Reglamento General de Protección de Datos (RGPD), estés donde estés.
 
 ## Pagos en otras webs
 Aquí no se cobra nada ni se guardan datos de tarjetas. Lo que es de pago se compra en la web que indica cada producto (por ejemplo Hotmart, PayPal o Calendly), que trata tus datos de pago como responsable independiente, con su propia política de privacidad.
 
 ## Proveedores
-Para alojar la web, guardar los archivos y enviar los emails se usan proveedores tecnológicos que tratan los datos solo por encargo y con las garantías del Reglamento General de Protección de Datos.
+Para alojar la web, guardar los archivos y enviar los emails se usan proveedores tecnológicos que tratan los datos solo por encargo y con las garantías del Reglamento General de Protección de Datos. Si alguno está fuera del Espacio Económico Europeo, la transferencia se hace con esas garantías (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).
+
+## Vídeos de YouTube y Vimeo
+Cuando ves un vídeo de YouTube o de Vimeo, su reproductor (YouTube en el modo de privacidad mejorada, Vimeo sin seguimiento) recibe tu dirección IP y los datos de tu navegador y los trata según su propia política de privacidad. En la página principal, los vídeos no se cargan hasta que pulsas ▶.
 
 ## Cuánto tiempo
-Mientras mantengas el acceso a los contenidos o hasta que pidas que se borren tus datos. Los de las novedades, hasta que retires tu consentimiento. Los datos de nacimiento guardados, hasta que los borres.
+Mientras tengas tu cuenta o el acceso a los contenidos, o hasta que pidas que se borren tus datos. Los de las novedades, hasta que retires tu consentimiento. Los datos de nacimiento guardados en «Mi energía», hasta que los borres. Los registros técnicos del servidor, solo unos días. Lo que exija la ley (por ejemplo, la contabilidad), el tiempo que marque.
+
+## ¿Tienes que darnos tus datos?
+Sin tu email no podemos crear tu cuenta ni darte acceso. Todo lo demás es voluntario. No tomamos decisiones automatizadas sobre ti ni hacemos perfiles.
 
 ## Tus derechos
-Puedes pedir el acceso, la rectificación, la supresión, la oposición, la limitación y la portabilidad de tus datos escribiendo al email del aviso legal. También puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`;
+Puedes pedir el acceso, la rectificación, la supresión, la limitación y la portabilidad de tus datos, y oponerte a lo que se basa en el interés legítimo, escribiendo al email del aviso legal. Si diste tu consentimiento, puedes retirarlo cuando quieras; lo hecho hasta entonces sigue siendo válido.
+También puedes reclamar ante una autoridad de protección de datos, sobre todo la del país donde vives o trabajas (por ejemplo, en Alemania la de tu estado federado; en Austria, la Datenschutzbehörde; en España, la AEPD).`;
 }
+
+/**
+ * Modo personal sin cobros en la web: lo de pago se paga en otra web, pero lo vende la titular. Qué recibes y
+ * cuándo hay reembolso (membresía mensual sin devolución, cursos y contenido digital que pierden el desistimiento al
+ * empezar, lecturas y sesiones con reembolso hasta 3 días antes). Lo enseña la página legal en «Condiciones y
+ * devoluciones» y lo resume la ficha junto al botón de compra (externalPolicyLine en lib/legal.ts).
+ * BORRADOR: revisar con una asesoría de consumo antes de publicarlo (sobre todo el alemán).
+ */
+export const PERSONAL_TERMS_TEXT = `## Quién vende y cómo se paga
+Los productos de pago los vende la titular indicada en el aviso legal. Se pagan en la web que indica la ficha de cada producto (por ejemplo PayPal o Calendly), con las condiciones de pago de esa web. Aquí se explica qué recibes y cuándo puedes cancelar o recibir un reembolso.
+
+## Tu derecho de desistimiento
+Si compras como consumidora, en general tienes 14 días para desistir de una compra a distancia sin dar explicaciones. En la membresía, los cursos y el contenido digital, ese derecho se pierde en cuanto empieza tu acceso, porque pides empezar ya y confirmas que lo sabes (art. 16 de la Directiva 2011/83/UE). En las lecturas y las sesiones valen las reglas de su apartado.
+
+## Membresía
+• Se paga por meses: cada pago te da 30 días de acceso y se renueva sola hasta que la canceles.
+• Empiezas en cuanto pagas. Al unirte pides empezar ya y confirmas que así pierdes tu derecho de desistimiento. Por eso los pagos ya hechos no se devuelven.
+• Puedes cancelarla cuando quieras: no se vuelve a cobrar y mantienes el acceso hasta el final de los 30 días ya pagados.
+
+## Cursos y contenido digital
+• Tienes acceso en cuanto pagas.
+• Al comprar pides el acceso inmediato y confirmas que así pierdes tu derecho de desistimiento. Una vez que tienes acceso, no hay devolución.
+
+## Lecturas y sesiones: cancelar y cambiar la fecha
+• La fecha se acuerda contigo, siempre que se pueda a partir del día 15 desde el pago.
+• Puedes cancelar con reembolso completo hasta 3 días (72 horas) antes de la fecha. Con menos de 3 días, o si no te presentas, no hay reembolso.
+• Si la fecha cae dentro de tus 14 días de desistimiento, hasta el final de esos 14 días puedes desistir con reembolso completo mientras la sesión no se haya hecho.
+• ¿Necesitas cambiar la fecha? Escribe con al menos 3 días de antelación y buscamos otra.
+• Si es la titular quien cancela la sesión, eliges entre otra fecha o el reembolso completo.
+
+## Cómo cancelar o desistir
+Escribe al email del aviso legal o envía el formulario de desistimiento que encontrarás más abajo. Basta con una declaración clara de tu decisión. La membresía también la puedes cancelar en la web donde la pagaste.
+
+## Reembolsos
+Cuando hay reembolso, te devolvemos el dinero en un máximo de 14 días, por el mismo medio de pago que usaste.
+
+## Atención y ley aplicable
+Escribe al email del aviso legal: respondemos en un máximo de 30 días. Si eres consumidora, conservas siempre la protección que te dan las leyes de tu país de residencia y puedes reclamar ante los tribunales de tu domicilio.`;
+
+/** Las cookies que puede poner la web personal a quien la visita (todas técnicas; las del panel no salen). */
+export const COOKIES_LIST_TEXT = `## Las cookies que usa
+• cirella_lang: recuerda el idioma que eliges. 1 año.
+• cirella_session: mantiene abierta tu sesión cuando entras en tu cuenta. 30 días o hasta que cierras la sesión.
+• cirella_hola: recuerda que ya tienes cuenta, para enseñarte el acceso a entrar. 30 días.
+• cirella_2fa: guarda 10 minutos el paso de la verificación en dos pasos, solo si la tienes activada.
+• cirella_dispositivo: recuerda este dispositivo como de confianza, solo si lo eliges al entrar. 30 días.`;
 
 /** Aviso de la página legal en modo personal sobre los enlaces y códigos de otras marcas. */
 export const PERSONAL_THIRD_PARTY_TEXT = `## Enlaces y códigos de descuento
 Los enlaces y los códigos de descuento de otras marcas llevan a webs que no son de esta página: cada una tiene sus propias condiciones y su propia política de privacidad. Algunos pueden ser enlaces de afiliación: si compras con ellos, puede que se reciba una comisión, sin que te cueste nada más.
 
 ## Productos de pago
-Los productos de pago se compran en la web que indica su ficha (por ejemplo Hotmart, PayPal o Calendly). Las condiciones de venta, los pagos, y los reembolsos son los de esa compra.`;
+Los productos de pago se pagan en la web que indica su ficha (por ejemplo Hotmart, PayPal o Calendly), con las condiciones de pago de esa web. Lo que recibes y cuándo hay reembolso está en «Condiciones y devoluciones», más arriba.`;
 
 /** El mismo aviso en la web personal que cobra: solo lo que se compra fuera va por su cuenta. */
 export const PERSONAL_SALES_THIRD_PARTY_TEXT = `## Enlaces y códigos de descuento
@@ -283,9 +345,9 @@ export function currentPersonalPrivacy(c: { displayName: string; legalPrivacy: s
 
 /**
  * Textos que se guardan como versión aceptada (LegalSnapshot): los mismos que enseña la página
- * legal. En la web personal sin cobros, solo la privacidad personal (aquí no se vende nada: sin
- * condiciones de venta ni reembolsos, y sin plataforma ni pasarela de pago); si cobra, sus
- * condiciones de venta sin plataforma.
+ * legal. En la web personal sin cobros, la privacidad personal y las condiciones y devoluciones de lo que se paga
+ * en otra web (sin reembolsos de una compra aquí, ni plataforma ni pasarela de pago); si cobra, sus condiciones
+ * de venta sin plataforma.
  */
 export function acceptedLegalDocs(
   c: LegalIdentity & { displayName: string; legalTerms: string | null; legalRefunds: string | null; legalPrivacy: string | null },
@@ -293,7 +355,7 @@ export function acceptedLegalDocs(
   kind: LegalKind,
   paymentKeys: readonly string[] = [],
 ): CreatorLegalDocs {
-  if (kind === "personal") return { terms: "", refunds: "", privacy: currentPersonalPrivacy(c) };
+  if (kind === "personal") return { terms: PERSONAL_TERMS_TEXT, refunds: "", privacy: currentPersonalPrivacy(c) };
   if (kind === "personal-sales") return currentPersonalSalesDocs(c, paymentKeys);
   return currentLegalDocs(c, platformName);
 }

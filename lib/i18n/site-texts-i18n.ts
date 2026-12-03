@@ -78,11 +78,12 @@ export const SITE_TEXTS_DE: Record<SiteTextKey, string> = {
   "pg.legal.titleSales": "Impressum und AGB",
   "pg.legal.aviso": "Impressum",
   "pg.legal.condiciones": "Allgemeine Geschäftsbedingungen",
+  "pg.legal.condicionesPersonal": "Bedingungen und Widerruf",
   "pg.legal.reembolsos": "Umtausch und Rückerstattung",
   "pg.legal.privacidad": "Datenschutz",
   "pg.legal.cookies": "Cookies",
   "pg.legal.cookiesText":
-    "Diese Seite setzt keine Tracking-Cookies. Wir zählen Besuche gesammelt und anonym, ohne Cookies. Wir nutzen nur technische Cookies, damit du angemeldet bleibst, wenn du dich in dein Konto einloggst.",
+    "Diese Website verwendet nur technisch notwendige Cookies – keine Werbe- oder Tracking-Cookies. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 TDDDG bzw. Art. 5 Abs. 3 der ePrivacy-Richtlinie). Besuche zählen wir gesammelt und anonym, ohne Cookies.",
   "pg.legal.otras": "Andere Websites",
 };
 
@@ -157,11 +158,12 @@ export const SITE_TEXTS_EN: Record<SiteTextKey, string> = {
   "pg.legal.titleSales": "Legal notice and terms",
   "pg.legal.aviso": "Legal notice",
   "pg.legal.condiciones": "Terms of sale",
+  "pg.legal.condicionesPersonal": "Terms and refunds",
   "pg.legal.reembolsos": "Exchanges and refunds",
   "pg.legal.privacidad": "Privacy",
   "pg.legal.cookies": "Cookies",
   "pg.legal.cookiesText":
-    "This site doesn't set tracking cookies. We count visits in an aggregated, anonymous way, without cookies. We only use technical cookies to keep you logged in if you sign in to your account.",
+    "This website only uses technical cookies that it needs in order to work – no advertising or tracking cookies. That is why no consent is needed (Art. 5(3) of the ePrivacy Directive). Visits are counted in an aggregated, anonymous way, without cookies.",
   "pg.legal.otras": "Other websites",
 };
 

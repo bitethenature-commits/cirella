@@ -67,10 +67,16 @@ export default async function LegalSettingsPage({ searchParams }: { searchParams
       <section className="card space-y-4 p-5 sm:p-6">
         <div>
           <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" /> {kind === "personal" ? t("Tu política de privacidad") : t("Tus condiciones y políticas")}</h2>
-          <p className="mt-1 text-sm text-muted"><Tr s={"Partimos de plantillas pensadas para España. Puedes adaptarlas. Lo que escribas aquí es responsabilidad tuya."} /></p>
+          <p className="mt-1 text-sm text-muted">
+            {kind === "personal"
+              ? t("Partimos de plantillas pensadas para clientas de la Unión Europea. Puedes adaptar la privacidad. Lo que escribas aquí es responsabilidad tuya.")
+              : t("Partimos de plantillas pensadas para España. Puedes adaptarlas. Lo que escribas aquí es responsabilidad tuya.")}
+          </p>
           <p role="note" className="mt-3 rounded-xl border border-gold bg-gold-soft px-3 py-2 text-sm text-ink">
             <strong><Tr s={"Borrador: revísalo con tu asesoría"} /></strong>{" "}<Tr s={"antes de vender. Plantillas versión"} />{" "}<Tr s={LEGAL_TEMPLATE_VERSION} />
-            {kind !== "personal" ? t(" (incluyen la renuncia obligatoria al desistimiento en lo digital, las sesiones a partir del día 15, los talleres sin desistimiento y el reembolso proporcional de las membresías)") : ""}.
+            {kind !== "personal"
+              ? t(" (incluyen la renuncia obligatoria al desistimiento en lo digital, las sesiones a partir del día 15, los talleres sin desistimiento y el reembolso proporcional de las membresías)")
+              : t(" (tu página legal enseña también las condiciones y devoluciones de lo que se paga en otra web: membresía mensual sin devolución, cursos y contenido digital sin desistimiento al empezar, y lecturas y sesiones con reembolso hasta 3 días antes)")}.
           </p>
         </div>
         <LegalDocsEditor

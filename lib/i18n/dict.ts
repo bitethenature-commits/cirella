@@ -56,6 +56,11 @@ function lookup(s: string, locale: "de" | "en"): string {
   return inner === undefined ? s : s.slice(0, s.indexOf(t)) + inner + s.slice(s.indexOf(t) + t.length);
 }
 
+/** La traducción de un texto que está entero en el diccionario (sin trocearlo por párrafos), o null. */
+export function exactEntry(locale: "de" | "en", s: string): string | null {
+  return DICT[s]?.[locale] ?? null;
+}
+
 /** La función `t` de useT/getT: acepta también textos que pueden faltar (los devuelve tal cual). */
 export type TFn = <S extends string | null | undefined>(s: S, vars?: TrVars) => S extends string ? string : S;
 

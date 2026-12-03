@@ -9,7 +9,7 @@ import { ClaimForm } from "@/app/[username]/[slug]/access/claim-form";
 import { ExternalButton } from "@/app/[username]/[slug]/access/external-button";
 import { asAccessMode, externalButtonLabel, externalHost } from "@/lib/access-mode";
 import { digitalContentText, isInstantDelivery } from "@/lib/delivery";
-import { creatorLegalHref } from "@/lib/legal";
+import { creatorLegalHref, externalPolicyLine } from "@/lib/legal";
 import { lessonPartViews } from "@/lib/lesson-parts";
 import { meetingProvider } from "@/lib/meeting-url";
 import { formatPrice } from "@/lib/money";
@@ -112,6 +112,8 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   const free = accessMode === "FREE_EMAIL";
   const external = accessMode === "EXTERNAL" && !!p.externalUrl;
   const externalSite = external ? externalHost(p.externalUrl) : null;
+  // Web personal: junto al precio, cuándo hay reembolso de lo que se paga fuera (las condiciones, en la página legal).
+  const externalPolicy = external && process.env.NEXT_PUBLIC_SITE_MODE?.trim() === "personal" ? externalPolicyLine(type, isInstantDelivery(type, p.deliveryMode)) : null;
   const cta = free ? p.ctaLabel || "Quiero el acceso gratis" : external ? externalButtonLabel(p) : requestCta(type, p.ctaLabel);
   // Oferta activa (lib/offers.ts): solo en lo que se paga aquí. El checkout cobra lo mismo (calculado en el servidor).
   const sale = paid ? saleState(p, now) : null;
@@ -319,6 +321,12 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
           {external && externalSite ? (
             <p className={`cp-muted text-xs ${showPrice ? "" : "mt-6"}`}><Tr s={"Pago en"} />{" "}<Tr s={externalSite} /></p>
           ) : null}
+          {externalPolicy && (
+            <p className="cp-muted mt-1.5 max-w-md text-xs leading-snug" data-refund-policy>
+              <Tr s={externalPolicy} />{" "}
+              <Link href={creatorLegalHref(username, "condiciones")} className="underline underline-offset-4"><Tr s={"Ver condiciones"} /></Link>
+            </p>
+          )}
 
           {workshop && (
             <p className="mt-4 flex items-center gap-2 text-[1.02rem] font-semibold">
@@ -510,7 +518,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
                 <Link href={creatorLegalHref(username, "privacidad")} className="underline underline-offset-4"><Tr s={"Privacidad"} /></Link>
               </span>
             ) : (
-              <span>{externalSite ? `El pago se hace en ${externalSite}, fuera de esta web.` : <Tr s={"El pago se hace fuera de esta web."} />}</span>
+              <span>{externalSite ? <Tr s={"El pago se hace en {site}, fuera de esta web."} vars={{ site: externalSite }} /> : <Tr s={"El pago se hace fuera de esta web."} />}</span>
             )}
           </p>
         </div>

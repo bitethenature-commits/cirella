@@ -82,11 +82,12 @@ export const SITE_TEXTS = {
   "pg.legal.titleSales": "Aviso legal y condiciones",
   "pg.legal.aviso": "Aviso legal",
   "pg.legal.condiciones": "Condiciones de venta",
+  "pg.legal.condicionesPersonal": "Condiciones y devoluciones",
   "pg.legal.reembolsos": "Cambios y reembolsos",
   "pg.legal.privacidad": "Privacidad",
   "pg.legal.cookies": "Cookies",
   "pg.legal.cookiesText":
-    "Esta página no instala cookies de seguimiento. Medimos visitas de forma agregada y anónima, sin cookies. Solo usamos cookies técnicas para mantener tu sesión si entras en tu cuenta.",
+    "Esta web solo usa cookies técnicas, necesarias para que funcione: ninguna de publicidad ni de seguimiento. Por eso no hace falta pedirte permiso (art. 5.3 de la Directiva sobre la privacidad electrónica). Las visitas se cuentan de forma agregada y anónima, sin cookies.",
   "pg.legal.otras": "Otras webs",
 } as const;
 

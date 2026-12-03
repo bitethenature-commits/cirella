@@ -34,6 +34,7 @@ export function legalIdentityOf(c: LegalIdentity): LegalIdentity {
     legalCountry: c.legalCountry,
     legalEmail: c.legalEmail,
     legalRegistry: c.legalRegistry,
+    legalRepresentative: c.legalRepresentative ?? null,
   };
 }
 

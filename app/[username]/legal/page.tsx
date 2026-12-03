@@ -7,9 +7,10 @@ import { LegalText } from "@/components/legal-text";
 import { getCurrentUser } from "@/lib/auth";
 import { formatLegalAddress, legalIdentityComplete, taxIdLabel, creatorLegalHref } from "@/lib/legal";
 import { getLegalSnapshot, legalIdentityOf } from "@/lib/legal-snapshot";
-import { currentLegalKind, signupsOnly } from "@/lib/commerce";
+import { currentLegalKind } from "@/lib/commerce";
 import {
   acceptedLegalDocs,
+  COOKIES_LIST_TEXT,
   PERSONAL_SALES_THIRD_PARTY_TEXT,
   PERSONAL_THIRD_PARTY_TEXT,
   personalPaymentMethodsText,
@@ -33,9 +34,11 @@ type Params = { username: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { username } = await params;
   const data = isPublicUsernameAllowed(username, ownerUsername()) ? await getPublicCreator(username) : null;
-  const heading = signupsOnly() ? "Aviso legal y privacidad" : "Aviso legal y condiciones";
+  const t = await getT();
+  // También sin cobros en la web hay condiciones: las de lo que se paga en otra web.
+  const heading = t("Aviso legal y condiciones");
   return {
-    title: data ? `${heading} · ${data.config.displayName}` : "Aviso legal",
+    title: data ? `${heading} · ${data.config.displayName}` : t("Aviso legal"),
     robots: { index: false },
   };
 }
@@ -44,9 +47,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
  * Aviso legal, condiciones de venta, cambios y reembolsos, privacidad y cookies de una creadora.
  * Con ?v={id}, la versión exacta que aceptó una compra (LegalSnapshot), aunque luego haya cambiado.
  *
- * Modo personal sin cobros (lo de pago se compra en otras webs): aviso legal, privacidad, cookies y
- * un aviso sobre los enlaces y códigos de otras marcas. Sin condiciones de venta ni reembolsos y sin
- * la línea de la plataforma. Modo personal que cobra (Stripe/PayPal de la dueña): además sus
+ * Modo personal sin cobros (lo de pago se compra en otras webs): aviso legal, condiciones y devoluciones de lo que
+ * se paga fuera (PERSONAL_TERMS_TEXT, con el formulario de desistimiento), privacidad, cookies (con la lista) y un
+ * aviso sobre los enlaces y códigos de otras marcas. Sin la línea de la plataforma. Modo personal que cobra (Stripe/PayPal de la dueña): además sus
  * condiciones de venta y reembolsos, también sin plataforma. Una versión aceptada (?v=) se muestra
  * como se aceptó (LegalSnapshotContent.personal / .sales).
  */
@@ -71,8 +74,10 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
   const kind: LegalKind = snapshot ? (snapshot.personal ? (snapshot.sales ? "personal-sales" : "personal") : "platform") : currentLegalKind();
   const docs = snapshot ?? acceptedLegalDocs(creator, platformName, kind, paymentProviderKeys());
   const personal = kind !== "platform";
-  // Sin ventas en la web (personal sin cobros): ni condiciones de venta ni reembolsos.
+  // Sin ventas en la web (personal sin cobros): ni condiciones de venta ni reembolsos de una compra aquí, pero sí las
+  // condiciones y devoluciones de lo que se paga en otra web (una versión aceptada antes de existir, sin ellas).
   const sells = kind !== "personal";
+  const externalTerms = !sells && !!docs.terms;
   const privacy = docs.privacy;
   const complete = legalIdentityComplete(identity);
   // Sus textos propios, con la IA (corregibles en Traducciones); los de partida, con el diccionario.
@@ -91,12 +96,17 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
   const doc = (s: string) => translateLegalDoc(s, locale, docVars);
   const legal = (s: string) => (own.has(s) ? tx(s) : doc(s));
 
+  // Impressum: quién es, quién la representa (empresas), su número fiscal, dónde está y cómo contactar.
+  const company = identity.legalEntityType === "COMPANY";
+  const representative = company ? identity.legalRepresentative?.trim() : "";
   const rows: [string, string][] = [
-    ["Titular", identity.legalName ?? ""],
-    [taxIdLabel(identity.legalEntityType), identity.legalTaxId ?? ""],
-    ["Domicilio", formatLegalAddress(identity)],
+    [company ? "Empresa" : "Titular", identity.legalName ?? ""],
+    ...(representative ? [["Representante legal", representative] as [string, string]] : []),
+    [taxIdLabel(identity.legalEntityType, identity.legalCountry), identity.legalTaxId ?? ""],
+    ["Dirección postal", formatLegalAddress(identity)],
     ["Email", identity.legalEmail ?? ""],
     ...(identity.legalRegistry ? [["Datos registrales", identity.legalRegistry] as [string, string]] : []),
+    ...(personal && representative ? [["Responsable del contenido", representative] as [string, string]] : []),
   ];
 
   return (
@@ -106,7 +116,7 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
           <SiteText texts={config.texts} k="pg.legal.eyebrow" />
         </p>
         <h1 className="cp-display mt-2 text-[2.4rem] leading-tight">
-          <SiteText texts={config.texts} k={sells ? "pg.legal.titleSales" : "pg.legal.title"} />
+          <SiteText texts={config.texts} k={sells || externalTerms ? "pg.legal.titleSales" : "pg.legal.title"} />
         </h1>
 
         {snapshot && (
@@ -139,6 +149,9 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
                   </div>
                 ))}
               </dl>
+              {personal && (
+                <p className="cp-muted mt-3 text-sm"><Tr s={"No estamos obligadas ni dispuestas a participar en un procedimiento de resolución de litigios ante una entidad de conciliación de consumo."} /></p>
+              )}
               {!personal && (
                 <p className="cp-muted mt-3 text-sm"><Tr s={"Plataforma:"} />{" "}<Link href="/legal-notice" className="underline underline-offset-4"><Tr s={platformName} /></Link>{" "}<Tr s={"presta el servicio tecnológico de esta página y de los pagos; no es parte de las compras."} /></p>
               )}
@@ -169,6 +182,20 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
               </>
             )}
 
+            {externalTerms && (
+              <section id="condiciones" className="scroll-mt-20">
+                <h2 className="cp-display text-[1.8rem]">
+                  <SiteText texts={config.texts} k="pg.legal.condicionesPersonal" />
+                </h2>
+                <div className="mt-4">
+                  <LegalText text={doc(docs.terms)} />
+                </div>
+                <h3 className="mt-8 text-[0.95rem] font-semibold"><Tr s={"Formulario de desistimiento"} /></h3>
+                <p className="cp-muted mt-1 text-sm"><Tr s={"Puedes copiarlo y enviarlo por email. No es obligatorio usarlo."} /></p>
+                <pre className="cp-card mt-3 whitespace-pre-wrap p-4 font-sans text-sm">{doc(WITHDRAWAL_FORM_TEXT)}</pre>
+              </section>
+            )}
+
             <section id="privacidad" className="scroll-mt-20">
               <h2 className="cp-display text-[1.8rem]">
                 <SiteText texts={config.texts} k="pg.legal.privacidad" />
@@ -185,6 +212,11 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
               <p className="mt-4 text-[0.92rem] leading-relaxed">
                 <SiteText texts={config.texts} k="pg.legal.cookiesText" multiline />
               </p>
+              {personal && (
+                <div className="mt-4">
+                  <LegalText text={doc(COOKIES_LIST_TEXT)} />
+                </div>
+              )}
             </section>
 
             {personal && (

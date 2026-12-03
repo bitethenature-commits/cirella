@@ -1,5 +1,5 @@
 import type { Locale } from "./config";
-import { tr } from "./dict";
+import { exactEntry, tr } from "./dict";
 
 /**
  * Un texto legal de plantilla (lib/legal-templates.ts) en el idioma de la página, línea a línea con el diccionario
@@ -13,8 +13,10 @@ export function translateLegalDoc(text: string, locale: Locale, vars: Record<str
     .filter(([, v]) => v.trim())
     .sort((a, b) => b[1].length - a[1].length);
   const filled = Object.fromEntries(list.map(([k, v]) => [k, tr(locale, v)]));
-  const whole = tr(locale, text);
-  if (whole !== text) return whole;
+  // Entero solo si está tal cual (el formulario de desistimiento): tr() trocea por párrafos y dejaría a medias los
+  // apartados («## ») y las viñetas («• »), que se buscan sin su marca más abajo.
+  const whole = exactEntry(locale, text);
+  if (whole !== null) return whole;
   return text
     .split("\n")
     .map((line) => {

@@ -10,7 +10,7 @@ import { normalizeDeliveryMode } from "./delivery";
 import { isWorkshopProduct } from "./withdrawal";
 
 /** Versión de las plantillas de textos legales de las creadoras (lib/legal-templates.ts). */
-export const LEGAL_TEMPLATE_VERSION = "2026-11b";
+export const LEGAL_TEMPLATE_VERSION = "2026-12a";
 /** Versión de los Términos del servicio de la plataforma que aceptan las creadoras. */
 export const PLATFORM_TERMS_VERSION = "2026-10-15";
 /** La clienta puede cambiar la fecha de una sesión gratis hasta estas horas antes. */
@@ -28,6 +28,8 @@ export type LegalIdentity = {
   legalCountry: string;
   legalEmail: string | null;
   legalRegistry: string | null;
+  /** Quien representa a la empresa (Impressum: «Vertreten durch»). Opcional; solo en empresas. */
+  legalRepresentative?: string | null;
 };
 
 /** Datos sin los que no se puede vender (el registro o colegio profesional es opcional). */
@@ -51,6 +53,7 @@ export const LEGAL_FIELD_LABEL: Record<keyof LegalIdentity, string> = {
   legalCountry: "país",
   legalEmail: "email de contacto",
   legalRegistry: "datos registrales",
+  legalRepresentative: "representante legal",
 };
 
 /** Países del desplegable de los datos legales (el resto, «Otro» con su código). */
@@ -136,13 +139,15 @@ export function formatLegalAddress(c: Partial<LegalIdentity>): string {
   return country ? `${line}${line ? " " : ""}(${country})` : line;
 }
 
-export function taxIdLabel(entityType: string | undefined) {
+/** Cómo se llama su número fiscal: NIF o CIF en España, EIN en EE. UU. y, en el resto, «Identificación fiscal». */
+export function taxIdLabel(entityType: string | undefined, country?: string | null) {
+  if (country && country !== "ES") return country === "US" ? "EIN" : "Identificación fiscal";
   return entityType === "COMPANY" ? "CIF" : "NIF";
 }
 
 /** «Cirella · NIF 12345678Z» */
 export function sellerLine(c: Partial<LegalIdentity>): string {
-  return `${c.legalName ?? ""} · ${taxIdLabel(c.legalEntityType)} ${c.legalTaxId ?? ""}`.trim();
+  return `${c.legalName ?? ""} · ${taxIdLabel(c.legalEntityType, c.legalCountry)} ${c.legalTaxId ?? ""}`.trim();
 }
 
 /**
@@ -236,6 +241,16 @@ export function sessionChangePolicyText(hours: number = SESSION_CHANGE_NOTICE_HO
 }
 
 export type LegalSection = "aviso" | "condiciones" | "reembolsos" | "privacidad" | "cookies";
+
+/**
+ * Lo que se avisa junto al precio de lo que se paga en otra web (web personal): el resumen de «Condiciones y
+ * devoluciones» (PERSONAL_TERMS_TEXT en lib/legal-templates.ts). Si cambias una regla, cambia los dos.
+ */
+export function externalPolicyLine(type: string, instant: boolean): string {
+  if (type === "MEMBERSHIP") return "Mensual: cada pago da 30 días de acceso. Al empezar pierdes el derecho de desistimiento; puedes cancelar cuando quieras.";
+  if (type === "SESSION") return "Reembolso completo si cancelas hasta 3 días antes de la fecha.";
+  return instant ? "Acceso inmediato: al empezar pierdes el derecho de desistimiento." : "Al empezar a prepararlo pierdes el derecho de desistimiento.";
+}
 
 /** La página legal de la creadora: /legal en la web personal (sin su usuario delante), /<usuaria>/legal en la plataforma. */
 export function creatorLegalHref(username: string, section?: LegalSection): string {

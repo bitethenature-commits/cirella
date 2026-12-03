@@ -15,6 +15,9 @@ export function LegalIdentityFields({ defaults, contactFallback }: { defaults: P
   const known = LEGAL_COUNTRIES.some(([code]) => code === initialCountry);
   const [country, setCountry] = useState(known ? initialCountry : "OTHER");
   const company = entityType === "COMPANY";
+  // Fuera de España el número fiscal tiene otro nombre (EIN en EE. UU.).
+  const spain = country === "ES";
+  const taxLabel = spain ? t("NIF / NIE / CIF") : country === "US" ? t("EIN (número fiscal de la empresa en EE. UU.)") : t("Número de identificación fiscal");
 
   return (
     <div className="space-y-4">
@@ -35,10 +38,21 @@ export function LegalIdentityFields({ defaults, contactFallback }: { defaults: P
       <div>
         <label className="field-label" htmlFor="legalName">{company ? t("Razón social") : t("Nombre y apellidos")}</label>
         <input id="legalName" name="legalName" defaultValue={defaults.legalName ?? ""} required minLength={3} maxLength={120} autoComplete={company ? "organization" : "name"} className="input" />
-        <p className="field-hint"><Tr s={"Tal como aparecen en tu"} />{" "}{company ? t("escritura o en el CIF") : t("DNI o NIE")}.</p>
+        {spain ? (
+          <p className="field-hint"><Tr s={"Tal como aparecen en tu"} />{" "}{company ? t("escritura o en el CIF") : t("DNI o NIE")}.</p>
+        ) : (
+          <p className="field-hint">{company ? t("Tal como aparece en el registro de la empresa (p. ej., «Cirella LLC»).") : t("Tal como aparecen en tu documento de identidad.")}</p>
+        )}
       </div>
+      {company && (
+        <div>
+          <label className="field-label" htmlFor="legalRepresentative"><Tr s={"Representante legal (opcional)"} /></label>
+          <input id="legalRepresentative" name="legalRepresentative" defaultValue={defaults.legalRepresentative ?? ""} maxLength={120} autoComplete="name" className="input" />
+          <p className="field-hint"><Tr s={"Nombre y apellidos de quien representa a la empresa (en una LLC, su «managing member»). Sale en el aviso legal."} /></p>
+        </div>
+      )}
       <div>
-        <label className="field-label" htmlFor="legalTaxId"><Tr s={"NIF / NIE / CIF"} /></label>
+        <label className="field-label" htmlFor="legalTaxId">{taxLabel}</label>
         <input id="legalTaxId" name="legalTaxId" defaultValue={defaults.legalTaxId ?? ""} required maxLength={20} autoCapitalize="characters" spellCheck={false} className="input uppercase" />
       </div>
       <div>
@@ -71,8 +85,8 @@ export function LegalIdentityFields({ defaults, contactFallback }: { defaults: P
           </div>
         )}
       </div>
-      {country !== "ES" && (
-        <p className="rounded-xl bg-[#f8efdc] px-3 py-2 text-xs text-[#8a6420]"><Tr s={"Las plantillas están pensadas para la ley española; revísalas con tu asesoría."} /></p>
+      {!spain && (
+        <p className="rounded-xl bg-[#f8efdc] px-3 py-2 text-xs text-[#8a6420]"><Tr s={"Las plantillas están pensadas para clientas de la Unión Europea; revísalas con tu asesoría."} /></p>
       )}
       <div>
         <label className="field-label" htmlFor="legalEmail"><Tr s={"Email de contacto para clientas"} /></label>
@@ -82,7 +96,7 @@ export function LegalIdentityFields({ defaults, contactFallback }: { defaults: P
       <div>
         <label className="field-label" htmlFor="legalRegistry"><Tr s={"Datos registrales o colegio profesional (opcional)"} /></label>
         <input id="legalRegistry" name="legalRegistry" defaultValue={defaults.legalRegistry ?? ""} maxLength={300} className="input" />
-        <p className="field-hint"><Tr s={"Solo si estás inscrita en un registro o tu profesión está colegiada (p. ej., psicóloga)."} /></p>
+        <p className="field-hint">{company ? t("El registro donde está inscrita la empresa y su número (p. ej., «Wyoming Secretary of State, n.º 2024-001234567»).") : t("Solo si estás inscrita en un registro o tu profesión está colegiada (p. ej., psicóloga).")}</p>
       </div>
     </div>
   );

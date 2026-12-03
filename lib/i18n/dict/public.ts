@@ -181,4 +181,18 @@ export const PUBLIC: DictEntries = {
   Completo: { de: "Ausgebucht", en: "Full" },
   "Enviar mi mensaje a": { de: "Meine Nachricht senden an", en: "Send my message to" },
   "Sin pagar nada aquí · te respondo en persona por email": { de: "Hier ohne Zahlung · ich antworte dir persönlich per E-Mail", en: "No payment here · I'll reply in person by email" },
+  // ── Impressum de la web personal y el aviso de devoluciones junto al precio de lo que se paga fuera ──
+  "Titular": { de: "Inhaberin", en: "Owner" },
+  "Empresa": { de: "Unternehmen", en: "Company" },
+  "Representante legal": { de: "Vertreten durch", en: "Represented by" },
+  "Identificación fiscal": { de: "Steuernummer", en: "Tax ID" },
+  "Dirección postal": { de: "Anschrift", en: "Postal address" },
+  "Responsable del contenido": { de: "Verantwortlich für den Inhalt", en: "Responsible for the content" },
+  "No estamos obligadas ni dispuestas a participar en un procedimiento de resolución de litigios ante una entidad de conciliación de consumo.": { de: "Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.", en: "We are neither obliged nor willing to take part in dispute resolution proceedings before a consumer arbitration body." },
+  "Ver condiciones": { de: "Bedingungen ansehen", en: "See the terms" },
+  "Mensual: cada pago da 30 días de acceso. Al empezar pierdes el derecho de desistimiento; puedes cancelar cuando quieras.": { de: "Monatlich: Jede Zahlung gibt 30 Tage Zugang. Mit dem Start erlischt dein Widerrufsrecht; du kannst jederzeit kündigen.", en: "Monthly: each payment gives 30 days of access. Once you start, you lose your right of withdrawal; you can cancel at any time." },
+  "Reembolso completo si cancelas hasta 3 días antes de la fecha.": { de: "Volle Rückerstattung, wenn du bis 3 Tage vor dem Termin absagst.", en: "Full refund if you cancel up to 3 days before the date." },
+  "Acceso inmediato: al empezar pierdes el derecho de desistimiento.": { de: "Sofortiger Zugang: Mit dem Start erlischt dein Widerrufsrecht.", en: "Immediate access: once you start, you lose your right of withdrawal." },
+  "Al empezar a prepararlo pierdes el derecho de desistimiento.": { de: "Sobald die Vorbereitung beginnt, erlischt dein Widerrufsrecht.", en: "Once preparation begins, you lose your right of withdrawal." },
+  "El pago se hace en {site}, fuera de esta web.": { de: "Die Zahlung erfolgt auf {site}, außerhalb dieser Website.", en: "Payment is made on {site}, outside this website." },
 };
