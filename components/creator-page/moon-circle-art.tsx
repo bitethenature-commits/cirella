@@ -1,5 +1,4 @@
 import { MOON_KIND_LABEL, type MoonCircleSky } from "@/lib/moon-circle-sky";
-import type { ReactNode } from "react";
 import { Tr } from "@/lib/i18n/client";
 
 /** Estrellas fijas (siempre las mismas: nada cambia entre el servidor y el navegador). */
@@ -30,11 +29,12 @@ export function MoonCircleArt({ sky, compact = false }: { sky: MoonCircleSky; co
         ))}
       </svg>
       <p className="cp-moonart-eyebrow"><Tr s={MOON_KIND_LABEL[sky.phase]} /></p>
+      {/* El nombre de la luna para quien no ve el dibujo (un <title> de SVG solo admite texto, no la traducción). */}
+      <span className="sr-only"><SkyTitle sky={sky} /></span>
       {eclipse ? (
-        <EclipseMoon body={eclipse} title={<SkyTitle sky={sky} />} />
+        <EclipseMoon body={eclipse} />
       ) : (
-      <svg className="cp-moonart-moon" viewBox="-60 -60 120 120" role="img">
-        <title><SkyTitle sky={sky} /></title>
+      <svg className="cp-moonart-moon" viewBox="-60 -60 120 120" aria-hidden>
         <defs>
           <radialGradient id={`halo-${sky.phase}`}>
             <stop offset="55%" stopColor={full ? "#f6e7c1" : "#d9b46a"} stopOpacity={full ? 0.35 : 0.18} />
@@ -90,11 +90,10 @@ function SkyTitle({ sky }: { sky: MoonCircleSky }) {
   return <Tr s={"{kind} en {sign}"} vars={{ kind: MOON_KIND_LABEL[sky.phase], sign: sky.sign }} tv />;
 }
 
-function EclipseMoon({ body, title }: { body: "solar" | "lunar"; title: ReactNode }) {
+function EclipseMoon({ body }: { body: "solar" | "lunar" }) {
   const id = `ecl-${body}`;
   return (
-    <svg className="cp-moonart-moon" viewBox="-60 -60 120 120" role="img">
-      <title>{title}</title>
+    <svg className="cp-moonart-moon" viewBox="-60 -60 120 120" aria-hidden>
       <defs>
         {body === "solar" ? (
           <>

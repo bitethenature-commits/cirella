@@ -38,8 +38,8 @@ const MANAGE: Partial<Record<SectionPage | "legal", { href: string; label: strin
   actualidades: { href: "/panel/actualidades", label: "Actualidades" },
   portal: { href: "/panel/portal", label: "Portal de Noticias" },
   ofertas: { href: "/panel/ofertas", label: "Ofertas" },
-  sesiones: { href: "/panel/sesiones", label: "Sesiones y lecturas" },
-  lecturas: { href: "/panel/sesiones", label: "Sesiones y lecturas" },
+  sesiones: { href: "/panel/sesiones", label: "Lecturas y sesiones" },
+  lecturas: { href: "/panel/sesiones", label: "Lecturas y sesiones" },
   legal: { href: "/panel/ajustes/legal", label: "Tus datos legales" },
 };
 

@@ -600,13 +600,13 @@ export function ContentBlocks({
           if (!tiers)
             return (
               <section key={b.id} data-block="tiers" className="cp-line rounded-[var(--r-card)] border border-dashed p-5 text-center">
-                <p className="cp-eyebrow">{b.title || <Tr s={"Niveles de la comunidad"} />}</p>
+                <p className="cp-eyebrow">{b.title || <Tr s={"Membresías"} />}</p>
                 <p className="cp-muted mt-2 text-[0.85rem]"><Tr s={"Aquí salen tus niveles de la comunidad, cada uno con su precio, lo que incluye y su botón."} /></p>
               </section>
             );
           return (
             <section key={b.id} data-block="tiers" aria-label={b.title || undefined} aria-labelledby={b.title ? undefined : `tiers-${b.id}`}>
-              {b.title ? <div className="mb-10 text-center">{bare || luxe ? luxeTitle(b.title) : title(b.title)}</div> : <span id={`tiers-${b.id}`} hidden><Tr s={"Niveles de la comunidad"} /></span>}
+              {b.title ? <div className="mb-10 text-center">{bare || luxe ? luxeTitle(b.title) : title(b.title)}</div> : <span id={`tiers-${b.id}`} hidden><Tr s={"Membresías"} /></span>}
               <TiersShow b={b} data={tiers} />
             </section>
           );

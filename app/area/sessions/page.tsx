@@ -75,7 +75,7 @@ export default async function MySessions() {
   const all = publics.flatMap((d) => d.products.map((p) => ({ p, d, href: `${productPath(d.creator.username, p)}` })));
   const open = new Set([...upcoming.map((b) => b.product.id), ...prepared.map((o) => o.productId)]);
 
-  // Sesiones y lecturas para coger: las cartas de la web, con el diseño de cada web.
+  // Lecturas y sesiones para coger: las cartas de la web, con el diseño de cada web.
   const sessionOffers = all.filter(({ p }) => p.type === "SESSION" && !p.groupSession);
   const readingOffers = all.filter(({ p }) => p.type === "DIGITAL" && p.kindLabel === "Lectura" && !open.has(p.id));
   const oracleCards = (items: typeof all) => {

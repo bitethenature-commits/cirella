@@ -38,7 +38,7 @@ export const AREA_PIECES: AreaPieceDef[] = [
   { key: "courses-empty", label: "Biblioteca vacía", where: "courses", figure: "El libro y sus chispas", glow: true },
   { key: "course-card", label: "Tarjeta de curso", where: "courses" },
   { key: "block-head", label: "Icono de cada apartado", where: "sessions" },
-  { key: "session-row", label: "Sesiones y lecturas", where: "sessions" },
+  { key: "session-row", label: "Lecturas y sesiones", where: "sessions" },
 ];
 export const pieceDef = (k: string) => AREA_PIECES.find((p) => p.key === k) ?? null;
 

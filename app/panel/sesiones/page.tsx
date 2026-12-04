@@ -20,11 +20,11 @@ import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("Sesiones y lecturas") };
+  return { title: t("Lecturas y sesiones") };
 }
 
 /**
- * «Sesiones y lecturas»: las lecturas y las sesiones 1:1, con la misma carta que sale en la web (con los
+ * «Lecturas y sesiones»: las lecturas y las sesiones 1:1, con la misma carta que sale en la web (con los
  * colores de tu web). Toda la carta abre su editor; debajo, si se ve en la web, el orden y Editar. Se
  * piden y se cierran fuera de la web (por email), así que aquí solo se llevan como producto visible.
  */
@@ -48,7 +48,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <PageHeader
-        title={t("Sesiones y lecturas")}
+        title={t("Lecturas y sesiones")}
         subtitle={t("Lo que se ve en tu web, con sus mismas cartas. Se piden con el formulario de solicitud y lo cerráis por email.")}
         actions={
           <>

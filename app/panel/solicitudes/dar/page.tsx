@@ -51,7 +51,7 @@ export default async function GiveAccessPage({ searchParams }: { searchParams: P
       </Link>
       <PageHeader title={t("Dar acceso")} subtitle={t("A cualquiera que haya hablado contigo, sin formulario. Elige qué le das y escribe su email: le llega el enlace para entrar.")} />
       {list.length === 0 ? (
-        <p className="card p-5 text-sm text-muted"><Tr s={"Primero crea algún producto en"} />{" "}<Link href="/panel/sesiones" className="underline"><Tr s={"Sesiones y lecturas"} /></Link>.
+        <p className="card p-5 text-sm text-muted"><Tr s={"Primero crea algún producto en"} />{" "}<Link href="/panel/sesiones" className="underline"><Tr s={"Lecturas y sesiones"} /></Link>.
         </p>
       ) : (
         <GiveAccessForm products={list} customers={customers.map((c) => ({ name: c.name ?? "", email: c.email }))} timeZone={creator.timezone} initialEmail={sp.email} />

@@ -17,7 +17,7 @@ import { getT } from "@/lib/i18n/server";
 
 /**
  * Ya no hay página «Productos»: cada cosa se lleva desde su sitio. Lecturas y sesiones 1:1 en
- * «Sesiones y lecturas», los círculos en «Círculos de la Luna», los cursos en Cursos y las membresías
+ * «Lecturas y sesiones», los círculos en «Círculos de la Luna», los cursos en Cursos y las membresías
  * en Comunidad. Aquí, adónde vuelve cada producto y las cartas de las dos páginas nuevas.
  */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

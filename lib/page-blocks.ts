@@ -41,7 +41,7 @@ export const BLOCK_LABEL: Record<BlockKind, string> = {
   model: "Modelo interactivo",
   pills: "Enlaces en burbuja",
   moonCircles: "Próximos círculos de la luna",
-  tiers: "Niveles de la comunidad",
+  tiers: "Membresías",
 };
 
 /** Burbujas de un bloque «Enlaces en burbuja». */
