@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { useCreatorBranding, usePersonalMode, useSignupsOnly } from "@/components/creator-page/branding-context";
 import { CreatorShell } from "@/components/creator-page/creator-shell";
+import { SiteText } from "@/components/creator-page/site-text";
 import { LogoMark } from "@/components/logo";
 import { SiteMark } from "@/components/site-brand-context";
 import { Tr } from "@/lib/i18n/client";
 
 /**
- * 404 dentro de /{usuaria}. Si la creadora existe (p. ej. un producto retirado), con su plantilla
- * y un enlace a su página; si no, la página neutra de Cirella (en la web personal, con la marca de la dueña).
+ * 404 dentro de /{usuaria}. Si la creadora existe (p. ej. un producto retirado), con su plantilla, su diseño de
+ * «no encontrada» y sus textos (Mi página › Otras páginas › Página no encontrada) y un enlace a su página; si no, la
+ * página neutra de Cirella (en la web personal, con la marca de la dueña).
  */
 export default function CreatorNotFound() {
   const branding = useCreatorBranding();
@@ -17,12 +19,11 @@ export default function CreatorNotFound() {
   if (branding) {
     const { username, config, allowCustom } = branding;
     return (
-      <CreatorShell username={username} config={config} allowCustom={allowCustom} back={false} personal={personal} signupsOnly={signupsOnly}>
+      <CreatorShell page="no-encontrada" username={username} config={config} allowCustom={allowCustom} back={false} personal={personal} signupsOnly={signupsOnly}>
         <main className="relative mx-auto max-w-md px-6 py-20 text-center">
-          <h1 className="cp-display text-3xl"><Tr s={"Este contenido ya no está disponible"} /></h1>
-          <p className="cp-muted mt-3"><Tr s={"Puede que el enlace haya cambiado o que"} />{" "}{config.displayName}{" "}<Tr s={"lo haya retirado."} /></p>
-          <Link className="cp-btn mt-8" href={personal ? "/" : `/${username}`}><Tr s={"Ver la página de"} />{" "}{config.displayName}
-          </Link>
+          <h1 className="cp-display text-3xl"><SiteText texts={config.texts} k="pg.notFound.title" /></h1>
+          <p className="cp-muted mt-3"><SiteText texts={config.texts} k="pg.notFound.text" vars={{ nombre: config.displayName }} /></p>
+          <Link className="cp-btn mt-8" href={personal ? "/" : `/${username}`}><SiteText texts={config.texts} k="pg.notFound.button" vars={{ nombre: config.displayName }} /></Link>
         </main>
       </CreatorShell>
     );

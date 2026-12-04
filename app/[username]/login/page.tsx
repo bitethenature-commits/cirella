@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MagicLinkForm } from "@/components/auth/magic-link-form";
 import { CreatorShell } from "@/components/creator-page/creator-shell";
+import { SiteText } from "@/components/creator-page/site-text";
 import { Flash } from "@/components/ui/flash";
 import { getSession, safeNext } from "@/lib/auth";
 import { isDemoMode } from "@/lib/env";
@@ -46,7 +47,7 @@ export default async function CreatorLoginPage({
   searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ next?: string; error?: string; motivo?: string; modo?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; motivo?: string; modo?: string; "diseno-vivo"?: string }>;
 }) {
   const { username } = await params;
   const sp = await searchParams;
@@ -54,7 +55,8 @@ export default async function CreatorLoginPage({
   const data = await getPublicCreator(username);
   if (!data) redirect(`/login?next=${encodeURIComponent(next)}`);
   const s = await getSession();
-  if (s?.verified && !s.orderId && !sp.error && !sp.motivo) redirect(next);
+  // Dentro de Mi página (la vista en vivo, «diseno-vivo») la dueña ya ha entrado: se queda para cambiar sus textos.
+  if (s?.verified && !s.orderId && !sp.error && !sp.motivo && sp["diseno-vivo"] === undefined) redirect(next);
   const error = sp.error && Object.hasOwn(ERRORS, sp.error) ? ERRORS[sp.error] : null;
   const motivos = data.personal ? MOTIVOS_PERSONAL : MOTIVOS;
   const notice = sp.motivo && Object.hasOwn(motivos, sp.motivo) ? motivos[sp.motivo] : null;
@@ -62,38 +64,42 @@ export default async function CreatorLoginPage({
   const q = (modo?: string) => `${loginPath(data.creator.username)}?next=${encodeURIComponent(next)}${modo ? `&modo=${modo}` : ""}`;
 
   return (
-    <CreatorShell username={data.creator.username} config={data.config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} showAccount={false} showNewsletter={false}>
+    <CreatorShell page="entrar" username={data.creator.username} config={data.config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} showAccount={false} showNewsletter={false}>
       <main className="mx-auto max-w-md px-5 pb-20 pt-12">
         {data.personal && (
           <nav aria-label={(await getT())("Entrar o crear cuenta")} className="cp-card mb-8 grid grid-cols-2 p-1 text-sm" style={{ borderRadius: 999 }}>
             {[
-              { href: q(), label: "Entrar", active: !signup },
-              { href: q("alta"), label: "Crear mi cuenta", active: signup },
+              { href: q(), k: "pg.login.tab" as const, active: !signup },
+              { href: q("alta"), k: "pg.signup.tab" as const, active: signup },
             ].map((t) => (
               <Link
-                key={t.label}
+                key={t.k}
                 href={t.href}
                 aria-current={t.active ? "page" : undefined}
                 className={`flex min-h-11 items-center justify-center rounded-full font-medium transition ${t.active ? "cp-btn" : "cp-muted"}`}
               >
-                <Tr s={t.label} />
+                <SiteText texts={data.config.texts} k={t.k} />
               </Link>
             ))}
           </nav>
         )}
         {signup ? (
           <>
-            <h1 className="cp-display text-[2.6rem] leading-tight"><Tr s={"Crea tu cuenta"} /></h1>
-            <p className="cp-muted mt-3 text-[1.02rem]"><Tr s={"Tu área con todo lo que consigas de"} />{" "}{data.config.displayName}<Tr s={": cursos, sesiones, archivos y novedades."} /></p>
+            <h1 className="cp-display text-[2.6rem] leading-tight"><SiteText texts={data.config.texts} k="pg.signup.title" /></h1>
+            <p className="cp-muted mt-3 text-[1.02rem]"><SiteText texts={data.config.texts} k="pg.signup.text" vars={{ nombre: data.config.displayName }} /></p>
             <div className="cp-card mt-8 p-5">
               <StudentSignupForm username={data.creator.username} ownerName={data.config.displayName} turnstileSiteKey={turnstileSiteKey()} demo={isDemoMode()} />
             </div>
-            <Link href={q()} className="cp-muted mt-6 inline-block text-sm underline-offset-4 hover:underline"><Tr s={"¿Ya tienes cuenta? Entra"} /></Link>
+            <Link href={q()} className="cp-muted mt-6 inline-block text-sm underline-offset-4 hover:underline"><SiteText texts={data.config.texts} k="pg.signup.login" /></Link>
           </>
         ) : (
           <>
-            <h1 className="cp-display text-[2.6rem] leading-tight"><Tr s={"Entra a tu área"} /></h1>
-            <p className="cp-muted mt-3 text-[1.02rem]"><Tr s={"Te enviamos un enlace a tu email para ver"} />{" "}{data.personal ? <Tr s={"tu contenido de"} /> : <Tr s={"lo que compraste a"} />} {data.config.displayName}<Tr s={". Sin contraseñas."} /></p>
+            <h1 className="cp-display text-[2.6rem] leading-tight"><SiteText texts={data.config.texts} k="pg.login.title" /></h1>
+            {data.personal ? (
+              <p className="cp-muted mt-3 text-[1.02rem]"><SiteText texts={data.config.texts} k="pg.login.text" vars={{ nombre: data.config.displayName }} /></p>
+            ) : (
+              <p className="cp-muted mt-3 text-[1.02rem]"><Tr s={"Te enviamos un enlace a tu email para ver"} />{" "}<Tr s={"lo que compraste a"} /> {data.config.displayName}<Tr s={". Sin contraseñas."} /></p>
+            )}
             <div className="cp-card mt-8 p-5">
               <Flash error={error} ok={error ? null : notice} />
               <MagicLinkForm
@@ -105,9 +111,9 @@ export default async function CreatorLoginPage({
               />
             </div>
             <div className="mt-6 flex flex-col items-start gap-2 text-sm">
-              <Link href={`/login?next=${encodeURIComponent(next)}&modo=contrasena`} className="cp-muted underline-offset-4 hover:underline"><Tr s={"¿Tienes contraseña? Entra con ella"} /></Link>
+              <Link href={`/login?next=${encodeURIComponent(next)}&modo=contrasena`} className="cp-muted underline-offset-4 hover:underline"><SiteText texts={data.config.texts} k="pg.login.password" /></Link>
               {data.personal && (
-                <Link href={q("alta")} className="cp-muted underline-offset-4 hover:underline"><Tr s={"¿Aún no tienes cuenta? Créala"} /></Link>
+                <Link href={q("alta")} className="cp-muted underline-offset-4 hover:underline"><SiteText texts={data.config.texts} k="account.signup" /></Link>
               )}
             </div>
           </>

@@ -1,12 +1,9 @@
 "use client";
-import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useCreatorBranding, usePersonalMode, useSignupsOnly } from "@/components/creator-page/branding-context";
-import { CreatorShell } from "@/components/creator-page/creator-shell";
+import { AFTER_PAYMENT, CreatorErrorPage } from "@/components/creator-page/creator-error-page";
 import { ErrorView, useErrorRetry } from "@/components/error-view";
-import { Tr, useT } from "@/lib/i18n/client";
-
-const AFTER_PAYMENT = "Si acababas de pagar, tu compra está a salvo: en unos minutos recibirás un email con tu acceso.";
+import { useT } from "@/lib/i18n/client";
 
 /** Error en la página pública de una creadora (ficha, checkout, confirmación): con su plantilla. */
 export default function CreatorError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -33,18 +30,5 @@ export default function CreatorError({ error, reset }: { error: Error & { digest
       />
     );
 
-  const { username, config, allowCustom } = branding;
-  return (
-    <CreatorShell username={username} config={config} allowCustom={allowCustom} back={false} personal={personal} signupsOnly={signupsOnly}>
-      <main className="relative mx-auto max-w-md px-6 py-20 text-center">
-        <h1 className="cp-display text-3xl"><Tr s={"Vaya, algo ha fallado al cargar esta página"} /></h1>
-        <p className="cp-muted mt-3"><Tr s={"No es culpa tuya. Vuelve a intentarlo en unos segundos."} /></p>
-        {afterPayment && <p className="cp-muted mt-3"><Tr s={AFTER_PAYMENT} /></p>}
-        <button type="button" className="cp-btn mt-8" onClick={onRetry}><Tr s={"Reintentar"} /></button>
-        <Link href={personal ? "/" : `/${username}`} className="mt-4 block text-sm underline"><Tr s={"Volver a la página de"} />{" "}{config.displayName}
-        </Link>
-        {error.digest && <p className="cp-muted mt-8 text-xs"><Tr s={"Código del error:"} />{" "}<Tr s={error.digest} /></p>}
-      </main>
-    </CreatorShell>
-  );
+  return <CreatorErrorPage branding={branding} personal={personal} signupsOnly={signupsOnly} afterPayment={afterPayment} digest={error.digest} onRetry={onRetry} />;
 }

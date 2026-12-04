@@ -12,6 +12,8 @@ import type { IntakeConfig } from "@/lib/intake";
 import { formatPrice } from "@/lib/money";
 import { PRODUCT_TYPE_LABEL, type ProductType } from "@/lib/types";
 import { readingLabel } from "@/lib/course-categories";
+import { SiteText } from "@/components/creator-page/site-text";
+import type { SiteTextKey, SiteTexts } from "@/lib/site-texts";
 import { sendRequest, type RequestState } from "./actions";
 import { Tr, useT } from "@/lib/i18n/client";
 
@@ -37,16 +39,18 @@ type Product = {
   policyLine?: string | null;
 };
 
-/** Cómo funciona, en tres gestos. */
-const STEPS = [
-  { icon: Mail, title: "Me escribes", text: "Este mensaje me llega a mí." },
-  { icon: Moon, title: "Te respondo", text: "Por email, con calma y en persona." },
-  { icon: Sparkles, title: "Lo cerramos", text: "Te cuento cómo pagar y recibes tu acceso." },
+/** Cómo funciona, en tres gestos (sus textos se cambian en Mi página › Otras páginas › Solicitud). */
+const STEPS: { icon: typeof Mail; title: SiteTextKey; text: SiteTextKey }[] = [
+  { icon: Mail, title: "pg.request.step1Title", text: "pg.request.step1" },
+  { icon: Moon, title: "pg.request.step2Title", text: "pg.request.step2" },
+  { icon: Sparkles, title: "pg.request.step3Title", text: "pg.request.step3" },
 ];
 
 /**
  * Solicitud como una carta: la web no cobra. La clienta escribe a la dueña (mensaje, sus datos y, en
- * una sesión, el día y la hora); le llega por email y al panel, y lo hablan por email.
+ * una sesión, el día y la hora); le llega por email y al panel, y lo hablan por email. Sus textos fijos se escriben
+ * encima en Mi página (`texts`); allí, `live` deja el botón de enviar siempre a mano (para escribir en él) y
+ * `previewSent` enseña el «Mensaje enviado» con un ejemplo.
  */
 export function RequestForm({
   product,
@@ -54,12 +58,18 @@ export function RequestForm({
   avatarUrl,
   seller,
   productHref,
+  texts,
+  live = false,
+  previewSent = null,
 }: {
   product: Product;
   creatorName: string;
   avatarUrl: string | null;
   seller: { name: string; legalHref: string };
   productHref: string;
+  texts: SiteTexts | null | undefined;
+  live?: boolean;
+  previewSent?: { name: string; email: string } | null;
 }) {
   const t = useT();
   const [state, action, pending] = useActionState<RequestState, FormData>(sendRequest, undefined);
@@ -98,7 +108,9 @@ export function RequestForm({
     if (state?.sent) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [state]);
 
-  if (state?.sent) {
+  const sent = state?.sent ?? previewSent;
+  if (sent) {
+    const visitor = (state?.sent ? name : (previewSent?.name ?? "")).split(" ")[0];
     return (
       <div className="cp-letter px-6 py-12 text-center sm:px-10" role="status" data-request-sent>
         <div className="cp-envelope" aria-hidden>
@@ -107,14 +119,14 @@ export function RequestForm({
           <div className="cp-envelope-flap" />
           <div className="cp-envelope-seal">✦</div>
         </div>
-        <p className="cp-eyebrow mt-8"><Tr s={"Mensaje enviado"} /></p>
-        <h1 className="cp-display mt-3 text-[2.4rem]"><Tr s={"Te escribiré pronto"} /></h1>
-        <p className="cp-muted mx-auto mt-4 max-w-sm leading-relaxed"><Tr s={"Gracias,"} />{" "}<Tr s={name.split(" ")[0]} /><Tr s={". Ya tengo tu mensaje. Te responderé a"} />{" "}<strong style={{ color: "var(--c-text)" }}>{state.sent.email}</strong>{" "}<Tr s={"para contarte los detalles y cómo hacer el pago."} />{slot && !later ? t(" Tu hora queda guardada mientras lo hablamos.") : ""}
+        <p className="cp-eyebrow mt-8"><SiteText texts={texts} k="pg.sent.eyebrow" /></p>
+        <h1 className="cp-display mt-3 text-[2.4rem]"><SiteText texts={texts} k="pg.sent.title" /></h1>
+        <p className="cp-muted mx-auto mt-4 max-w-sm leading-relaxed"><SiteText texts={texts} k="pg.sent.text" vars={{ nombre: visitor }} />{" "}<strong style={{ color: "var(--c-text)" }}>{sent.email}</strong>{" "}<SiteText texts={texts} k="pg.sent.text2" />{slot && !later ? t(" Tu hora queda guardada mientras lo hablamos.") : ""}
         </p>
-        <p className="cp-letter-greeting mt-6"><Tr s={"Con cariño,"} />{" "}<Tr s={first} /></p>
-        <p className="cp-faint mt-6 text-xs"><Tr s={"Si no ves mi email en unas horas, mira en la carpeta de spam."} /></p>
+        <p className="cp-letter-greeting mt-6"><SiteText texts={texts} k="pg.request.signoff" />{" "}<Tr s={first} /></p>
+        <p className="cp-faint mt-6 text-xs"><SiteText texts={texts} k="pg.sent.spam" /></p>
         <Link href={productHref} className="cp-btn-ghost mt-8">
-          <ArrowLeft className="h-4 w-4" />{" "}<Tr s={"Volver"} /></Link>
+          <ArrowLeft className="h-4 w-4" />{" "}<SiteText texts={texts} k="pg.sent.back" /></Link>
       </div>
     );
   }
@@ -146,9 +158,9 @@ export function RequestForm({
             <Tr s={first[0]} />
           </span>
         )}
-        <p className="cp-eyebrow mt-5"><Tr s={"Escríbeme"} /></p>
-        <h1 className="cp-display mt-2 text-[2.5rem] sm:text-[2.9rem]"><Tr s={"Hablemos de tu camino"} /></h1>
-        <p className="cp-muted mx-auto mt-3 max-w-md leading-relaxed"><Tr s={"Aquí no se paga nada. Cuéntame qué buscas y te responderé yo misma por email para cerrar los detalles."} /></p>
+        <p className="cp-eyebrow mt-5"><SiteText texts={texts} k="pg.request.eyebrow" /></p>
+        <h1 className="cp-display mt-2 text-[2.5rem] sm:text-[2.9rem]"><SiteText texts={texts} k="pg.request.title" /></h1>
+        <p className="cp-muted mx-auto mt-3 max-w-md leading-relaxed"><SiteText texts={texts} k="pg.request.text" /></p>
       </header>
 
       {/* Cómo funciona */}
@@ -158,8 +170,8 @@ export function RequestForm({
             <span className="cp-step-dot">
               <s.icon className="h-4 w-4" />
             </span>
-            <span className="text-[0.82rem] font-semibold"><Tr s={s.title} /></span>
-            <span className="cp-faint hidden text-[0.72rem] leading-snug sm:block"><Tr s={s.text} /></span>
+            <span className="text-[0.82rem] font-semibold"><SiteText texts={texts} k={s.title} /></span>
+            <span className="cp-faint hidden text-[0.72rem] leading-snug sm:block"><SiteText texts={texts} k={s.text} /></span>
           </li>
         ))}
       </ol>
@@ -187,8 +199,7 @@ export function RequestForm({
       {/* La carta */}
       <section className="cp-letter space-y-7 px-5 py-8 sm:px-9 sm:py-10">
         <div>
-          <label htmlFor="message" className="cp-letter-greeting block"><Tr s={"Querida"} />{" "}<Tr s={first} />,
-          </label>
+          <label htmlFor="message" className="cp-letter-greeting block"><SiteText texts={texts} k="pg.request.greeting" vars={{ nombre: first }} /></label>
           <textarea
             id="message"
             name="message"
@@ -213,8 +224,8 @@ export function RequestForm({
 
         {isSession && !workshop && (
           <div className="space-y-3">
-            <p className="cp-letter-greeting !text-[1.2rem]"><Tr s={"¿Cuándo te viene bien?"} /></p>
-            <p className="cp-faint -mt-1 text-xs"><Tr s={"Elige un hueco: te lo guardo mientras lo hablamos."} /></p>
+            <p className="cp-letter-greeting !text-[1.2rem]"><SiteText texts={texts} k="pg.request.when" /></p>
+            <p className="cp-faint -mt-1 text-xs"><SiteText texts={texts} k="pg.request.whenHint" /></p>
             <SlotPicker
               productId={product.id}
               value={slot}
@@ -237,7 +248,7 @@ export function RequestForm({
         )}
 
         <div className="space-y-4">
-          <p className="cp-letter-greeting !text-[1.2rem]"><Tr s={"Con cariño,"} /></p>
+          <p className="cp-letter-greeting !text-[1.2rem]"><SiteText texts={texts} k="pg.request.signoff" /></p>
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <label className="block">
               <span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu nombre"} /></span>
@@ -283,7 +294,7 @@ export function RequestForm({
         {isSession && !sessionReady && <p className="cp-muted text-center text-xs"><Tr s={"Elige un hueco o marca «hablemos la fecha por email»."} /></p>}
         {!privacy && <p className="cp-faint text-center text-xs"><Tr s={"Marca la casilla de privacidad para poder enviarlo."} /></p>}
         {privacy && needsWaiver && !waiver && <p className="cp-faint text-center text-xs"><Tr s={"Marca también la primera casilla para poder enviarlo."} /></p>}
-        <button type="submit" disabled={pending || !sessionReady || full || !privacy || (needsWaiver && !waiver)} className="cp-btn h-14 w-full text-base disabled:opacity-60">
+        <button type="submit" disabled={!live && (pending || !sessionReady || full || !privacy || (needsWaiver && !waiver))} className="cp-btn h-14 w-full text-base disabled:opacity-60">
           {pending ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />{" "}<Tr s={"Enviando tu mensaje…"} /></>
@@ -291,11 +302,11 @@ export function RequestForm({
             t("Completo")
           ) : (
             <>
-              <Send className="h-4 w-4" />{" "}<Tr s={"Enviar mi mensaje a"} />{" "}<Tr s={first} />
+              <Send className="h-4 w-4" />{" "}<SiteText texts={texts} k="pg.request.send" vars={{ nombre: first }} />
             </>
           )}
         </button>
-        <p className="cp-faint text-center text-xs"><Tr s={"Sin pagar nada aquí · te respondo en persona por email"} /></p>
+        <p className="cp-faint text-center text-xs"><SiteText texts={texts} k="pg.request.footer" /></p>
       </div>
     </form>
   );

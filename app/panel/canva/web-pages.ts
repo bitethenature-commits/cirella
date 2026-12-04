@@ -35,6 +35,25 @@ export const AREA_PAGES = [
 ] as const;
 export type AreaPageKey = (typeof AREA_PAGES)[number]["key"];
 
+/**
+ * Otras páginas de la web que salen solas (app/panel/canva/builtin-canva.tsx): la solicitud y lo que se ve al
+ * enviarla, las fichas, lo de dentro de Actualidades, del Portal y de Gifts, entrar y crear cuenta, el 404 y el error.
+ * Se ven de verdad: se cambia su diseño (`design`, su clave en PageConfig.pageThemes; «Mensaje enviado» comparte el
+ * de la solicitud) y sus textos fijos se escriben encima. Empiezan por «_», como las de dentro.
+ */
+export const OTHER_PAGES = [
+  { key: "_solicitud", label: "Solicitud", design: "solicitud", designLabel: "Solicitud" },
+  { key: "_enviado", label: "Mensaje enviado", design: "solicitud", designLabel: "Solicitud y mensaje enviado" },
+  { key: "_fichas", label: "Fichas de producto", design: "productos", designLabel: "Fichas de producto" },
+  { key: "_publicacion", label: "Una publicación", design: "actualidades", designLabel: "Publicaciones" },
+  { key: "_aviso", label: "Un aviso del portal", design: "portal", designLabel: "Avisos del portal" },
+  { key: "_regalo", label: "Un regalo", design: "gifts", designLabel: "Gifts" },
+  { key: "_entrar", label: "Entrar y crear cuenta", design: "entrar", designLabel: "Entrar y crear cuenta" },
+  { key: "_404", label: "Página no encontrada", design: "no-encontrada", designLabel: "Página no encontrada" },
+  { key: "_error", label: "Página de error", design: "error", designLabel: "Página de error" },
+] as const;
+export type OtherPageKey = (typeof OTHER_PAGES)[number]["key"];
+
 /** Una página suya (las que crea ella, la 1:1 y Gifts) tal cual sale en «Mis páginas». */
 export type PanelPage = {
   id: string;
@@ -52,5 +71,12 @@ export type PanelPage = {
 /** El nombre de una página de «Mis páginas» por su clave («» es la portada). */
 export function pageLabel(key: string, pages: PanelPage[]): string {
   if (!key) return "Portada";
-  return WEB_PAGES.find((w) => w.key === key)?.label ?? LEGAL_PAGES.find((l) => l.key === key)?.label ?? AREA_PAGES.find((a) => a.key === key)?.label ?? pages.find((p) => p.slug === key)?.title ?? key;
+  return (
+    WEB_PAGES.find((w) => w.key === key)?.label ??
+    OTHER_PAGES.find((o) => o.key === key)?.label ??
+    LEGAL_PAGES.find((l) => l.key === key)?.label ??
+    AREA_PAGES.find((a) => a.key === key)?.label ??
+    pages.find((p) => p.slug === key)?.title ??
+    key
+  );
 }

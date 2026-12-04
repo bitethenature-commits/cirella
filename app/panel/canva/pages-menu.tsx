@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, FileText, Files, GraduationCap, House, Plus, Scale, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, FileQuestion, FileText, Files, Gift, GraduationCap, House, LogIn, Mail, Megaphone, Newspaper, Plus, Scale, Send, ShoppingBag, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { SITE_PAGE_STATE_LABEL, type SitePageState } from "@/lib/site-pages";
 import { deleteSitePageAction, moveSitePageAction } from "../paginas/actions";
 import { canvaHref } from "./canva-ui";
-import { AREA_PAGES, LEGAL_PAGES, pageLabel, WEB_PAGES, type PanelPage } from "./web-pages";
+import { AREA_PAGES, LEGAL_PAGES, OTHER_PAGES, pageLabel, WEB_PAGES, type OtherPageKey, type PanelPage } from "./web-pages";
 import { Tr } from "@/lib/i18n/client-panel";
 
 const TONE: Record<SitePageState, string> = {
@@ -16,11 +16,24 @@ const TONE: Record<SitePageState, string> = {
   CHANGES: "bg-sand text-muted",
 };
 
+/** El icono de cada una de «Otras páginas». */
+const OTHER_ICON: Record<OtherPageKey, LucideIcon> = {
+  _solicitud: Mail,
+  _enviado: Send,
+  _fichas: ShoppingBag,
+  _publicacion: Newspaper,
+  _aviso: Megaphone,
+  _regalo: Gift,
+  _entrar: LogIn,
+  _404: FileQuestion,
+  _error: TriangleAlert,
+};
+
 const tool = "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-20";
 
 /**
  * «Mis páginas», al principio de la barra del editor: todas las páginas de la web para editarlas aquí (la portada, las
- * que se crean solas, las suyas y las legales). Las suyas se suben, se bajan y se borran; abajo, «Nueva página».
+ * que se crean solas, otras páginas como la solicitud o el 404, las suyas y las legales). Las suyas se suben, se bajan y se borran; abajo, «Nueva página».
  */
 export function PagesMenu({ pages, current, personal, initialOpen = false }: { pages: PanelPage[]; current: string; personal: boolean; initialOpen?: boolean }) {
   const [open, setOpen] = useState(initialOpen);
@@ -79,6 +92,13 @@ export function PagesMenu({ pages, current, personal, initialOpen = false }: { p
             {web.map((w) => (
               <Item key={w.key} href={canvaHref(w.key)} icon={<Sparkles className="h-4 w-4" />} label={w.label} on={current === w.key} state={own.get(w.key)?.state} />
             ))}
+          </Group>
+
+          <Group title="Otras páginas">
+            {OTHER_PAGES.map((o) => {
+              const Icon = OTHER_ICON[o.key];
+              return <Item key={o.key} href={canvaHref(o.key)} icon={<Icon className="h-4 w-4" />} label={o.label} on={current === o.key} />;
+            })}
           </Group>
 
           <Group title="Tus páginas">

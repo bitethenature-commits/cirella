@@ -19,12 +19,14 @@ import { readAreaDesign } from "@/lib/area-design";
 import { communityTiers } from "@/lib/community-tiers";
 import { hasLookColors, readCourseLook } from "@/lib/course-design";
 import { prisma } from "@/lib/db";
-import { areaProductPath } from "@/lib/public-paths";
+import { areaProductPath, loginPath, productPath } from "@/lib/public-paths";
+import { postPath } from "@/lib/posts";
+import { giftPath, portalItemPath } from "@/lib/site-sections";
 import { AreaCanva, type AreaTier } from "../canva/area-canva";
-import { BuiltinCanva } from "../canva/builtin-canva";
+import { BuiltinCanva, type CanvaView } from "../canva/builtin-canva";
 import { HomeCanva, type CanvaCode } from "../canva/home-canva";
 import { PageCanva } from "../canva/page-canva";
-import { AREA_PAGES, LEGAL_PAGES, WEB_PAGES, type PanelPage } from "../canva/web-pages";
+import { AREA_PAGES, LEGAL_PAGES, OTHER_PAGES, WEB_PAGES, type OtherPageKey, type PanelPage } from "../canva/web-pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -42,6 +44,37 @@ const MANAGE: Partial<Record<SectionPage | "legal", { href: string; label: strin
   lecturas: { href: "/panel/sesiones", label: "Lecturas y sesiones" },
   legal: { href: "/panel/ajustes/legal", label: "Tus datos legales" },
 };
+
+/** Lo que se dice abajo en cada una de «Otras páginas», dónde se cambia lo suyo y qué se dice si no hay nada. */
+const OTHER_INFO: Record<OtherPageKey, { hint: string; manage?: { href: string; label: string }; empty?: string }> = {
+  _solicitud: {
+    hint: "Aquí eliges qué producto ver. Los textos con raya y el diseño valen para la solicitud de todos; su nombre, su foto y su precio son de cada producto.",
+    empty: "Aún no tienes productos publicados que se pidan con una solicitud.",
+  },
+  _enviado: {
+    hint: "Así lo ve quien acaba de mandarte una solicitud («Laura» es un ejemplo). Su diseño es el de la solicitud.",
+    empty: "Aún no tienes productos publicados que se pidan con una solicitud.",
+  },
+  _fichas: {
+    hint: "Aquí eliges qué ficha ver. El diseño vale para todas; sus textos son de cada producto y se cambian en su sitio del panel.",
+    empty: "Aún no tienes productos publicados.",
+  },
+  _publicacion: { hint: "El diseño vale para todas tus publicaciones. Lo que dicen se cambia en", manage: { href: "/panel/actualidades", label: "Actualidades" }, empty: "Aún no has publicado nada en Actualidades." },
+  _aviso: { hint: "El diseño vale para todos los avisos. Lo que dicen se cambia en", manage: { href: "/panel/portal", label: "Portal de Noticias" }, empty: "Aún no hay avisos publicados en el Portal de Noticias." },
+  _regalo: { hint: "El diseño vale para todos los regalos y para la página Gifts. Lo que dicen se cambia en", manage: { href: "/panel/pagina?pagina=gifts", label: "Gifts" }, empty: "Aún no hay regalos en tu página Gifts." },
+  _entrar: { hint: "Escribe encima de los textos con raya. Los campos para escribir el email son los mismos en toda la web." },
+  _404: { hint: "Es lo que ve quien llega a una dirección que no existe: un enlace mal escrito o algo que ya quitaste." },
+  _error: { hint: "Es lo que se ve si algo falla al cargar una página de tu web." },
+};
+
+/** El tipo de un producto para elegirlo en «Solicitud» y «Fichas de producto», en el orden de la lista. */
+const PRODUCT_KIND: { label: string; is: (p: { type: string; moonCircle?: boolean }) => boolean }[] = [
+  { label: "Sesión", is: (p) => p.type === "SESSION" && !p.moonCircle },
+  { label: "Lectura", is: (p) => p.type === "DIGITAL" },
+  { label: "Curso", is: (p) => p.type === "COURSE" },
+  { label: "Membresía", is: (p) => p.type === "MEMBERSHIP" },
+  { label: "Círculo de la luna", is: (p) => p.type === "SESSION" && !!p.moonCircle },
+];
 
 /**
  * Mi página, dentro del panel: la web con todo editable encima, en su marco de ordenador o de móvil, y lo que se
@@ -135,6 +168,48 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
       empty = "Aún no tienes membresías: cuando tengas una, aquí se ve por dentro.";
     }
     return <AreaCanva key={area.key} page={area.key} label={area.label} menu={menu} personal={personal} initial={readAreaDesign(saved?.areaDesign)} src={src} tiers={tiers} empty={empty} />;
+  }
+
+  // Otras páginas (la solicitud, entrar, el 404…): se ven de verdad, con lo que se elige ver abajo.
+  const other = OTHER_PAGES.find((o) => o.key === pagina);
+  if (other && data) {
+    const u = creator.username;
+    const products = PRODUCT_KIND.flatMap((k) => data.products.filter((p) => k.is(p)).map((p) => ({ p, kind: k.label })));
+    const productViews = (sub?: "request") =>
+      products.filter(({ p }) => !sub || p.accessMode === "PAID").map(({ p, kind }) => ({ label: `${kind} · ${p.title}`, src: productPath(u, p, sub) }));
+    let views: CanvaView[] = [];
+    if (other.key === "_solicitud") views = productViews("request");
+    else if (other.key === "_enviado") views = productViews("request").slice(0, 1).map((v) => ({ ...v, src: `${v.src}?vista=enviado` }));
+    else if (other.key === "_fichas") views = productViews();
+    else if (other.key === "_publicacion") views = data.posts.map((p) => ({ label: p.title, src: postPath(u, p.slug) }));
+    else if (other.key === "_aviso") views = data.portal.map((i) => ({ label: i.title, src: portalItemPath(u, i.id, personal) }));
+    else if (other.key === "_regalo") views = (data.gifts?.items ?? []).filter((g) => g.slug).map((g) => ({ label: g.title, src: giftPath(u, g.slug, personal) }));
+    else if (other.key === "_entrar") views = [{ label: "Entrar", src: loginPath(u) }, ...(personal ? [{ label: "Crear mi cuenta", src: `${loginPath(u)}?modo=alta` }] : [])];
+    // Una dirección que no existe (ningún producto ni página se llama así): su 404 de verdad.
+    else if (other.key === "_404") views = [{ label: "", src: personal ? "/pagina-no-encontrada" : `/${u}/pagina-no-encontrada` }];
+    else views = [{ label: "", src: `/${u}/_vista-error` }];
+    const info = OTHER_INFO[other.key];
+    const first = views[0]?.src ?? null;
+    return (
+      <BuiltinCanva
+        key={other.key}
+        page={other.key}
+        designKey={other.design}
+        label={other.designLabel}
+        src={first}
+        viewHref={first ?? (personal ? "/" : `/${u}`)}
+        manage={info.manage ?? null}
+        hint={info.hint}
+        empty={info.empty}
+        views={views}
+        menu={menu}
+        personal={personal}
+        design={draft}
+        designPages={designPages}
+        allowCustom={data.allowCustom}
+        texts={data.config.texts ?? {}}
+      />
+    );
   }
 
   // Una página que se crea sola o una parte de la legal: se ve de verdad.

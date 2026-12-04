@@ -24,7 +24,7 @@ export default async function CreatorLayout({ children, params }: { children: Re
     if (d?.creator.published)
       branding = {
         username: d.creator.username,
-        config: { displayName: d.config.displayName, avatarUrl: d.config.avatarUrl, template: d.config.template, theme: d.config.theme },
+        config: { displayName: d.config.displayName, avatarUrl: d.config.avatarUrl, template: d.config.template, theme: d.config.theme, pageThemes: d.config.pageThemes, texts: d.config.texts, pieces: d.config.pieces },
         allowCustom: d.allowCustom,
       };
   } catch {

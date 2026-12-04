@@ -9,7 +9,8 @@ import type { PageConfig } from "@/lib/page-config";
  */
 export type CreatorBranding = {
   username: string;
-  config: Pick<PageConfig, "displayName" | "avatarUrl" | "template" | "theme">;
+  /** Con su diseño de cada página y sus textos fijos: el 404 y el error también se cambian en Mi página. */
+  config: Pick<PageConfig, "displayName" | "avatarUrl" | "template" | "theme" | "pageThemes" | "texts" | "pieces">;
   allowCustom: boolean;
 } | null;
 

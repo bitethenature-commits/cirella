@@ -24,8 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Formulario de solicitud (en vez de pagar): /{usuario}/{producto}/request. */
-export default async function RequestPage({ params }: { params: Promise<{ username: string; slug: string }> }) {
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ username: string; slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { username, slug } = await params;
+  const sp = await searchParams;
   const data = await getPublicProduct(username, slug);
   if (!data) {
     // Un nombre de antes (lib/renamed-slugs.ts): lleva al formulario del nombre nuevo.
@@ -66,7 +67,7 @@ export default async function RequestPage({ params }: { params: Promise<{ userna
   const intakePrefill = lastBirth ? intakeFormValues({ v: 1, birth: lastBirth, answers: [] }) : undefined;
 
   return (
-    <CreatorShell page="productos" username={username} config={data.config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} sellerName={statement.name} showNewsletter={false}>
+    <CreatorShell page="solicitud" username={username} config={data.config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} sellerName={statement.name} showNewsletter={false}>
       <main className="mx-auto max-w-xl px-4 pb-16 pt-6 sm:pt-10">
         <RequestForm
           product={{
@@ -93,6 +94,11 @@ export default async function RequestPage({ params }: { params: Promise<{ userna
           avatarUrl={data.config.avatarUrl}
           seller={{ name: data.creator.legalName ?? data.config.displayName, legalHref: creatorLegalHref(username) }}
           productHref={productHref}
+          texts={data.config.texts}
+          // Mi página › Otras páginas: la dueña la ve para cambiar sus textos y su diseño (y su «Mensaje enviado»).
+          // «diseno-vivo»: LIVE_DESIGN_PARAM (components/creator-page/live-design.tsx, un módulo de cliente).
+          live={isOwner && sp["diseno-vivo"] !== undefined}
+          previewSent={isOwner && sp.vista === "enviado" ? { name: "Laura", email: "laura@email.com" } : null}
         />
       </main>
       <TrackOnMount creatorId={data.creator.id} type="CHECKOUT_STARTED" productId={p.id} disabled={isOwner} />
