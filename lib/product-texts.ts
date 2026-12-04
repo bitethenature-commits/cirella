@@ -7,7 +7,8 @@
 export type StudioKind = "reading" | "session" | "circle";
 /** La luna de un círculo elegida a mano: nueva, llena o eclipse, su signo y su frase (lib/moon-circle-sky.ts). */
 export type MoonChoice = { phase: "new" | "full" | "eclipse"; sign: string; phrase: string };
-export type PageTexts = { perks: string[]; icons: string[]; steps: string[]; cardCta: string; moon?: MoonChoice | null };
+/** `titlePrefix` (solo círculos de la luna): lo de delante de su título, igual en todos (lib/circle-title.ts). */
+export type PageTexts = { perks: string[]; icons: string[]; steps: string[]; cardCta: string; moon?: MoonChoice | null; titlePrefix?: string };
 
 const ZODIAC = ["Aries", "Tauro", "Géminis", "Cáncer", "Leo", "Virgo", "Libra", "Escorpio", "Sagitario", "Capricornio", "Acuario", "Piscis"];
 
@@ -94,7 +95,8 @@ export function parsePageTexts(raw: FormDataEntryValue | null, kind: StudioKind)
     const v = JSON.parse(raw);
     const r = readPageTexts(v, kind);
     const d = defaultPageTexts(kind);
-    return { perks: r.perks ?? d.perks, icons: r.icons ?? d.icons, steps: r.steps ?? d.steps, cardCta: r.cardCta ?? d.cardCta, moon: kind === "circle" ? readMoonChoice(v) : null };
+    const prefix = kind === "circle" && v && typeof v.titlePrefix === "string" ? v.titlePrefix.trim().slice(0, 60) : "";
+    return { perks: r.perks ?? d.perks, icons: r.icons ?? d.icons, steps: r.steps ?? d.steps, cardCta: r.cardCta ?? d.cardCta, moon: kind === "circle" ? readMoonChoice(v) : null, ...(prefix ? { titlePrefix: prefix } : {}) };
   } catch {
     return null;
   }

@@ -13,6 +13,7 @@ import { MOON_KIND_ICON, MOON_KIND_LABEL, MOON_KINDS, moonCircleSky, moonPhrase,
 import { SIGNS, SIGN_GLYPHS } from "@/lib/astro-calendar";
 import { PRODUCT_TESTIMONIALS_MAX, type ProductTestimonial } from "@/lib/product-testimonials";
 import { CARD_CTA_MAX, PERK_ICON_KEYS, type PageTexts, type StudioKind } from "@/lib/product-texts";
+import { CIRCLE_TITLE_PREFIX_DEFAULT, CIRCLE_TITLE_PREFIX_MAX, circleTitle, moonTitle } from "@/lib/circle-title";
 import { PERK_ICONS, perkIcon } from "@/components/creator-page/perk-icons";
 import { OracleSide } from "@/components/creator-page/oracle-card";
 import { updateProduct, type ActionState } from "../actions";
@@ -72,6 +73,29 @@ export type StudioProduct = {
 };
 
 const ROMAN = ["I", "II", "III", "IV"];
+
+/**
+ * En un círculo de la luna, los pasos III, IV y V (su página, su texto en la membresía y sus opiniones) son iguales en
+ * todos los círculos: van plegados, porque al crear uno solo se tocan el I y el II. Si se abren y se cambian, al guardar
+ * cambian en todos. En lo demás (lecturas, sesiones), los pasos van tal cual.
+ */
+function SharedSteps({ on, children }: { on: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <details className="group">
+      <summary className="cp-card mx-auto flex max-w-3xl cursor-pointer list-none items-center gap-4 p-5 transition hover:-translate-y-0.5 [&::-webkit-details-marker]:hidden">
+        <span className="cp-gold text-[1.4rem] leading-none" aria-hidden>✦</span>
+        <span className="min-w-0 flex-1">
+          <span className="cp-display block text-[1.5rem] leading-tight"><Tr s={"Igual en todos los círculos"} /></span>
+          <span className="cp-muted block text-sm"><Tr s={"Pasos III, IV y V: su página, su texto en la membresía y las opiniones. Lo pones una vez; si lo cambias aquí, al guardar cambia en todos los círculos."} /></span>
+        </span>
+        <span className="cp-gold shrink-0 text-sm font-semibold underline underline-offset-4 group-open:hidden"><Tr s={"Abrir"} /></span>
+        <span className="cp-gold hidden shrink-0 text-sm font-semibold underline underline-offset-4 group-open:inline"><Tr s={"Cerrar"} /></span>
+      </summary>
+      <div className="mt-20 space-y-20">{children}</div>
+    </details>
+  );
+}
 
 function GoldStar({ className = "", left = false }: { className?: string; left?: boolean }) {
   return (
@@ -194,6 +218,10 @@ export function ReadingStudio({
     setMoonPhase(phase);
     setMoonSign(sign);
   };
+  // Su título se escribe solo: lo de delante (igual en todos los círculos) y su luna (lib/circle-title.ts).
+  const [prefix, setPrefix] = useState(product.texts.titlePrefix ?? CIRCLE_TITLE_PREFIX_DEFAULT);
+  const shownTitle = moonMode ? circleTitle(prefix, { phase: moonPhase, sign: moonSign }) : title;
+  const moonLine = moonTitle({ phase: moonPhase, sign: moonSign });
   const chosenSky = moonSkyFor(moonPhase, moonSign, moonText, eventDate ? new Date(`${eventDate}T${eventTime || "19:00"}:00`) : null);
   // Su publicación en la membresía (lib/circle-post.ts): su texto y el botón del enlace.
   const [postBody, setPostBody] = useState(circlePost.body);
@@ -205,7 +233,7 @@ export function ReadingStudio({
   const cardPost: CardPost = {
     id: "vista",
     productId: "vista",
-    title: title || "Tu círculo",
+    title: shownTitle || "Tu círculo",
     body: postBody,
     bodyFormat: null,
     kind: "CIRCULO_LUNAR",
@@ -278,7 +306,7 @@ export function ReadingStudio({
       <input type="hidden" name="id" value={product.id} />
       <input type="hidden" name="imageUrl" value={image ?? ""} />
       <input type="hidden" name="emoji" value={moonMode ? MOON_KIND_ICON[moonPhase] : product.emoji} />
-      <input type="hidden" name="title" value={title} />
+      <input type="hidden" name="title" value={shownTitle} />
       <input type="hidden" name="summary" value={summary} />
       <input type="hidden" name="price" value={price} />
       <input type="hidden" name="ctaLabel" value={cta} />
@@ -298,7 +326,7 @@ export function ReadingStudio({
           <input type="hidden" name="joinLabel" value={joinLabel} />
         </>
       )}
-      <input type="hidden" name="pageTexts" value={JSON.stringify({ perks, icons, steps, cardCta, ...(moonMode ? { moon: { phase: moonPhase, sign: moonSign, phrase: moonText.trim() === moonPhrase(moonPhase, moonSign) ? "" : moonText.trim() } } : {}) })} />
+      <input type="hidden" name="pageTexts" value={JSON.stringify({ perks, icons, steps, cardCta, ...(moonMode ? { moon: { phase: moonPhase, sign: moonSign, phrase: moonText.trim() === moonPhrase(moonPhase, moonSign) ? "" : moonText.trim() }, titlePrefix: prefix.trim() } : {}) })} />
       {kind !== "reading" && (
         <>
           <input type="hidden" name="groupSession" value={circle ? "on" : ""} />
@@ -488,6 +516,8 @@ export function ReadingStudio({
             </Step>
             )}
 
+            {/* III, IV y V: en un círculo de la luna, iguales en todos (lib/circle-template.ts), plegados. */}
+            <SharedSteps on={moonMode}>
             {/* III · La ficha */}
             <Step
               n={3}
@@ -517,7 +547,15 @@ export function ReadingStudio({
                       <Tr s={kindWord} />
                     </span>
                   </div>
-                  <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required placeholder={t("Lectura de carta natal")} className={`cp-display cp-thin relative z-[2] mt-5 w-full px-1 text-[2.5rem] leading-[1.05] ${inline}`} aria-label={t("Título")} />
+                  {moonMode ? (
+                    <div className="relative z-[2] mt-5">
+                      <input value={prefix} onChange={(e) => setPrefix(e.target.value.slice(0, CIRCLE_TITLE_PREFIX_MAX))} placeholder={CIRCLE_TITLE_PREFIX_DEFAULT} className={`cp-display cp-thin w-full px-1 text-[2.5rem] leading-[1.05] ${inline}`} aria-label={t("El principio del título, igual en todos los círculos")} />
+                      <p className="cp-display cp-gold mt-1 px-1 text-[1.7rem] leading-tight">· {moonLine}</p>
+                      <p className="cp-muted mt-1 px-1 text-xs"><Tr s={"Lo de después del punto se pone solo: es la luna del paso II."} /></p>
+                    </div>
+                  ) : (
+                    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required placeholder={t("Lectura de carta natal")} className={`cp-display cp-thin relative z-[2] mt-5 w-full px-1 text-[2.5rem] leading-[1.05] ${inline}`} aria-label={t("Título")} />
+                  )}
                   <GoldStar left className="mt-4" />
                   {circle && dateLine && (
                     <p className="mt-4 flex items-center gap-2.5 text-[1.05rem] first-letter:uppercase">
@@ -674,12 +712,13 @@ export function ReadingStudio({
                       </div>
                       <p className="mt-3 text-[0.7rem] uppercase tracking-[0.24em] text-muted"><Tr s={publishedLine} /></p>
                       <input
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        maxLength={100}
-                        aria-label={t("Título")}
+                        value={prefix}
+                        onChange={(e) => setPrefix(e.target.value.slice(0, CIRCLE_TITLE_PREFIX_MAX))}
+                        placeholder={CIRCLE_TITLE_PREFIX_DEFAULT}
+                        aria-label={t("El principio del título, igual en todos los círculos")}
                         className={`vip-gold display mx-auto mt-3 block w-full max-w-2xl px-2 text-center text-[2.3rem] leading-[1.05] sm:text-[3rem] ${inline}`}
                       />
+                      <p className="vip-gold display mt-1 text-[1.6rem] leading-tight sm:text-[2rem]">· {moonLine}</p>
                       <Ornament className="mt-5" />
                     </header>
                     {cardPost.eventAt && (
@@ -744,6 +783,7 @@ export function ReadingStudio({
                 )}
               </div>
             </Step>
+            </SharedSteps>
           </>
         )}
       </div>

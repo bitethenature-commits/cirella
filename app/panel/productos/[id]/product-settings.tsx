@@ -38,6 +38,7 @@ import { ReadingStudio } from "./reading-studio";
 import { productTopics } from "@/lib/course-categories";
 import { readProductTestimonials } from "@/lib/product-testimonials";
 import { defaultPageTexts, readMoonChoice, readPageTexts, studioKindOf } from "@/lib/product-texts";
+import { readTitlePrefix } from "@/lib/circle-title";
 import { CIRCLE_JOIN_DEFAULT, circlesMembership } from "@/lib/circle-post";
 import { prisma } from "@/lib/db";
 import { meetingProvider } from "@/lib/meeting-url";
@@ -180,7 +181,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
             texts: (() => {
               const own = readPageTexts(product.pageTexts, studioKind);
               const d = defaultPageTexts(studioKind, meetingProvider(product.meetingUrl) === "zoom" || !product.meetingUrl ? "Por Zoom" : "Por videollamada");
-              return { perks: own.perks ?? d.perks, icons: own.icons ?? d.icons, steps: own.steps ?? d.steps, cardCta: own.cardCta ?? d.cardCta, moon: readMoonChoice(product.pageTexts) };
+              return { perks: own.perks ?? d.perks, icons: own.icons ?? d.icons, steps: own.steps ?? d.steps, cardCta: own.cardCta ?? d.cardCta, moon: readMoonChoice(product.pageTexts), titlePrefix: readTitlePrefix(product.pageTexts) };
             })(),
             moonCircle: product.moonCircle,
             eventDate: product.eventStartAt ? dateKeyInTz(product.eventStartAt, creator.timezone) : "",

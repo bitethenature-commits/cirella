@@ -48,6 +48,8 @@ import { productListHref } from "./list-href";
 import { parseProductTestimonials } from "@/lib/product-testimonials";
 import { parsePageTexts, studioKindOf } from "@/lib/product-texts";
 import { deleteCirclePost, syncCirclePost } from "@/lib/circle-post";
+import { applyCircleTemplate, circleMoon, circleTemplate } from "@/lib/circle-template";
+import { circleTitle } from "@/lib/circle-title";
 
 export type ActionState = { ok?: string; error?: string } | undefined;
 
@@ -97,6 +99,8 @@ export async function createProduct(form: FormData) {
   // Su dirección, en inglés y sencilla (/courses/new-course…); se cambia en sus ajustes.
   const slugs: Record<ProductType, string> = { DIGITAL: "new-product", SESSION: "new-session", COURSE: "new-course", MEMBERSHIP: "new-membership" };
   const slugBase = moon ? "new-circle" : group ? "new-live-workshop" : type === "DIGITAL" ? "new-reading" : slugs[type];
+  // Un círculo de la luna nace con lo común a todos (su página, su texto en la membresía y sus opiniones: lib/circle-template.ts).
+  const template = moon ? await circleTemplate(creator.id) : null;
   const product = await db.product.create({
     data: {
       creatorId: creator.id,
@@ -121,8 +125,23 @@ export async function createProduct(form: FormData) {
       emoji: group ? "🌙" : { DIGITAL: "✨", SESSION: "🔮", COURSE: "📖", MEMBERSHIP: "💫" }[type],
       // «Nuevo curso» desde una temática de Cursos: ya con ella.
       ...(type === "COURSE" ? { courseCategory: asCourseCategory(form.get("courseCategory")) } : {}),
+      ...(template ? template.product : {}),
     },
   });
+  // Su publicación en la membresía de los círculos, ya con el texto y el botón de siempre (como borrador).
+  if (moon && template) {
+    await syncCirclePost({
+      creatorId: creator.id,
+      productId: product.id,
+      title: product.title,
+      published: false,
+      eventAt: null,
+      meetingUrl: null,
+      body: template.post?.body ?? product.summary ?? "",
+      joinLabel: template.post?.joinLabel ?? "",
+      pageTexts: JSON.stringify(product.pageTexts ?? {}),
+    });
+  }
   if (type === "COURSE") await db.courseModule.create({ data: { creatorId: creator.id, productId: product.id, title: "Módulo 1", sortOrder: 0 } });
   // «Nuevo curso» desde Cursos: se abre directamente en el estudio.
   if (type === "COURSE" && form.get("next") === "cursos") {
@@ -276,12 +295,16 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
   }
   const description = d.description ? normalizeNewlines(d.description) : null;
   const descriptionFormat = formatToStore(description, d.descriptionFormat, product.descriptionFormat);
+  // Círculo de la luna: su título se escribe solo, con lo de delante (igual en todos) y su luna (lib/circle-title.ts).
+  const moonSave = product.type === "SESSION" && wantsGroup && d.moonCircle === "on" && form.get("circlePostField") === "1";
+  const moonTexts = moonSave ? parsePageTexts(form.get("pageTexts"), "circle") : null;
+  const title = moonSave ? circleTitle(moonTexts?.titlePrefix ?? "", moonTexts?.moon ?? circleMoon({ pageTexts: null, eventStartAt })) : d.title;
   const featured = d.featured === "on";
   if (featured && !product.featured) await db.product.updateMany({ where: { featured: true }, data: { featured: false } });
   await db.product.update({
     where: { id: product.id },
     data: {
-      title: d.title,
+      title,
       emoji: d.emoji || null,
       summary: d.summary || null,
       description: description && descriptionFormat ? cleanRichInput(description, { creatorId: creator.id, images: true }) : description,
@@ -336,11 +359,11 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
     notes.push(`Hemos avisado del cambio de fecha a ${m.moved} ${m.moved === 1 ? "asistente" : "asistentes"}.`);
   }
   // Círculo de la luna: su publicación en la membresía va con él (lib/circle-post.ts).
-  if (product.type === "SESSION" && wantsGroup && d.moonCircle === "on" && form.get("circlePostField") === "1") {
+  if (moonSave) {
     await syncCirclePost({
       creatorId: creator.id,
       productId: product.id,
-      title: d.title,
+      title,
       published: d.status === "PUBLISHED",
       // La fecha nueva también con plazas vendidas: moveWorkshop ya ha movido el círculo (si fallaba,
       // se ha salido antes). Con la de antes, sus miembros verían el círculo el día equivocado.
@@ -350,6 +373,10 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
       joinLabel: String(form.get("joinLabel") ?? ""),
       pageTexts: form.get("pageTexts"),
     });
+    // Lo común (su página, su texto en la membresía y sus opiniones) pasa a todos los demás círculos.
+    const others = await applyCircleTemplate(creator.id, product.id);
+    for (const id of others) refresh(id);
+    if (others.length) notes.push(others.length === 1 ? "Lo común también está ya en el otro círculo." : `Lo común también está ya en los otros ${others.length} círculos.`);
     revalidatePath("/area/membership", "layout");
   }
   if (product.type === "SESSION" && meetingUrl !== product.meetingUrl) {
