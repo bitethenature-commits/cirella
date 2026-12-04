@@ -2,8 +2,8 @@ import type { TierMoon } from "@/lib/tier-card";
 
 /**
  * Las lunas que puede llevar una membresía como icono (lib/tier-card.ts → TIER_MOONS): las cuatro fases, la triple
- * luna, la luna con estrellas y la luna llena con la flor de la vida dentro. No giran: su luz respira despacio y las
- * estrellas parpadean (globals.css → .tp-moon, .tp-moon-star). Toman el color de donde se ponen (`currentColor`).
+ * luna, la luna con estrellas y la luna llena con la flor de la vida dentro. Las hace girar
+ * TierEmblemIcon (tier-portal.tsx); aquí solo brillan y sus estrellas parpadean (globals.css → .tp-emblem-star). Toman el color de donde se ponen (`currentColor`).
  * Sin hooks: vale en el servidor y en el panel. Lienzo de 24 × 24; la parte iluminada, del lado derecho en la creciente.
  */
 
@@ -78,9 +78,9 @@ export function TierMoonIcon({ moon, className }: { moon: TierMoon; className?: 
       body = (
         <>
           <path d={crescent(10, 8.4, 3.6, false)} {...LIT} />
-          <path className="tp-moon-star" d={star(17.4, 6.4, 2.1)} fill="currentColor" />
-          <path className="tp-moon-star" style={{ animationDelay: "-1.4s" }} d={star(19.6, 13.4, 1.3)} fill="currentColor" />
-          <path className="tp-moon-star" style={{ animationDelay: "-2.6s" }} d={star(15.6, 18.6, 1.6)} fill="currentColor" />
+          <path className="tp-emblem-star" d={star(17.4, 6.4, 2.1)} fill="currentColor" />
+          <path className="tp-emblem-star" style={{ animationDelay: "-1.4s" }} d={star(19.6, 13.4, 1.3)} fill="currentColor" />
+          <path className="tp-emblem-star" style={{ animationDelay: "-2.6s" }} d={star(15.6, 18.6, 1.6)} fill="currentColor" />
         </>
       );
       break;
@@ -107,7 +107,7 @@ export function TierMoonIcon({ moon, className }: { moon: TierMoon; className?: 
     }
   }
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className={`tp-moon ${className ?? ""}`} aria-hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className={`plat-glow overflow-visible ${className ?? ""}`} aria-hidden>
       {body}
     </svg>
   );

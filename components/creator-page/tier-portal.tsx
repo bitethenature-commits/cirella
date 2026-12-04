@@ -164,14 +164,29 @@ export function TierEmblemIcon({ emblem, level, className = "h-11 w-11" }: { emb
   if (e.kind === "image")
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={e.src} alt="" className="absolute inset-[3px] h-[calc(100%-6px)] w-[calc(100%-6px)] rounded-full object-cover" />;
-  if (e.kind === "moon") return <TierMoonIcon moon={e.key} className={className} />;
+  if (e.kind === "moon") return <Turn3D className={className} delay={level}><TierMoonIcon moon={e.key} className="h-full w-full" /></Turn3D>;
   if (e.kind === "figure")
     return (
-      <svg viewBox="-6 -6 212 212" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" className={`tp-figure plat-glow ${className}`} aria-hidden>
-        <path d={figurePaths(e.key).join(" ")} />
-      </svg>
+      <Turn3D className={className} delay={level}>
+        <svg viewBox="-6 -6 212 212" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" className="plat-glow h-full w-full" aria-hidden>
+          <path d={figurePaths(e.key).join(" ")} />
+        </svg>
+      </Turn3D>
     );
   return <SpinningSolid level={level} solid={e.key} offset={level * 1.3} className={`plat-glow ${className}`} />;
+}
+
+/**
+ * Hace girar una figura plana en tres dimensiones, como los sólidos (globals.css → .tp-turn): la figura dos veces, una
+ * por cada cara, para que vista de espaldas no salga al revés (una creciente seguiría siendo creciente).
+ */
+function Turn3D({ className, delay = 0, children }: { className?: string; delay?: number; children: ReactNode }) {
+  return (
+    <span className={`tp-turn ${className ?? ""}`} style={{ animationDelay: `${-delay * 2.9}s` }} aria-hidden>
+      <span className="tp-turn-face">{children}</span>
+      <span className="tp-turn-face tp-turn-back">{children}</span>
+    </span>
+  );
 }
 
 /** El precio dentro del portal. */

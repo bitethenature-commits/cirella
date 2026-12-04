@@ -3,13 +3,11 @@ import { Loader2, Mail, Paintbrush, Plus, Upload, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { SpinningSolid } from "@/app/area/spinning-solid";
 import { TIER_ICONS } from "@/components/creator-page/tier-icons";
-import { PortalCircles, PortalIncludes, PortalPrice, TierPortal, portalButton } from "@/components/creator-page/tier-portal";
+import { PortalCircles, PortalIncludes, PortalPrice, TierEmblemIcon, TierPortal, portalButton } from "@/components/creator-page/tier-portal";
 import { TiersFrame } from "@/components/creator-page/tiers-block";
 import { uploadImageInfo } from "@/components/ui/image-upload";
 import type { TiersBlock } from "@/lib/page-blocks";
-import { figurePaths } from "@/lib/sacred-figures";
 import { TIER_CTA_MAX, TIER_FEATURES_MAX, TIER_FIGURE_LABEL, TIER_FIGURES, TIER_ICON_KEYS, TIER_INTRO_MAX, TIER_MOON_LABEL, TIER_MOONS, TIER_SOLID_LABEL, TIER_SOLIDS, type TierEmblem } from "@/lib/tier-card";
-import { TierMoonIcon } from "@/components/creator-page/tier-moon";
 import type { TierFeature } from "@/lib/tier-features";
 import type { WebTier, WebTiers } from "@/lib/web-tiers";
 import { createCanvaTier, saveCanvaTier } from "./actions";
@@ -247,15 +245,13 @@ function TierEditor({
                   option(
                     { kind: "figure", key: k },
                     TIER_FIGURE_LABEL[k],
-                    <svg viewBox="-6 -6 212 212" fill="none" stroke="currentColor" strokeWidth={7} className="h-7 w-7" aria-hidden>
-                      <path d={figurePaths(k).join(" ")} />
-                    </svg>,
+                    <TierEmblemIcon emblem={{ kind: "figure", key: k }} level={t.level} className="h-7 w-7" />,
                   ),
                 )}
               </div>
               <p className="mt-2.5 px-1 text-[0.7rem] opacity-70"><Tr s={"La luna"} /></p>
               <div className="mt-1 grid grid-cols-5 gap-1">
-                {TIER_MOONS.map((k) => option({ kind: "moon", key: k }, TIER_MOON_LABEL[k], <TierMoonIcon moon={k} className="h-7 w-7" />))}
+                {TIER_MOONS.map((k) => option({ kind: "moon", key: k }, TIER_MOON_LABEL[k], <TierEmblemIcon emblem={{ kind: "moon", key: k }} level={t.level} className="h-7 w-7" />))}
               </div>
               <p className="mt-2.5 px-1 text-[0.7rem] opacity-70"><Tr s={"Tu imagen"} /></p>
               <div className="mt-1 flex items-center gap-2 px-1">
