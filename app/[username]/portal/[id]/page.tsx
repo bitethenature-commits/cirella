@@ -7,7 +7,7 @@ import { PortalSection } from "@/components/creator-page/portal-section";
 import { TrackOnMount } from "@/components/creator-page/tracking";
 import { creatorLegalHref } from "@/lib/legal";
 import { sectionTitle } from "@/lib/page-config";
-import { homeFoldPath, portalItemPath } from "@/lib/site-sections";
+import { homeFoldPath, portalBasePath, portalItemPath } from "@/lib/site-sections";
 import { appUrl } from "@/lib/env";
 import { sectionPageData } from "../../section-data";
 import { Tr } from "@/lib/i18n/client";
@@ -64,7 +64,7 @@ export default async function PortalItemPage({ params }: { params: Promise<Param
             title={portalTitle}
             creatorName={config.displayName}
             privacyHref={creatorLegalHref(creator.username, "privacidad")}
-            portalHref={data.path("portal")}
+            portalHref={portalBasePath(creator.username, true)}
             username={creator.username}
             preview={false}
             single

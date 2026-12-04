@@ -84,6 +84,14 @@ export function homeFoldPath(username: string, fold: string, personal: boolean):
   return `${personal ? "/" : `/${username}`}#${fold}`;
 }
 
+/**
+ * La base de las páginas de las noticias del Portal («/portal»; cada una vive en /portal/<noticia>). No es la
+ * dirección del Portal en sí (sectionPagePath): esa es su desplegable de la portada («/#portal»).
+ */
+export function portalBasePath(username: string, personal: boolean): string {
+  return sectionBasePath(username, "portal", personal);
+}
+
 /** La página de una noticia del Portal de Noticias. */
 export function portalItemPath(username: string, id: string, personal: boolean): string {
   return `${sectionBasePath(username, "portal", personal)}/${id}`;

@@ -33,7 +33,7 @@ import {
 import { designFor, READINGS_DEFAULTS } from "@/lib/page-config";
 import type { PublicPortalItem } from "@/lib/portal-rules";
 import type { GiftsPreview } from "@/lib/site-pages";
-import { giftPath, sectionPagePath } from "@/lib/site-sections";
+import { giftPath, portalBasePath, sectionPagePath } from "@/lib/site-sections";
 import { MoreRows } from "./more-rows";
 import { LanguageSwitch } from "./language-switch";
 import { Tr } from "@/lib/i18n/client";
@@ -351,7 +351,7 @@ export function CreatorPageView(props: Props) {
               title={sectionTitle(config, key)}
               creatorName={config.displayName}
               privacyHref={creatorLegalHref(username, "privacidad")}
-              portalHref={path("portal")}
+              portalHref={portalBasePath(username, !!personal)}
               username={username}
               preview={!!preview}
               home
