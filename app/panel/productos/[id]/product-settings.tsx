@@ -147,7 +147,14 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
             <Link href={`${productPath(creator.username, product)}`} target="_blank" className="btn btn-outline btn-sm">
               <ExternalLink className="h-4 w-4" />{" "}<Tr s={"Ver en la web"} /></Link>
           )}
-          <ConfirmForm action={deleteProduct} message={deleteMessage("esta lectura o sesión", product._count.orders)}>
+          <ConfirmForm
+            action={deleteProduct}
+            message={
+              studioKind === "circle" && product.moonCircle
+                ? deleteMessage("este círculo", product._count.orders).replace(" No se puede deshacer.", ` ${t("También se borra lo guardado de este círculo (el vídeo, el audio, el PDF y su publicación con los comentarios) y las de la membresía de los círculos lo pierden.")} No se puede deshacer.`)
+                : deleteMessage("esta lectura o sesión", product._count.orders)
+            }
+          >
             <input type="hidden" name="id" value={product.id} />
             <button className="btn btn-danger btn-sm">
               <Trash2 className="h-4 w-4" />{" "}<Tr s={"Borrar"} /></button>

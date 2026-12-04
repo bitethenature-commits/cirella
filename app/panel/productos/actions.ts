@@ -49,7 +49,9 @@ import { parseProductTestimonials } from "@/lib/product-testimonials";
 import { parsePageTexts, studioKindOf } from "@/lib/product-texts";
 import { deleteCirclePost, syncCirclePost } from "@/lib/circle-post";
 import { applyCircleTemplate, circleMoon, circleTemplate } from "@/lib/circle-template";
-import { circleTitle } from "@/lib/circle-title";
+import { circleTitle, CIRCLE_TITLE_PREFIX_DEFAULT } from "@/lib/circle-title";
+import { nextCircleDate } from "@/lib/circle-next";
+import { MOON_KIND_ICON, moonCircleSky } from "@/lib/moon-circle-sky";
 
 export type ActionState = { ok?: string; error?: string } | undefined;
 
@@ -101,6 +103,10 @@ export async function createProduct(form: FormData) {
   const slugBase = moon ? "new-circle" : group ? "new-live-workshop" : type === "DIGITAL" ? "new-reading" : slugs[type];
   // Un círculo de la luna nace con lo común a todos (su página, su texto en la membresía y sus opiniones: lib/circle-template.ts).
   const template = moon ? await circleTemplate(creator.id) : null;
+  // …y ya con el día de la próxima luna nueva o llena sin círculo, a su hora de siempre: su luna, su signo y su
+  // título salen solos (lib/circle-next.ts).
+  const moonAt = moon ? await nextCircleDate(creator.id, creator.timezone) : null;
+  const moonSky = moonAt ? moonCircleSky(moonAt) : null;
   const product = await db.product.create({
     data: {
       creatorId: creator.id,
@@ -126,6 +132,13 @@ export async function createProduct(form: FormData) {
       // «Nuevo curso» desde una temática de Cursos: ya con ella.
       ...(type === "COURSE" ? { courseCategory: asCourseCategory(form.get("courseCategory")) } : {}),
       ...(template ? template.product : {}),
+      ...(moonAt
+        ? {
+            eventStartAt: moonAt,
+            title: circleTitle(template?.product.title ?? CIRCLE_TITLE_PREFIX_DEFAULT, moonSky),
+            ...(moonSky ? { emoji: MOON_KIND_ICON[moonSky.phase] } : {}),
+          }
+        : {}),
     },
   });
   // Su publicación en la membresía de los círculos, ya con el texto y el botón de siempre (como borrador).
@@ -135,7 +148,7 @@ export async function createProduct(form: FormData) {
       productId: product.id,
       title: product.title,
       published: false,
-      eventAt: null,
+      eventAt: moonAt,
       meetingUrl: null,
       body: template.post?.body ?? product.summary ?? "",
       joinLabel: template.post?.joinLabel ?? "",

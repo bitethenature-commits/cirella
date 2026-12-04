@@ -66,6 +66,8 @@ export async function ProductCard({
   timeZone,
   showDate,
   sky,
+  extra,
+  deleteNote,
 }: {
   p: CardProduct;
   username: string;
@@ -76,12 +78,17 @@ export async function ProductCard({
   showDate?: boolean;
   /** Círculo de la luna: su luna y su signo en lugar de la foto, como en la web. */
   sky?: MoonCircleSky | null;
+  /** Debajo de su estado (en un círculo ya celebrado: lo que falta subir y si se avisó). */
+  extra?: ReactNode;
+  /** Lo que se pierde además al borrarlo (va en el aviso, antes de «No se puede deshacer»). */
+  deleteNote?: string;
 }) {
   const t = await getT();
   const past = showDate && p.eventStartAt ? p.eventStartAt.getTime() < Date.now() : false;
   return (
-    <li className={`card flex flex-col overflow-hidden ${past ? "opacity-60" : ""}`}>
-      <div className="p-3 pb-0">
+    <li className="card flex flex-col overflow-hidden">
+      {/* Ya pasado: la foto apagada (lo de debajo, como lo que falta subir, se sigue leyendo bien). */}
+      <div className={`p-3 pb-0 ${past ? "opacity-60" : ""}`}>
         <Link href={`/panel/productos/${p.id}`} className="cp-photo-bubble block aspect-[4/3]" style={{ ["--c-accent" as string]: "#C9BBF2", ["--c-gold" as string]: "#D9BF8C", ["--c-bg2" as string]: "#1A1D3D" }}>
           {sky ? <MoonCircleArt sky={sky} compact /> : <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} />}
           {showDate && p.eventStartAt && (
@@ -103,6 +110,7 @@ export async function ProductCard({
           {p.status === "PUBLISHED" ? <Badge tone="success"><Tr s={"Visible en la web"} /></Badge> : p.status === "ARCHIVED" ? <Badge><Tr s={"Archivado"} /></Badge> : <Badge tone="warning"><Tr s={"Borrador"} /></Badge>}
           {past && <Badge tone="neutral"><Tr s={"Ya pasó"} /></Badge>}
         </div>
+        {extra}
         <div className="mt-auto flex items-center gap-1 pt-4">
           {!showDate && (
           <>
@@ -132,7 +140,7 @@ export async function ProductCard({
           )}
           <Link href={`/panel/productos/${p.id}`} className="btn btn-outline btn-sm">
             <Pencil className="h-3.5 w-3.5" />{" "}<Tr s={"Editar"} /></Link>
-          <DeleteButton action={deleteProduct} id={p.id} what={p.title} message={deleteMessage(`«${p.title}»`, p._count.orders)} />
+          <DeleteButton action={deleteProduct} id={p.id} what={p.title} message={deleteNote ? deleteMessage(`«${p.title}»`, p._count.orders).replace(" No se puede deshacer.", ` ${deleteNote} No se puede deshacer.`) : deleteMessage(`«${p.title}»`, p._count.orders)} />
         </div>
       </div>
     </li>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Check, Mail, Plus, Upload } from "lucide-react";
 import { LunaIcon } from "@/app/area/icons";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
@@ -13,6 +13,8 @@ import { moonCircleSky, moonSkyFor } from "@/lib/moon-circle-sky";
 import { readMoonChoice } from "@/lib/product-texts";
 import { formatPrice } from "@/lib/money";
 import { activeAccessWhere } from "@/lib/membership-access";
+import { circleNoticeKey } from "@/lib/circle-recordings";
+import { prisma } from "@/lib/db";
 import { createCirclesMembership } from "./actions";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
@@ -50,6 +52,58 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
   const members = membership
     ? (await tenantDb(creator.id).access.findMany({ where: { productId: membership.id, ...activeAccessWhere(new Date()), NOT: { userId: creator.userId } }, select: { userId: true }, distinct: ["userId"] })).length
     : 0;
+  // Lo de cada círculo: cuántas se han apuntado, lo que se ha subido (vídeo, audio, PDF) y si ya se avisó.
+  const ids = circles.map((c) => c.id);
+  const [seatRows, fileRows, noticeRows] = ids.length
+    ? await Promise.all([
+        prisma.booking.groupBy({ by: ["productId"], where: { productId: { in: ids }, status: { in: ["CONFIRMED", "COMPLETED", "PENDING_SCHEDULE"] } }, _count: true }),
+        prisma.productFile.findMany({ where: { productId: { in: ids }, postId: null, storageKey: { not: null } }, select: { productId: true, kind: true } }),
+        prisma.emailMessage.findMany({ where: { creatorId: creator.id, dedupeKey: { startsWith: "circlerec:" } }, select: { dedupeKey: true } }),
+      ])
+    : [[], [], []];
+  const seats = new Map(seatRows.map((r) => [r.productId, r._count]));
+  const kindsOf = (id: string) => (["VIDEO", "AUDIO", "PDF"] as const).filter((k) => fileRows.some((f) => f.productId === id && f.kind === k));
+  const noticed = (id: string) => noticeRows.some((n) => n.dedupeKey?.startsWith(circleNoticeKey(id)));
+  const KIND_WORD = { VIDEO: "vídeo", AUDIO: "audio", PDF: "PDF" } as const;
+  const seatLine = (c: (typeof circles)[number]) => {
+    const n = seats.get(c.id) ?? 0;
+    const who = n === 1 ? "1 apuntada" : `${n} apuntadas`;
+    return c.capacity ? `${who} de ${c.capacity} plazas` : who;
+  };
+  // Un círculo ya celebrado: lo que falta subir, si ya se avisó y el botón para hacerlo.
+  const saved = (c: (typeof circles)[number]) => {
+    const kinds = kindsOf(c.id);
+    const done = noticed(c.id);
+    return (
+      <div className="mt-3 space-y-1.5 rounded-xl border border-line p-3 text-xs" data-circle-saved>
+        {kinds.length ? (
+          <p className="flex items-center gap-1.5 text-[#3f7a52]">
+            <Check className="h-3.5 w-3.5 shrink-0" /> <Tr s={"Subido:"} /> {kinds.map((k) => KIND_WORD[k]).join(" · ")}
+          </p>
+        ) : (
+          <p className="font-semibold text-[#b4542f]"><Tr s={"Falta subir lo del círculo"} /></p>
+        )}
+        {kinds.length > 0 &&
+          (done ? (
+            <p className="flex items-center gap-1.5 text-[#3f7a52]">
+              <Check className="h-3.5 w-3.5 shrink-0" /> <Tr s={"Aviso enviado"} />
+            </p>
+          ) : (
+            <p className="text-muted"><Tr s={"Sin avisar todavía"} /></p>
+          ))}
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          <Link href={`/panel/productos/${c.id}#grabacion`} className="btn btn-outline btn-sm">
+            <Upload className="h-3.5 w-3.5" /> {kinds.length ? <Tr s={"Cambiar lo subido"} /> : <Tr s={"Subir lo del círculo"} />}
+          </Link>
+          {kinds.length > 0 && !done && (
+            <Link href={`/panel/productos/${c.id}#avisar`} className="btn btn-outline btn-sm">
+              <Mail className="h-3.5 w-3.5" /> <Tr s={"Avisar"} />
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  };
   const now = Date.now();
   const upcoming = circles.filter((c) => !c.eventStartAt || c.eventStartAt.getTime() >= now);
   const past = circles.filter((c) => c.eventStartAt && c.eventStartAt.getTime() < now).reverse();
@@ -75,7 +129,9 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
           sky={skyOf(c)}
           first={i === 0}
           last={i === items.length - 1}
-          meta={c.eventStartAt ? `${eventLabel(c.eventStartAt, creator.timezone)}${c.capacity ? ` · ${c.capacity} plazas` : ""}` : "Sin fecha todavía"}
+          meta={c.eventStartAt ? `${eventLabel(c.eventStartAt, creator.timezone)} · ${seatLine(c)}` : "Sin fecha todavía"}
+          extra={c.eventStartAt && c.eventStartAt.getTime() < now ? saved(c) : null}
+          deleteNote={t("También se borra lo guardado de este círculo (el vídeo, el audio, el PDF y su publicación con los comentarios) y las de la membresía de los círculos lo pierden.")}
         />
       ))}
     </ul>
