@@ -206,7 +206,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
               files={product.files.filter((f) => !f.postId)}
               limitsLabel={uploadPolicy(mode === "personal").label}
               title={t("Lo que se guarda de este círculo")}
-              hint={t("Cuando termine el círculo, sube aquí lo que quieras dejar: el vídeo grabado (MP4 o MOV), un audio (MP3, M4A o WAV) o un PDF. El texto es el de su publicación, arriba en «En la membresía». Lo ven todas las de la membresía de los círculos (también las que entren después) y quien se apuntó a este círculo suelto.")}
+              hint={t("Cuando termine el círculo, sube aquí lo que quieras dejar: el vídeo grabado (MP4 o MOV), un audio (MP3, M4A o WAV) y un PDF (puedes subir uno, dos o los tres). El texto es el de su publicación, arriba en «En la membresía». Lo pueden ver, escuchar y descargar todas las de la membresía de los círculos (también las que entren después) y quien se apuntó a este círculo suelto.")}
             />
             <CircleNotify
               circle={{ id: product.id, creatorId: creator.id, title: product.title, eventStartAt: product.eventStartAt, durationMin: product.durationMin }}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, ExternalLink } from "lucide-react";
+import { ArrowLeft, CalendarDays, Download, ExternalLink } from "lucide-react";
 import { MediaView } from "@/components/media/media-view";
 import { OnePlayerAtATime } from "@/components/media/one-player-at-a-time";
 import { VideoEmbed } from "@/components/media/video-embed";
@@ -119,6 +119,9 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
   const loose = post.files.filter((f) => !placed.has(f.id));
   // Un círculo ya celebrado no enseña su enlace de Zoom: lo que queda es lo guardado (arriba).
   const circleDone = post.kind === "CIRCULO_LUNAR" && !!post.eventAt && post.eventAt.getTime() < Date.now() - 4 * 3_600_000;
+  // En un círculo de la luna, el vídeo y el audio también se descargan (el PDF ya lleva su botón).
+  const circle = post.kind === "CIRCULO_LUNAR";
+  const downloadLabel = (kind: string) => (kind === "VIDEO" ? t("Descargar el vídeo") : kind === "AUDIO" ? t("Descargar el audio") : null);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -181,10 +184,10 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
             if (p.t === "text")
               return <RichContent key={i} text={t(p.text)} format={post.bodyFormat} legacy="preline" tone="account" headingLevel={3} className="vip-article space-y-6 font-serif text-[1.22rem] leading-[1.85] text-ink/90 [&_img]:my-8 [&_img]:w-full [&_img]:rounded-[1.6rem]" />;
             const f = fileById.get(p.id);
-            return f ? <PostFile key={i} f={f} title={post.title} poster={post.product.imageUrl} /> : null;
+            return f ? <PostFile key={i} f={f} title={post.title} poster={post.product.imageUrl} download={circle ? downloadLabel(f.kind) : null} /> : null;
           })}
           {loose.map((f) => (
-            <PostFile key={f.id} f={f} title={post.title} poster={post.product.imageUrl} />
+            <PostFile key={f.id} f={f} title={post.title} poster={post.product.imageUrl} download={circle ? downloadLabel(f.kind) : null} />
           ))}
         </div>
         {embed && (
@@ -228,11 +231,18 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
   );
 }
 
-/** Un archivo de la publicación (audio, vídeo, PDF, imagen) con su visor de siempre. */
-function PostFile({ f, title, poster }: { f: React.ComponentProps<typeof MediaView>["file"]; title: string; poster: string | null }) {
+/** Un archivo de la publicación (audio, vídeo, PDF, imagen) con su visor de siempre y, si lleva `download`, su botón para descargarlo. */
+function PostFile({ f, title, poster, download }: { f: React.ComponentProps<typeof MediaView>["file"]; title: string; poster: string | null; download?: string | null }) {
   return (
-    <div className={f.kind === "VIDEO" ? "overflow-hidden rounded-3xl bg-black" : f.kind === "AUDIO" ? "py-2" : ""} data-post-file={f.kind}>
-      <MediaView file={f} title={title} poster={poster} artwork={poster} />
+    <div>
+      <div className={f.kind === "VIDEO" ? "overflow-hidden rounded-3xl bg-black" : f.kind === "AUDIO" ? "py-2" : ""} data-post-file={f.kind}>
+        <MediaView file={f} title={title} poster={poster} artwork={poster} />
+      </div>
+      {download && (
+        <a href={`/api/download/${f.id}`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/50 px-4 text-sm font-semibold text-gold transition hover:bg-gold/10">
+          <Download className="h-4 w-4" /> {download}
+        </a>
+      )}
     </div>
   );
 }

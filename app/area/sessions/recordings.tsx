@@ -5,7 +5,7 @@ import { capitalize, formatDate } from "@/lib/tz";
 import { Tr } from "@/lib/i18n/client";
 import { getT } from "@/lib/i18n/server";
 
-/** «Círculos anteriores»: lo de cada círculo ya celebrado. El vídeo y el audio se ven y se escuchan aquí; el PDF y lo demás, para descargar. */
+/** «Círculos anteriores»: lo de cada círculo ya celebrado. El vídeo y el audio se ven y se escuchan aquí, y se pueden descargar; el PDF y lo demás, para descargar. */
 export async function Recordings({ items }: { items: MyCircleRecording[] }) {
   const t = await getT();
   return (
@@ -16,7 +16,7 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
         </span>
         <div className="min-w-0">
           <h2 id="grabaciones-t" className="display text-[1.9rem] leading-tight"><Tr s={"Círculos anteriores"} /></h2>
-          <p className="text-sm text-muted"><Tr s={"Vuelve a ver o a escuchar cada círculo y descarga sus PDF todas las veces que quieras."} /></p>
+          <p className="text-sm text-muted"><Tr s={"Vuelve a ver o a escuchar cada círculo y descarga su vídeo, su audio y su PDF todas las veces que quieras."} /></p>
         </div>
       </div>
       {items.length === 0 && <p className="px-1 text-sm italic text-muted"><Tr s={"Aquí se guardarán tus círculos, con lo que se suba de cada uno."} /></p>}
@@ -41,8 +41,14 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
                     <MediaView file={f} title={t("{name} · grabación", { name: c.title })} />
                   </div>
                 ))}
-                {others.length > 0 && (
+                {c.files.length > 0 && (
                   <div className="flex flex-wrap gap-2.5">
+                    {media.map((f) => (
+                      <a key={f.id} href={`/api/download/${f.id}`} className="inline-flex items-center gap-2 rounded-full border border-gold/50 px-4 py-2 text-sm font-semibold text-gold transition hover:bg-gold/10">
+                        <Download className="h-4 w-4" />
+                        {f.kind === "VIDEO" ? t("Descargar el vídeo") : t("Descargar el audio")}
+                      </a>
+                    ))}
                     {others.map((f) => (
                       <a key={f.id} href={`/api/download/${f.id}`} className="inline-flex items-center gap-2 rounded-full border border-gold/50 px-4 py-2 text-sm font-semibold text-gold transition hover:bg-gold/10">
                         {f.kind === "PDF" ? <FileText className="h-4 w-4" /> : <Download className="h-4 w-4" />}
