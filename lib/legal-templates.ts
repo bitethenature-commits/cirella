@@ -147,8 +147,8 @@ export function renderPersonalPrivacy(_i: { displayName: string }): string {
 ## Una empresa con sede en EE. UU.
 La titular de esta web es una empresa con sede en Estados Unidos. Como ofrece sus contenidos a personas de la Unión Europea, trata tus datos según el Reglamento General de Protección de Datos (RGPD), estés donde estés.
 
-## Pagos en otras webs
-Aquí no se cobra nada ni se guardan datos de tarjetas. Lo que es de pago se compra en la web que indica cada producto (por ejemplo Hotmart, PayPal o Calendly), que trata tus datos de pago como responsable independiente, con su propia política de privacidad.
+## Pagos fuera de esta web
+Aquí no se cobra nada ni se guardan datos de tarjetas. Lo que es de pago se paga fuera de esta web, por Bizum o PayPal, como te indique la titular. Tu banco (en el caso de Bizum) y PayPal tratan tus datos de pago como responsables independientes, con su propia política de privacidad.
 
 ## Proveedores
 Para alojar la web, guardar los archivos y enviar los emails se usan proveedores tecnológicos que tratan los datos solo por encargo y con las garantías del Reglamento General de Protección de Datos. Si alguno está fuera del Espacio Económico Europeo, la transferencia se hace con esas garantías (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).
@@ -175,7 +175,7 @@ También puedes reclamar ante una autoridad de protección de datos, sobre todo 
  * BORRADOR: revisar con una asesoría de consumo antes de publicarlo (sobre todo el alemán).
  */
 export const PERSONAL_TERMS_TEXT = `## Quién vende y cómo se paga
-Los productos de pago los vende la titular indicada en el aviso legal. Se pagan en la web que indica la ficha de cada producto (por ejemplo PayPal o Calendly), con las condiciones de pago de esa web. Aquí se explica qué recibes y cuándo puedes cancelar o recibir un reembolso.
+Los productos de pago los vende la titular indicada en el aviso legal. Se pagan fuera de esta web, por Bizum o PayPal, como te indique la titular. Aquí se explica qué recibes y cuándo puedes cancelar o recibir un reembolso.
 
 ## Tu derecho de desistimiento
 Si compras como consumidora, en general tienes 14 días para desistir de una compra a distancia sin dar explicaciones. En la membresía, los cursos y el contenido digital, ese derecho se pierde en cuanto empieza tu acceso, porque pides empezar ya y confirmas que lo sabes (art. 16 de la Directiva 2011/83/UE). En las lecturas y las sesiones valen las reglas de su apartado.
@@ -217,7 +217,7 @@ export const PERSONAL_THIRD_PARTY_TEXT = `## Enlaces y códigos de descuento
 Los enlaces y los códigos de descuento de otras marcas llevan a webs que no son de esta página: cada una tiene sus propias condiciones y su propia política de privacidad. Algunos pueden ser enlaces de afiliación: si compras con ellos, puede que se reciba una comisión, sin que te cueste nada más.
 
 ## Productos de pago
-Los productos de pago se pagan en la web que indica su ficha (por ejemplo Hotmart, PayPal o Calendly), con las condiciones de pago de esa web. Lo que recibes y cuándo hay reembolso está en «Condiciones y devoluciones», más arriba.`;
+Los productos de pago se pagan fuera de esta web, por Bizum o PayPal, como te indique la titular. Lo que recibes y cuándo hay reembolso está en «Condiciones y devoluciones», más arriba.`;
 
 /** El mismo aviso en la web personal que cobra: solo lo que se compra fuera va por su cuenta. */
 export const PERSONAL_SALES_THIRD_PARTY_TEXT = `## Enlaces y códigos de descuento

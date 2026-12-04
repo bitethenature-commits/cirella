@@ -92,7 +92,7 @@ test("privacidad personal: sin plataforma ni Stripe, con los pagos fuera y los d
   // La dueña no se llama como la plataforma: así se ve que el texto no nombra a «Cirella».
   const text = renderPersonalPrivacy({ displayName: "Ana Luna" });
   eq(/Cirella|Stripe/.test(text), false);
-  eq(text.includes("Pagos en otras webs"), true);
+  eq(text.includes("Pagos fuera de esta web"), true);
   eq(text.includes("www.aepd.es"), true);
   eq(parseLegalText(text).filter((b) => b.kind === "heading").length, 6);
 });

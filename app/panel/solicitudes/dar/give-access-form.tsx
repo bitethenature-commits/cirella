@@ -42,7 +42,7 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
   const periodChoice = (p: GiveProduct | undefined): AccessEndChoice => (p?.kind === "membership" ? (p.billingInterval === "year" ? "1y" : "1m") : "none");
   const [choice, setChoice] = useState<AccessEndChoice>(() => periodChoice(products.find((p) => p.id === productId)));
   const [date, setDate] = useState("");
-  // Lo normal es que te lo pagara en otra web (Hotmart, PayPal, Bizum…): entonces se le pide la casilla al entrar.
+  // Lo normal es que te lo pagara en otra web (Bizum, PayPal…): entonces se le pide la casilla al entrar.
   const [payment, setPayment] = useState<"gift" | "paid_elsewhere">("paid_elsewhere");
   const chosen = products.find((p) => p.id === productId) ?? null;
   const dated = chosen?.kind === "session" || chosen?.kind === "reading";
@@ -129,7 +129,7 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
             <legend className="field-label"><Tr s={"¿Cómo lo consiguió?"} /></legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {([
-                ["paid_elsewhere", "Lo pagó en otra web"],
+                ["paid_elsewhere", "Me lo pagó (Bizum, PayPal…)"],
                 ["gift", "Es un regalo"],
               ] as const).map(([value, label]) => (
                 <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-white px-3 text-sm has-[:checked]:border-ink">
