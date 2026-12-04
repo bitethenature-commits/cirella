@@ -308,6 +308,8 @@ export function accessGrantedEmail(o: {
   /** Acceso con fecha de fin: «17 de enero». */
   until?: string | null;
   introHtml?: string | null;
+  /** Web personal: la casilla «quiero empezar ya» que marcó en el formulario (lib/personal-waiver.ts). */
+  waiver?: { text: string; at: string; version?: string | null } | null;
 }) {
   const prepared = o.productType === "DIGITAL" && o.deliveryMode === "PERSONAL";
   const what = prepared
@@ -327,7 +329,10 @@ export function accessGrantedEmail(o: {
         (o.introHtml || p(et("Hola{name}, ya puedes entrar en <strong>{productTitle}</strong>. {what}", { name: o.name ? ` ${esc(o.name)}` : "", productTitle: esc(o.productTitle), what: what }))) +
         p(et("Pulsa el botón para abrirlo. No necesitas contraseña.")) +
         (o.until ? p(et("Tu acceso dura hasta el <strong>{until}</strong> (incluido).", { until: esc(o.until) })) : "") +
-        (o.instructions ? p(`<em>${esc(o.instructions)}</em>`) : ""),
+        (o.instructions ? p(`<em>${esc(o.instructions)}</em>`) : "") +
+        (o.waiver
+          ? p(et("<span style=\"font-size:13px\">Confirmación de tu consentimiento sobre el desistimiento: el {at} marcaste «{text}»{version}.</span>", { at: esc(o.waiver.at), text: esc(o.waiver.text), version: o.waiver.version ? ` (texto ${esc(o.waiver.version)})` : "" }))
+          : ""),
       cta: { label, url: o.url },
       afterCta:
         note(o.linkNote) +

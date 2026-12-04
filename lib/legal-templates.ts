@@ -190,10 +190,9 @@ Si compras como consumidora, en general tienes 14 días para desistir de una com
 • Al comprar pides el acceso inmediato y confirmas que así pierdes tu derecho de desistimiento. Una vez que tienes acceso, no hay devolución.
 
 ## Lecturas y sesiones: cancelar y cambiar la fecha
-• La fecha se acuerda contigo, siempre que se pueda a partir del día 15 desde el pago.
+• La fecha siempre es a partir del día 15 desde que se confirman tu reserva y tu pago: así tus 14 días de desistimiento terminan antes de la sesión.
 • Puedes cancelar con reembolso completo hasta 3 días (72 horas) antes de la fecha. Con menos de 3 días, o si no te presentas, no hay reembolso.
-• Si la fecha cae dentro de tus 14 días de desistimiento, hasta el final de esos 14 días puedes desistir con reembolso completo mientras la sesión no se haya hecho.
-• ¿Necesitas cambiar la fecha? Escribe con al menos 3 días de antelación y buscamos otra.
+• Puedes cambiar la fecha desde tu área hasta 24 horas antes, a otro hueco libre.
 • Si es la titular quien cancela la sesión, eliges entre otra fecha o el reembolso completo.
 
 ## Cómo cancelar o desistir

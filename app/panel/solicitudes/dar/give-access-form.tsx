@@ -42,6 +42,8 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
   const periodChoice = (p: GiveProduct | undefined): AccessEndChoice => (p?.kind === "membership" ? (p.billingInterval === "year" ? "1y" : "1m") : "none");
   const [choice, setChoice] = useState<AccessEndChoice>(() => periodChoice(products.find((p) => p.id === productId)));
   const [date, setDate] = useState("");
+  // Lo normal es que te lo pagara en otra web (Hotmart, PayPal, Bizum…): entonces se le pide la casilla al entrar.
+  const [payment, setPayment] = useState<"gift" | "paid_elsewhere">("paid_elsewhere");
   const chosen = products.find((p) => p.id === productId) ?? null;
   const dated = chosen?.kind === "session" || chosen?.kind === "reading";
 
@@ -123,6 +125,25 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
               <input id="give-name" name="name" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder={t("Su nombre")} />
             </div>
           </div>
+          <fieldset>
+            <legend className="field-label"><Tr s={"¿Cómo lo consiguió?"} /></legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([
+                ["paid_elsewhere", "Lo pagó en otra web"],
+                ["gift", "Es un regalo"],
+              ] as const).map(([value, label]) => (
+                <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-white px-3 text-sm has-[:checked]:border-ink">
+                  <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} className="h-4 w-4 accent-ink" />
+                  <Tr s={label} />
+                </label>
+              ))}
+            </div>
+            <p className="field-hint">
+              {payment === "paid_elsewhere"
+                ? t("La primera vez que entre, le pediremos que confirme que quiere empezar ya y que sabe que así pierde el derecho de devolución. Le llega una copia por email.")
+                : t("Un regalo no tiene nada que devolver: entra directamente.")}
+            </p>
+          </fieldset>
           <AccessEndFields timeZone={timeZone} idPrefix="give" choice={choice} setChoice={setChoice} date={date} setDate={setDate} />
           <p className="text-xs text-muted"><Tr s={"Le llega un email con el enlace para entrar a «"} />{chosen.title}<Tr s={"». No necesita contraseña ni rellenar nada."} /></p>
           {chosen.kind === "membership" && (

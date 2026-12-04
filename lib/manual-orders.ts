@@ -1,12 +1,12 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { hasBookingClash, isGroupSession, lockProductSeats, seatsTaken, SESSION_DEFAULTS } from "./booking";
+import { day15ViolationFor, hasBookingClash, isGroupSession, lockProductSeats, seatsTaken, SESSION_DEFAULTS } from "./booking";
 import type { IntakeAnswers } from "./intake";
 import { fulfillOrder, type SessionOrderMeta } from "./orders";
 import { tenantDb } from "./tenant";
 import { canonicalTimezone } from "./timezones";
-import { labelToMinutes, zonedTimeToUtc } from "./tz";
+import { formatSessionDate, labelToMinutes, zonedTimeToUtc } from "./tz";
 
 /**
  * «Dar una sesión o lectura» (/panel/solicitudes/dar/sesion): la dueña regala una sesión, o la apunta porque se
@@ -62,6 +62,10 @@ export async function createManualOrder(i: ManualOrderInput): Promise<ManualOrde
       start = zonedTimeToUtc(i.when.date, labelToMinutes(i.when.time), tz);
     }
     if (start && (Number.isNaN(start.getTime()) || start <= new Date())) return { ok: false, error: "Elige una fecha y hora futuras" };
+    // Pagada fuera: a partir del día 15 desde hoy, para que la regla de cancelar hasta 3 días antes valga siempre.
+    // Un regalo no la sigue (no hay nada que devolver).
+    const early = start && i.payment === "paid_elsewhere" ? day15ViolationFor(product, start, tz) : null;
+    if (early) return { ok: false, error: `Si te la pagó, la fecha tiene que ser a partir del día 15: elige el ${formatSessionDate(early, tz)} o después, o «que la elija ella».` };
   }
 
   const meta: SessionOrderMeta & Record<string, unknown> = {

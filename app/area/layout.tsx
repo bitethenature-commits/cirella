@@ -17,6 +17,9 @@ import { AreaDesignScope } from "./design-scope";
 import { ownerUsername } from "@/lib/site-mode";
 import { Tr } from "@/lib/i18n/client";
 import { getT } from "@/lib/i18n/server";
+import { creatorLegalHref } from "@/lib/legal";
+import { pendingWaivers } from "@/lib/personal-waiver";
+import { WaiverGate } from "./waiver-gate";
 
 /** Su nivel de membresía más alto en la web personal (0 = I), o null si no tiene ninguna. La dueña ve el más alto. */
 async function memberTier(userId: string, creatorIdOfUser: string | null): Promise<number | null> {
@@ -63,6 +66,10 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const design = await ownerAreaDesign();
   const look: AccountLook | null = hasAccountLook(own) ? own : hasAccountLook(design.area) ? design.area : null;
   const parts = { texts: design.texts, pieces: design.pieces, kinds: design.kinds, order: design.order };
+  // Algo que se le dio a mano como pagado en otra web y aún no ha confirmado: antes que nada, su casilla.
+  const pending = b ? (await pendingWaivers(b.user.email))[0] : undefined;
+  const owner = ownerUsername();
+  const body = pending && owner ? <WaiverGate pending={pending} legalHref={creatorLegalHref(owner)} /> : children;
 
   if (full) {
     const u = full.user;
@@ -87,7 +94,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         />
         {/* Huecos para las pestañas: a la izquierda las de lo suyo; arriba el nombre; abajo las de favoritos y ajustes. */}
         <div className="pl-12 lg:pl-16">
-          <main className="mx-auto max-w-4xl pb-28 pl-1 pr-5 pt-24 animate-fade-in sm:pr-6 lg:pt-28">{children}</main>
+          <main className="mx-auto max-w-4xl pb-28 pl-1 pr-5 pt-24 animate-fade-in sm:pr-6 lg:pt-28">{body}</main>
         </div>
       </AreaDesignScope>
       </AccountLookRoot>
@@ -112,7 +119,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           </div>
         </header>
       )}
-      <main className="mx-auto max-w-4xl px-5 pb-20 pt-8 animate-fade-in">{children}</main>
+      <main className="mx-auto max-w-4xl px-5 pb-20 pt-8 animate-fade-in">{body}</main>
       </AreaDesignScope>
     </AccountLookRoot>
   );

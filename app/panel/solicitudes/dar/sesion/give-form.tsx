@@ -118,13 +118,16 @@ export function GiveForm({
 
       <Step n={++n} title={t("Pago")}>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Radio name="payment" value="gift" checked={payment === "gift"} onChange={() => setPayment("gift")} title={t("Regalo")} />
-          <Radio name="payment" value="paid_elsewhere" checked={payment === "paid_elsewhere"} onChange={() => setPayment("paid_elsewhere")} title={t("Pagada fuera")} hint={t("Bizum, transferencia, efectivo…")} />
+          <Radio name="payment" value="gift" checked={payment === "gift"} onChange={() => { setPayment("gift"); setSlot(""); }} title={t("Regalo")} />
+          <Radio name="payment" value="paid_elsewhere" checked={payment === "paid_elsewhere"} onChange={() => { setPayment("paid_elsewhere"); setSlot(""); }} title={t("Pagada fuera")} hint={t("Bizum, transferencia, efectivo…")} />
         </div>
         {payment === "paid_elsewhere" && (
           <div>
             <label className="field-label" htmlFor="give-note"><Tr s={"Nota"} />{" "}<span className="font-normal text-muted"><Tr s={"(solo la ves tú)"} /></span></label>
             <input id="give-note" name="paidNote" maxLength={120} placeholder={t("Bizum 60 €")} className="input h-11" />
+            {product.kind === "session" && (
+              <p className="field-hint"><Tr s={"Si es de pago, la fecha es a partir del día 15 desde hoy: así su derecho a cancelar con reembolso hasta 3 días antes vale siempre."} /></p>
+            )}
           </div>
         )}
       </Step>
@@ -139,7 +142,7 @@ export function GiveForm({
           {when === "slot" && (
             <div className="pt-2">
               <input type="hidden" name="slotStart" value={slot} />
-              <SlotPicker key={productId} productId={productId} manual value={slot} onChange={setSlot} initialTz={ownerTz} viewer="owner" emptyText={t("No tienes huecos libres en tu horario. Elige «Otra fecha y hora».")} />
+              <SlotPicker key={`${productId}-${payment}`} productId={productId} manual paid={payment === "paid_elsewhere"} value={slot} onChange={setSlot} initialTz={ownerTz} viewer="owner" emptyText={t("No tienes huecos libres en tu horario. Elige «Otra fecha y hora».")} />
             </div>
           )}
           {when === "custom" && (

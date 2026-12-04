@@ -53,7 +53,8 @@ export type { DomainEvent } from "./events";
 
 export { AUTOMATIONS, automationDefaultOn, type AutomationTrigger } from "./automation-catalog";
 import { AUTOMATIONS, automationDefaultOn, type AutomationTrigger } from "./automation-catalog";
-import { inMail } from "@/lib/i18n/email";
+import { inMail, mailLocale } from "@/lib/i18n/email";
+import { waiverDateText } from "./personal-waiver";
 
 /** Configuración de una automatización para una creadora (también la usan el cron de caducidades y la comunidad). */
 export async function automationSetting(creatorId: string, trigger: AutomationTrigger) {
@@ -140,6 +141,11 @@ export async function sendAccessEmail(orderId: string, dedupeKey: string) {
         const until = isNoChargeOrder(order) ? accessUntil(order.metadata) : null;
         return until ? lastDayText(until, order.creator.timezone) : null;
       })(),
+      // Lo que marcó en el formulario de solicitud: su copia en un soporte duradero.
+      waiver:
+        order.waiverText && order.waiverAcceptedAt
+          ? { text: order.waiverText, at: waiverDateText(order.waiverAcceptedAt, mailLocale(), order.creator.timezone), version: order.waiverVersion }
+          : null,
     }), custom.subject))),
   });
 }

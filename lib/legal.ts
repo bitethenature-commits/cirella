@@ -223,8 +223,32 @@ export function withdrawalInfoLine(kind: WaiverKind | null): string | null {
   return null;
 }
 
+/** Las casillas de la web personal sin cobros (lo que se paga fuera): lo digital, lo que se prepara y la membresía. */
+export type PersonalWaiverKind = "DIGITAL_IMMEDIATE" | "DIGITAL_PREPARED" | "MEMBERSHIP_START";
+
+/**
+ * Web personal sin cobros: la clienta pide empezar ya y sabe que pierde el desistimiento (art. 16 m de la Directiva
+ * 2011/83/UE; PERSONAL_TERMS_TEXT). Se marca en el formulario de solicitud o, si la dueña le dio el acceso a mano
+ * como «pagado fuera», la primera vez que entra en su área (lib/personal-waiver.ts). Se guarda traducida al idioma
+ * en que la vio, con su huella (waiverVersionOf), y le llega por email. Si cambias alguno, sube WAIVER_TEXT_VERSION.
+ */
+export const PERSONAL_WAIVER_TEXT: Record<PersonalWaiverKind, string> = {
+  DIGITAL_IMMEDIATE:
+    "Quiero acceder ya: pido expresamente recibir el acceso en cuanto se confirme mi pago, dentro del plazo de desistimiento de 14 días, y sé que con ello pierdo mi derecho de desistimiento.",
+  DIGITAL_PREPARED:
+    "Quiero que se prepare ya: pido expresamente que se empiece a preparar en cuanto se confirme mi pago, dentro del plazo de desistimiento de 14 días, y sé que con ello pierdo mi derecho de desistimiento.",
+  MEMBERSHIP_START:
+    "Quiero empezar ya: pido expresamente acceder a la membresía en cuanto se confirme mi pago, dentro del plazo de desistimiento de 14 días, y sé que con ello pierdo mi derecho de desistimiento y que los pagos ya hechos no se devuelven.",
+};
+
+/** La casilla de la web personal que pide un producto (null: sesiones y talleres, que tienen su regla de los 3 días). */
+export function personalWaiverKind(productType: string, deliveryMode?: string | null): PersonalWaiverKind | null {
+  const k = waiverKindFor(productType, deliveryMode);
+  return k === "WORKSHOP_FIXED_DATE" ? null : k;
+}
+
 /** Versión de los textos de las casillas de renuncia (se guarda en Order.waiverVersion junto a su huella). */
-export const WAIVER_TEXT_VERSION = "2026-10-27";
+export const WAIVER_TEXT_VERSION = "2026-12-03";
 
 /** Texto de la casilla de condiciones; en suscripciones, con la renovación automática (mes o año). */
 export function termsCheckboxText(o: { sellerName: string; billingInterval: string | null; price: string }): string {

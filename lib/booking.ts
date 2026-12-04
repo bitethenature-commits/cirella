@@ -16,23 +16,31 @@ export type SessionProduct = Pick<Product, "id" | "creatorId" | "durationMin" | 
  *   · purchaseAt: fecha de la compra desde la que cuenta el día 15 (por defecto «ahora», quien está
  *     comprando). Al elegir o cambiar la fecha después de pagar, la del pago del pedido.
  *   · manual: la dueña da la sesión a mano («Dar una sesión o lectura») o la clienta elige la fecha
- *     de una que se le dio así: sin regla del día 15, con la antelación de siempre (24 h).
+ *     de una que se le dio así: sin regla del día 15, con la antelación de siempre (24 h). Una que se pagó fuera
+ *     (solicitud confirmada o «pagada fuera») sí la sigue, desde que se cerró: ver slotRuleForOrder.
  */
 export type SlotRule = { purchaseAt?: Date; manual?: boolean };
 
 /**
  * Regla para elegir o cambiar la fecha de una reserva ya hecha (también tras «Proponer otra fecha»):
- * el día 15 cuenta desde el pago de SU pedido; una sesión dada a mano (pedido sin cobro) no la sigue.
+ * el día 15 cuenta desde el pago de SU pedido. Una sesión pagada fuera (solicitud confirmada o dada a mano como
+ * «pagada fuera») también la sigue, desde que se confirmó; una regalada, no.
  */
-export function slotRuleForOrder(order: { paymentProvider: string; paidAt: Date | null; createdAt: Date } | null | undefined): SlotRule {
+export function slotRuleForOrder(
+  order: { paymentProvider: string; paidAt: Date | null; createdAt: Date; metadata?: Prisma.JsonValue | null } | null | undefined,
+): SlotRule {
   if (!order) return {};
-  return isNoChargeOrder(order) ? { manual: true } : { purchaseAt: order.paidAt ?? order.createdAt };
+  if (!isNoChargeOrder(order)) return { purchaseAt: order.paidAt ?? order.createdAt };
+  const meta = (order.metadata ?? {}) as { manual?: string; confirmedAt?: string };
+  if (meta.manual !== "paid_elsewhere") return { manual: true };
+  return { purchaseAt: meta.confirmedAt ? new Date(meta.confirmedAt) : order.paidAt ?? order.createdAt };
 }
 
 /** Antelación, días y horizonte de los huecos de una sesión según la regla del día 15 (lib/withdrawal.ts). */
 export function slotNotice(product: SessionProduct, rule: SlotRule = {}): { minNoticeHours: number; minNoticeDays?: number; horizonDays: number } {
   const horizon = horizonOf(product);
-  const paidWeb = followsDay15Rule({ type: "SESSION", groupSession: product.groupSession, accessMode: product.accessMode });
+  // También una sesión pagada fuera de una ficha «Pago en otra web» (llega con su purchaseAt, slotRuleForOrder).
+  const paidWeb = followsDay15Rule({ type: "SESSION", groupSession: product.groupSession, accessMode: product.accessMode }) || (!!rule.purchaseAt && !product.groupSession);
   if (paidWeb && !rule.manual) {
     const days = paidSessionNoticeDays(product);
     return { minNoticeHours: PAID_SESSION_SHORT_NOTICE_HOURS, minNoticeDays: days, horizonDays: Math.min(HORIZON_MAX_DAYS, paidSessionHorizon(horizon, days)) };
@@ -50,6 +58,16 @@ export type SlotsClient = Pick<Prisma.TransactionClient, "creator" | "availabili
 export const SESSION_DEFAULTS = { durationMin: 60, bufferMin: 15, minNoticeHours: 24, horizonDays: 28 };
 
 /** ¿Es un taller en directo (sesión para varias personas con fecha fija)? */
+/**
+ * Sesión individual pagada (fuera de la web): su hora tiene que caer a partir del día 15 desde «from» (cuando se cierra
+ * la compra), para que la regla de los 3 días valga siempre. Devuelve la primera hora posible si «start» cae antes.
+ */
+export function day15ViolationFor(product: Pick<Product, "minNoticeHours"> & { groupSession?: boolean | null }, start: Date, tz: string, from: Date = new Date()): Date | null {
+  if (product.groupSession) return null;
+  const first = startAfterDays(from, paidSessionNoticeDays(product), tz);
+  return start < first ? first : null;
+}
+
 export function isGroupSession(p: { type: string; groupSession?: boolean | null }) {
   return p.type === "SESSION" && !!p.groupSession;
 }

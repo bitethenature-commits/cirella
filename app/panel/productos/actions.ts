@@ -418,6 +418,7 @@ const grantSchema = z.object({
   email: z.string().trim().toLowerCase().max(200).email("Revisa el email"),
   accessEnd: z.unknown().optional().transform(asAccessEndChoice),
   accessEndDate: z.string().max(10).optional(),
+  payment: z.enum(["gift", "paid_elsewhere"]).optional(),
 });
 
 /**
@@ -433,7 +434,7 @@ export async function grantAccess(_: ActionState, form: FormData): Promise<Actio
   const end = accessEndFrom({ choice: d.accessEnd, date: d.accessEndDate, now: new Date(), timeZone: creator.timezone });
   if (!end.ok) return { error: end.error };
   try {
-    const r = await grantManualAccess({ creatorId: creator.id, productId: d.productId, name: d.name, email: d.email, grantedByUserId: user.id, until: end.until });
+    const r = await grantManualAccess({ creatorId: creator.id, productId: d.productId, name: d.name, email: d.email, grantedByUserId: user.id, until: end.until, payment: d.payment });
     refresh(d.productId);
     revalidatePath("/panel/ventas");
     revalidatePath("/panel/clientes");

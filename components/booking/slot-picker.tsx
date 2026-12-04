@@ -40,12 +40,15 @@ export function SlotPicker({
   viewer = "client",
   bookingId,
   manual,
+  paid,
 }: {
   productId: string;
   /** Reserva de quien mira (elegir o cambiar su fecha): el día 15 cuenta desde el pago de su pedido. */
   bookingId?: string;
   /** La dueña da una sesión a mano: sin la regla del día 15. */
   manual?: boolean;
+  /** …y se la pagaron fuera: con la regla del día 15 desde hoy. */
+  paid?: boolean;
   /** Pedido de este navegador (checkout que se reintenta): su propio pago en curso no le quita la hora. */
   orderId?: string;
   value: string;
@@ -89,6 +92,7 @@ export function SlotPicker({
     if (orderId) q.set("pedido", orderId);
     if (bookingId) q.set("reserva", bookingId);
     if (manual) q.set("manual", "1");
+    if (manual && paid) q.set("pagada", "1");
     fetch(`/api/slots?${q}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: SlotsResponse) => {

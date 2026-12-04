@@ -110,6 +110,11 @@ export async function grantManualAccess(input: {
   email: string;
   grantedByUserId: string;
   until?: Date | null;
+  /**
+   * Regalo o pagado en otra web (web personal). Pagado fuera: la primera vez que entra se le pide la casilla «quiero
+   * empezar ya» (lib/personal-waiver.ts). Sin valor (cambiar la fecha, renovar), se queda el que tenía.
+   */
+  payment?: "gift" | "paid_elsewhere";
 }): Promise<GrantResult> {
   const product = await prisma.product.findFirst({ where: { id: input.productId, creatorId: input.creatorId }, include: DELIVERY_COUNT });
   if (!product || product.status === "ARCHIVED") throw new FreeAccessError("Producto no encontrado");
@@ -125,13 +130,16 @@ export async function grantManualAccess(input: {
     );
   const now = new Date();
   const dated = input.until ? { accessUntil: input.until.toISOString() } : {};
-  return grantNoCharge(product, "manual", {
+  const result = await grantNoCharge(product, "manual", {
     email: input.email,
     name: input.name,
     origin: "owner",
     until: input.until,
-    data: { metadata: { grantedByUserId: input.grantedByUserId, accessGrantedAt: now.toISOString(), ...dated } },
+    data: { metadata: { grantedByUserId: input.grantedByUserId, accessGrantedAt: now.toISOString(), ...dated, ...(input.payment ? { manual: input.payment } : {}) } },
   });
+  // Ya tenía el pedido (se lo vuelve a dar): se apunta cómo lo consiguió esta vez.
+  if (input.payment && result.status !== "granted") await prisma.$transaction((tx) => mergeOrderMetadata(tx, result.orderId, { manual: input.payment }));
+  return result;
 }
 
 /**

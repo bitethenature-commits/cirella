@@ -8,7 +8,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { isGroupSession, seatsTaken } from "@/lib/booking";
 import { prisma } from "@/lib/db";
 import { asksIntake, intakeFormValues, readIntakeAnswers, readIntakeConfig } from "@/lib/intake";
-import { creatorLegalHref, sellerStatement } from "@/lib/legal";
+import { creatorLegalHref, externalPolicyLine, PERSONAL_WAIVER_TEXT, personalWaiverKind, sellerStatement } from "@/lib/legal";
+import { isPersonalMode } from "@/lib/site-mode";
 import { effectivePriceCents, orderSaleMeta } from "@/lib/offers";
 import { getPublicProduct } from "@/lib/product-page";
 import { productPath } from "@/lib/public-paths";
@@ -83,6 +84,10 @@ export default async function RequestPage({ params }: { params: Promise<{ userna
             workshop,
             intake,
             intakePrefill,
+            // Web personal: la casilla «quiero empezar ya» (lo digital y la membresía) o, en una sesión, su regla de
+            // los 3 días (lib/legal.ts, como en «Condiciones y devoluciones»).
+            waiverText: isPersonalMode() ? (personalWaiverKind(p.type, p.deliveryMode) ? PERSONAL_WAIVER_TEXT[personalWaiverKind(p.type, p.deliveryMode)!] : null) : null,
+            policyLine: isPersonalMode() && p.type === "SESSION" ? externalPolicyLine("SESSION", false) : null,
           }}
           creatorName={data.config.displayName}
           avatarUrl={data.config.avatarUrl}

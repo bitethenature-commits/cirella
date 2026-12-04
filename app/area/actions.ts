@@ -17,6 +17,8 @@ import { canonicalTimezone } from "@/lib/timezones";
 import { Prisma } from "@prisma/client";
 import { asksIntake, parseIntakeAnswers, readIntakeConfig } from "@/lib/intake";
 import { intakeLocked } from "@/lib/intake-lock";
+import { acceptPendingWaiver } from "@/lib/personal-waiver";
+import { getLocale } from "@/lib/i18n/server";
 
 export async function toggleLessonComplete(lessonId: string, complete: boolean) {
   const b = await getBuyerSession();
@@ -46,7 +48,7 @@ export async function scheduleBooking(bookingId: string, slotStart: string, clie
   const { user } = await requireBuyerFor({ bookingId }, `/area/sessions/${bookingId}`);
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, userId: user.id },
-    include: { product: true, order: { select: { paymentProvider: true, paidAt: true, createdAt: true } } },
+    include: { product: true, order: { select: { paymentProvider: true, paidAt: true, createdAt: true, metadata: true } } },
   });
   if (!booking) return { ok: false as const, error: "Reserva no encontrada" };
   if (booking.groupSeat) return { ok: false as const, error: "Es una plaza de un taller con fecha fija. Escribe a la creadora." };
@@ -158,4 +160,16 @@ export async function updateTagline(_: ProfileState, form: FormData): Promise<Pr
   await prisma.user.update({ where: { id: user.id }, data: { tagline: tagline || null } });
   revalidatePath("/area", "layout");
   return { ok: tagline ? "Frase guardada" : "Frase quitada" };
+}
+
+/**
+ * «Antes de empezar» (app/area/waiver-gate.tsx): marca la casilla «quiero empezar ya» de algo que la dueña le dio a
+ * mano como pagado en otra web, y le llega la copia por email (lib/personal-waiver.ts).
+ */
+export async function acceptWaiver(form: FormData) {
+  const b = await getBuyerSession();
+  if (!b) return;
+  if (form.get("confirm") !== "on") return;
+  await acceptPendingWaiver(b.user.email, String(form.get("orderId") ?? ""), await getLocale());
+  revalidatePath("/area", "layout");
 }

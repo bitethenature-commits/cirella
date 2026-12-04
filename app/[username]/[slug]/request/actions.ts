@@ -7,6 +7,8 @@ import { requestClient } from "@/lib/client-ip";
 import { asksIntake, parseIntakeAnswers, readIntakeConfig } from "@/lib/intake";
 import { limitFreeClaim } from "@/lib/limits";
 import { createRequest, RequestError } from "@/lib/requests";
+import { personalWaiverKind } from "@/lib/legal";
+import { isPersonalMode } from "@/lib/site-mode";
 import { currentVisitorId } from "@/lib/visitor";
 
 /** field: campo con el error (datos para la lectura), para enfocarlo. sent: la solicitud se ha enviado. */
@@ -30,6 +32,9 @@ export async function sendRequest(_: RequestState, form: FormData): Promise<Requ
   if (raw.privacy !== "on") return { error: "Marca la casilla de privacidad para enviar la solicitud." };
   const product = await prisma.product.findUnique({ where: { id: input.productId }, select: { creatorId: true, type: true, deliveryMode: true, intake: true, groupSession: true } });
   if (!product) return { error: "Este producto no está disponible ahora mismo." };
+  // Web personal: lo digital y la membresía piden la casilla «quiero empezar ya» (lib/personal-waiver.ts).
+  const waiver = isPersonalMode() ? personalWaiverKind(product.type, product.deliveryMode) : null;
+  if (waiver && raw.waiver !== "on") return { error: "Marca la primera casilla para enviar la solicitud." };
   const intakeCfg = readIntakeConfig(product.intake);
   const intake = asksIntake(product.type, product.deliveryMode, intakeCfg) ? parseIntakeAnswers(intakeCfg, raw) : ({ ok: true, value: null } as const);
   if (!intake.ok) return { error: intake.error, field: intake.field };
@@ -47,6 +52,7 @@ export async function sendRequest(_: RequestState, form: FormData): Promise<Requ
       buyerTz: input.buyerTz,
       intake: intake.value,
       marketingOptIn: raw.newsletter === "on",
+      waiver,
       visitorId: await currentVisitorId(product.creatorId),
       ipHash: client.ipHash,
     });

@@ -1,7 +1,10 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { asAccessMode } from "./access-mode";
-import { hasBookingClash, isGroupSession, isSlotAvailable, lockCreatorBookings, lockProductSeats, SESSION_DEFAULTS, seatsTaken } from "./booking";
+import { day15ViolationFor, hasBookingClash, isGroupSession, isSlotAvailable, lockCreatorBookings, lockProductSeats, SESSION_DEFAULTS, seatsTaken } from "./booking";
+import { requestPurchaseAt } from "./withdrawal";
+import type { PersonalWaiverKind } from "./legal";
+import { personalWaiverConsent } from "./personal-waiver";
 import { prisma } from "./db";
 import { appUrl } from "./env";
 import { detailsTable } from "./email/booking-templates";
@@ -16,7 +19,7 @@ import { firstPeriodEnd } from "./membership-renewal";
 import { fulfillOrder, type SessionOrderMeta } from "./orders";
 import { canonicalTimezone } from "./timezones";
 import { formatSessionDate, labelToMinutes, zonedTimeToUtc } from "./tz";
-import { isLocale } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/config";
 import { et, inMail, recipientLocale, requestLocale, withMailLocale } from "@/lib/i18n/email";
 
 /**
@@ -56,8 +59,11 @@ export async function createRequest(input: {
   marketingOptIn?: boolean;
   visitorId?: string | null;
   ipHash?: string | null;
+  /** La casilla «quiero empezar ya» que marcó (lo digital y la membresía de la web personal). */
+  waiver?: PersonalWaiverKind | null;
 }) {
   const product = await getRequestableProduct(input.productId);
+  const locale = await requestLocale();
   if (!product) throw new RequestError("Este producto no está disponible ahora mismo.");
   const group = isGroupSession(product);
   const slotStart = product.type === "SESSION" && !group ? input.slotStart || null : null;
@@ -78,7 +84,8 @@ export async function createRequest(input: {
       if (product.capacity != null && (await seatsTaken(tx, product.id, { holds: true })) >= product.capacity) throw new RequestError("No quedan plazas en este taller.");
     } else if (slotStart) {
       await lockCreatorBookings(tx, product.creatorId);
-      if (!(await isSlotAvailable(product, slotStart, { client: tx, manual: true, holds: true }))) throw new RequestError("Ese horario acaba de ocuparse. Elige otro, por favor.");
+      // Desde el día 15 contando desde que se confirmará (lib/withdrawal.ts → REQUEST_CONFIRM_DAYS).
+      if (!(await isSlotAvailable(product, slotStart, { client: tx, holds: true, purchaseAt: requestPurchaseAt() }))) throw new RequestError("Ese horario acaba de ocuparse. Elige otro, por favor.");
     }
     return tx.order.create({
       data: {
@@ -87,7 +94,8 @@ export async function createRequest(input: {
         productTitle: product.title,
         productType: product.type,
         buyerEmail: input.email.trim().toLowerCase(),
-        locale: await requestLocale(),
+        locale,
+        ...(input.waiver ? personalWaiverConsent(input.waiver, locale ?? DEFAULT_LOCALE) : {}),
         buyerName: input.name.trim() || null,
         status: REQUESTED,
         amountCents: 0,
@@ -236,6 +244,9 @@ export async function rescheduleRequest(creatorId: string, orderId: string, date
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) throw new RequestError("Escribe el día y la hora.");
   const start = zonedTimeToUtc(date, labelToMinutes(time), order.creator.timezone);
   if (Number.isNaN(start.getTime()) || start <= new Date()) throw new RequestError("Elige un día y una hora futuros.");
+  // Es de pago: a partir del día 15 desde que la confirmes, para que la regla de los 3 días valga siempre.
+  const early = day15ViolationFor(order.product, start, order.creator.timezone);
+  if (early) throw new RequestError(`Elige el ${formatSessionDate(early, order.creator.timezone)} o después: una sesión de pago es a partir del día 15 desde que la confirmas.`);
   const end = new Date(start.getTime() + (order.product.durationMin ?? SESSION_DEFAULTS.durationMin) * 60000);
   await prisma.$transaction(async (tx) => {
     if (await hasBookingClash(tx, creatorId, start, end, order.product.bufferMin ?? SESSION_DEFAULTS.bufferMin)) throw new RequestError("Ya tienes otra sesión a esa hora.");
@@ -258,6 +269,16 @@ export async function clearRequestSlot(creatorId: string, orderId: string) {
  */
 export async function confirmRequest(creatorId: string, orderId: string) {
   const order = await pendingRequest(creatorId, orderId);
+  // La compra se cierra ahora: su hora tiene que caer a partir del día 15 desde hoy (sus 14 días de desistimiento
+  // terminan antes y la regla de cancelar hasta 3 días antes vale siempre).
+  const slot = (order.metadata as RequestMeta | null)?.slotStart;
+  if (order.productType === "SESSION" && slot && !isGroupSession(order.product)) {
+    const early = day15ViolationFor(order.product, new Date(slot), order.creator.timezone);
+    if (early)
+      throw new RequestError(
+        `Su hora cae antes del día 15 desde hoy. Cámbiala al ${formatSessionDate(early, order.creator.timezone)} o después, o quita la hora para que ella la elija desde su área.`,
+      );
+  }
   const meta = {
     ...((order.metadata ?? {}) as RequestMeta),
     confirmedAt: new Date().toISOString(),

@@ -266,4 +266,8 @@ export const EMAIL: DictEntries = {
   "Ver mi membresía": { de: "Meine Mitgliedschaft ansehen", en: "See my membership" },
   "Cancelación confirmada": { de: "Kündigung bestätigt", en: "Cancellation confirmed" },
   "Cuando cancela su membresía le llega al momento la confirmación, con la fecha y la hora, y hasta cuándo sigue entrando": { de: "Wenn sie ihre Mitgliedschaft kündigt, bekommt sie sofort die Bestätigung mit Datum und Uhrzeit und bis wann sie noch Zugang hat", en: "When she cancels her membership she gets the confirmation straight away, with the date and time and until when she still has access" },
+  // ── Copia de la casilla «quiero empezar ya» (lib/personal-waiver.ts) ──
+  "Tu confirmación para «{productTitle}»": { de: "Deine Bestätigung für „{productTitle}“", en: "Your confirmation for “{productTitle}”" },
+  "Tu confirmación": { de: "Deine Bestätigung", en: "Your confirmation" },
+  "Hola{name}, esta es la copia de lo que confirmaste antes de empezar <strong>{productTitle}</strong>. Guárdala.": { de: "Hallo{name}, hier ist die Kopie dessen, was du vor dem Start von <strong>{productTitle}</strong> bestätigt hast. Bewahre sie gut auf.", en: "Hi{name}, here is a copy of what you confirmed before starting <strong>{productTitle}</strong>. Please keep it." },
 };

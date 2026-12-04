@@ -16,12 +16,13 @@ import { contrastRatio, mixHex, textOn } from "../colors";
 import { cornerEmailCss, cornerUrl, patternSize, patternUrl } from "../email-patterns";
 import { BLOCK_PAD_X, fontStack, mutedOn, renderDesignParts } from "./blocks-html";
 import { esc } from "./html";
+import { appUrl } from "../env";
 
-/** Enlace de Google Fonts con los tipos de letra «web» que use el diseño (o vacío). */
+/** Enlace a los tipos de letra «web» que use el diseño (o vacío): de Google Fonts, servidos desde esta web (lib/font-proxy.ts). */
 export function webFontsLink(keys: (EmailFontKey | undefined)[]): string {
   const families = [...new Set(keys.map((k): string | null => (k ? EMAIL_FONTS[k]?.web : null)).filter((f): f is string => !!f))];
   if (!families.length) return "";
-  return `<link href="https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&amp;")}&amp;display=swap" rel="stylesheet">`;
+  return `<link href="${appUrl()}/api/fonts/css?${families.map((f) => `family=${f}`).join("&amp;")}&amp;display=swap" rel="stylesheet">`;
 }
 
 /** Tipos de letra que usa un diseño (estilo general y los propios de cada bloque). */

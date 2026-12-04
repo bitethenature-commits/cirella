@@ -87,7 +87,10 @@ const LEGACY_FONT_PAIRS: Record<string, [FontKey, FontKey, number]> = {
   serene: ["instrument", "dmsans", 400],
 };
 
-/** La hoja de Google Fonts con las letras elegidas que no vienen con la web (null si no hace falta). */
+/**
+ * La hoja con las letras elegidas que no vienen con la web (null si no hace falta). Son de Google Fonts, pero se sirven
+ * desde esta web (app/api/fonts, lib/font-proxy.ts): quien la visita nunca conecta con Google.
+ */
 export function fontsHref(keys: (FontKey | undefined | null)[]): string | null {
   const fams = [...new Set(keys.filter((k): k is FontKey => !!k && k in FONTS))]
     .map((k) => FONTS[k] as FontDef)
@@ -97,7 +100,7 @@ export function fontsHref(keys: (FontKey | undefined | null)[]): string | null {
       const tuples = [...f.w.map((w) => `0,${w}`), ...(f.i ? ["1,400"] : [])];
       return `family=${name}:ital,wght@${tuples.join(";")}`;
     });
-  return fams.length ? `https://fonts.googleapis.com/css2?${fams.join("&")}&display=swap` : null;
+  return fams.length ? `/api/fonts/css?${fams.join("&")}&display=swap` : null;
 }
 
 /* ───────────── Fondos con movimiento ───────────── */

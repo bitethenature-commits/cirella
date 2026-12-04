@@ -31,6 +31,10 @@ type Product = {
   workshop?: { startAt: string; ownerTz: string; seatsLeft: number | null } | null;
   intake?: IntakeConfig | null;
   intakePrefill?: Record<string, string | boolean>;
+  /** Web personal: la casilla obligatoria «quiero empezar ya» (lib/legal.ts → PERSONAL_WAIVER_TEXT). */
+  waiverText?: string | null;
+  /** Web personal, sesiones: cuándo hay reembolso (hasta 3 días antes). */
+  policyLine?: string | null;
 };
 
 /** Cómo funciona, en tres gestos. */
@@ -69,6 +73,9 @@ export function RequestForm({
   // Sin marcar: el consentimiento para recibir novedades tiene que darlo ella (RGPD; una casilla ya marcada no
   // vale). Como en el formulario de lo gratuito (access/claim-form.tsx) y en el README («casillas sin marcar»).
   const [newsletter, setNewsletter] = useState(false);
+  // Sin marcar: pedir empezar ya tiene que hacerlo ella, a sabiendas (pierde el desistimiento).
+  const [waiver, setWaiver] = useState(false);
+  const needsWaiver = !!product.waiverText;
   const formRef = useRef<HTMLFormElement>(null);
   const isSession = product.type === "SESSION";
   const workshop = product.workshop ?? null;
@@ -245,6 +252,19 @@ export function RequestForm({
       </section>
 
       <div className="space-y-3">
+        {needsWaiver && (
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 px-1 py-1 text-xs leading-relaxed" style={{ color: "var(--c-muted)" }}>
+            <input type="checkbox" name="waiver" checked={waiver} onChange={(e) => setWaiver(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--c-accent)]" />
+            <span><Tr s={product.waiverText!} />{" "}
+              <a href={`${seller.legalHref}#condiciones`} target="_blank" rel="noopener" className="underline underline-offset-2" style={{ color: "var(--c-text)" }}><Tr s={"Condiciones"} /></a>
+            </span>
+          </label>
+        )}
+        {product.policyLine && (
+          <p className="cp-muted px-1 text-xs leading-relaxed"><Tr s={product.policyLine} />{" "}
+            <a href={`${seller.legalHref}#condiciones`} target="_blank" rel="noopener" className="underline underline-offset-2" style={{ color: "var(--c-text)" }}><Tr s={"Condiciones"} /></a>
+          </p>
+        )}
         <label className="flex min-h-11 cursor-pointer items-start gap-2.5 px-1 py-1 text-xs leading-relaxed" style={{ color: "var(--c-muted)" }}>
           <input type="checkbox" name="privacy" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--c-accent)]" />
           <span><Tr s={"Acepto que"} />{" "}{seller.name}{" "}<Tr s={"use mis datos para responder a este mensaje."} />{" "}
@@ -262,7 +282,8 @@ export function RequestForm({
         )}
         {isSession && !sessionReady && <p className="cp-muted text-center text-xs"><Tr s={"Elige un hueco o marca «hablemos la fecha por email»."} /></p>}
         {!privacy && <p className="cp-faint text-center text-xs"><Tr s={"Marca la casilla de privacidad para poder enviarlo."} /></p>}
-        <button type="submit" disabled={pending || !sessionReady || full || !privacy} className="cp-btn h-14 w-full text-base disabled:opacity-60">
+        {privacy && needsWaiver && !waiver && <p className="cp-faint text-center text-xs"><Tr s={"Marca también la primera casilla para poder enviarlo."} /></p>}
+        <button type="submit" disabled={pending || !sessionReady || full || !privacy || (needsWaiver && !waiver)} className="cp-btn h-14 w-full text-base disabled:opacity-60">
           {pending ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />{" "}<Tr s={"Enviando tu mensaje…"} /></>

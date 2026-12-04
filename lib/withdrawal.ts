@@ -30,6 +30,18 @@ export const PAID_SESSION_MAX_NOTICE_DAYS = 90;
 export const PAID_SESSION_SHORT_NOTICE_HOURS = 24;
 /** Con el horario en días: al menos dos semanas para elegir a partir del primer día posible. */
 export const PAID_SESSION_MIN_CHOICE_DAYS = 14;
+/**
+ * Web sin cobros: una solicitud se cierra (y empiezan sus 14 días) cuando la dueña la confirma, días después. El
+ * formulario ofrece horas desde el día 15 contando desde dentro de estos días, para que al confirmarla la hora siga
+ * cayendo después del día 14 (si no, confirmRequest pide cambiarla).
+ */
+export const REQUEST_CONFIRM_DAYS = 3;
+
+/** Desde cuándo cuenta el día 15 de una sesión que se solicita ahora (ver REQUEST_CONFIRM_DAYS). */
+export function requestPurchaseAt(now: Date = new Date()): Date {
+  return new Date(now.getTime() + REQUEST_CONFIRM_DAYS * 86_400_000);
+}
+
 /** Zona por defecto si no se conoce la de la dueña. */
 export const DEFAULT_OWNER_TZ = "Europe/Madrid";
 

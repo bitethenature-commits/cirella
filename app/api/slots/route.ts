@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { limitSlots } from "@/lib/limits";
 import { paidCheckoutOpen } from "@/lib/payments";
 import { canonicalTimezone } from "@/lib/timezones";
+import { requestPurchaseAt } from "@/lib/withdrawal";
 
 /**
  * Huecos libres de una sesión (datos públicos: no expone reservas ajenas).
@@ -39,13 +40,16 @@ export async function GET(req: Request) {
     const booking = user
       ? await prisma.booking.findFirst({
           where: { id: reservaId, productId, userId: user.id },
-          select: { order: { select: { paymentProvider: true, paidAt: true, createdAt: true } } },
+          select: { order: { select: { paymentProvider: true, paidAt: true, createdAt: true, metadata: true } } },
         })
       : null;
     rule = slotRuleForOrder(booking?.order);
-  } else if (sp.get("manual") === "1" && (await isOwner())) rule = { manual: true };
-  // La web no cobra (solicitudes, lib/requests.ts): sin compra online no hay regla del día 15.
-  else if (!paidCheckoutOpen()) rule = { manual: true };
+  } else if (sp.get("manual") === "1" && (await isOwner())) {
+    // Regalo: sin regla del día 15. Pagada fuera: desde el día 15 contando desde hoy (lib/manual-orders.ts).
+    rule = sp.get("pagada") === "1" ? { purchaseAt: new Date() } : { manual: true };
+  }
+  // La web no cobra (solicitudes, lib/requests.ts): el día 15 cuenta desde que se confirmará (REQUEST_CONFIRM_DAYS).
+  else if (!paidCheckoutOpen()) rule = { purchaseAt: requestPurchaseAt() };
   if (product.status !== "PUBLISHED") {
     const owner = await isOwner();
     // Vale también la sesión limitada al pedido: es quien acaba de pagar y elige hora.
