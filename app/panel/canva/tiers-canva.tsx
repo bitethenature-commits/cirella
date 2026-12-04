@@ -6,9 +6,10 @@ import { TIER_ICONS } from "@/components/creator-page/tier-icons";
 import { PortalCircles, PortalIncludes, PortalPrice, TierPortal, portalButton } from "@/components/creator-page/tier-portal";
 import { TiersFrame } from "@/components/creator-page/tiers-block";
 import { uploadImageInfo } from "@/components/ui/image-upload";
-import { GEOMETRY_FIGURES, GEOMETRY_LABEL, type TiersBlock } from "@/lib/page-blocks";
+import type { TiersBlock } from "@/lib/page-blocks";
 import { figurePaths } from "@/lib/sacred-figures";
-import { TIER_CTA_MAX, TIER_FEATURES_MAX, TIER_ICON_KEYS, TIER_INTRO_MAX, TIER_SOLID_LABEL, TIER_SOLIDS, type TierEmblem } from "@/lib/tier-card";
+import { TIER_CTA_MAX, TIER_FEATURES_MAX, TIER_FIGURE_LABEL, TIER_FIGURES, TIER_ICON_KEYS, TIER_INTRO_MAX, TIER_MOON_LABEL, TIER_MOONS, TIER_SOLID_LABEL, TIER_SOLIDS, type TierEmblem } from "@/lib/tier-card";
+import { TierMoonIcon } from "@/components/creator-page/tier-moon";
 import type { TierFeature } from "@/lib/tier-features";
 import type { WebTier, WebTiers } from "@/lib/web-tiers";
 import { createCanvaTier, saveCanvaTier } from "./actions";
@@ -229,7 +230,7 @@ function TierEditor({
             }}
           />
           {emblemOpen && (
-            <div data-canva-ui className={`${pop} left-1/2 top-[8.4rem] w-[16.5rem] -translate-x-1/2`} role="dialog" aria-label="Icono del nivel">
+            <div data-canva-ui className={`${pop} left-1/2 top-[8.4rem] max-h-[calc(100%-9rem)] w-[16.5rem] -translate-x-1/2 overflow-y-auto`} role="dialog" aria-label="Icono del nivel">
               <div className="mb-1.5 flex items-center justify-between px-1">
                 <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-[var(--tpg,#d4b57a)]"><Tr s={"Icono del nivel"} /></p>
                 <button type="button" onClick={() => setEmblemOpen(false)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/10" aria-label="Cerrar">
@@ -242,15 +243,19 @@ function TierEditor({
               </div>
               <p className="mt-2.5 px-1 text-[0.7rem] opacity-70"><Tr s={"Geometría sagrada"} /></p>
               <div className="mt-1 grid grid-cols-5 gap-1">
-                {GEOMETRY_FIGURES.map((k) =>
+                {TIER_FIGURES.map((k) =>
                   option(
                     { kind: "figure", key: k },
-                    GEOMETRY_LABEL[k],
+                    TIER_FIGURE_LABEL[k],
                     <svg viewBox="-6 -6 212 212" fill="none" stroke="currentColor" strokeWidth={7} className="h-7 w-7" aria-hidden>
                       <path d={figurePaths(k).join(" ")} />
                     </svg>,
                   ),
                 )}
+              </div>
+              <p className="mt-2.5 px-1 text-[0.7rem] opacity-70"><Tr s={"La luna"} /></p>
+              <div className="mt-1 grid grid-cols-5 gap-1">
+                {TIER_MOONS.map((k) => option({ kind: "moon", key: k }, TIER_MOON_LABEL[k], <TierMoonIcon moon={k} className="h-7 w-7" />))}
               </div>
               <p className="mt-2.5 px-1 text-[0.7rem] opacity-70"><Tr s={"Tu imagen"} /></p>
               <div className="mt-1 flex items-center gap-2 px-1">

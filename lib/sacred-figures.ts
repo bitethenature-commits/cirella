@@ -1,5 +1,11 @@
 import type { GeometryFigure } from "./page-blocks";
 
+/** Las figuras que solo salen como icono de una membresía (además de las cinco de siempre). */
+export const EXTRA_FIGURES = ["seed", "sriyantra", "hexagram", "spiral"] as const;
+export type ExtraFigure = (typeof EXTRA_FIGURES)[number];
+export const EXTRA_FIGURE_LABEL: Record<ExtraFigure, string> = { seed: "Semilla de la vida", sriyantra: "Sri Yantra", hexagram: "Estrella de seis puntas", spiral: "Espiral dorada" };
+export type SacredFigure = GeometryFigure | ExtraFigure;
+
 /**
  * Las figuras de geometría sagrada (flor de la vida, cubo de Metatrón, vesica piscis, toro y eneagrama) en un
  * lienzo de 200 × 200: sus trazos. Las dibuja components/models/sacred-geometry.tsx (el bloque «Geometría
@@ -14,7 +20,7 @@ const polar = (cx: number, cy: number, r: number, deg: number) => {
 };
 const circlePath = (cx: number, cy: number, r: number) => `M ${r2(cx - r)} ${r2(cy)} a ${r2(r)} ${r2(r)} 0 1 0 ${r2(r * 2)} 0 a ${r2(r)} ${r2(r)} 0 1 0 ${r2(-r * 2)} 0`;
 
-export function figurePaths(figure: GeometryFigure): string[] {
+export function figurePaths(figure: SacredFigure): string[] {
   const cx = 100;
   const cy = 100;
   switch (figure) {
@@ -67,6 +73,45 @@ export function figurePaths(figure: GeometryFigure): string[] {
       const pts = Array.from({ length: 9 }, (_, i) => polar(cx, cy, r, i * 40));
       const seq = (arr: number[]) => arr.map((p, i) => `${i === 0 ? "M" : "L"} ${pts[p].x} ${pts[p].y}`).join(" ") + " Z";
       return [circlePath(cx, cy, r), seq([1, 4, 2, 8, 5, 7]), seq([0, 3, 6])];
+    }
+    /** Semilla de la vida: siete círculos (uno en el centro y seis alrededor) dentro de uno grande. */
+    case "seed": {
+      const r = 34;
+      const out = [circlePath(cx, cy, r)];
+      for (let i = 0; i < 6; i++) {
+        const p = polar(cx, cy, r, i * 60);
+        out.push(circlePath(p.x, p.y, r));
+      }
+      out.push(circlePath(cx, cy, r * 2));
+      return out;
+    }
+    /** Sri Yantra (dibujado más sencillo): cuatro triángulos hacia arriba y cinco hacia abajo, el punto del centro y su círculo. */
+    case "sriyantra": {
+      const tri = (top: number, bottom: number, up: boolean) => {
+        const w = r2((bottom - top) * 0.58);
+        return up ? `M ${cx} ${top} L ${cx + w} ${bottom} L ${cx - w} ${bottom} Z` : `M ${cx - w} ${top} L ${cx + w} ${top} L ${cx} ${bottom} Z`;
+      };
+      const ups: [number, number][] = [[30, 148], [50, 134], [68, 120], [84, 110]];
+      const downs: [number, number][] = [[52, 170], [64, 152], [76, 136], [88, 122], [96, 112]];
+      return [circlePath(cx, cy, 90), ...ups.map(([t, b]) => tri(t, b, true)), ...downs.map(([t, b]) => tri(t, b, false)), circlePath(cx, 104, 2.5)];
+    }
+    /** Estrella de seis puntas: dos triángulos cruzados dentro de un círculo, y otro círculo en su centro. */
+    case "hexagram": {
+      const r = 84;
+      const tri = (start: number) => [0, 120, 240].map((d, i) => { const p = polar(cx, cy, r, start + d); return `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`; }).join(" ") + " Z";
+      return [circlePath(cx, cy, r), tri(0), tri(60), circlePath(cx, cy, 42)];
+    }
+    /** Espiral dorada: crece la proporción áurea en cada cuarto de vuelta, dentro de su círculo. */
+    case "spiral": {
+      const phi = (1 + Math.sqrt(5)) / 2;
+      const turns = 5 * Math.PI;
+      const pts: string[] = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = (i / 160) * turns;
+        const r = 80 * Math.pow(phi, -(turns - t) / (Math.PI / 2));
+        pts.push(`${i === 0 ? "M" : "L"} ${r2(cx + r * Math.cos(t))} ${r2(cy + r * Math.sin(t))}`);
+      }
+      return [pts.join(" "), circlePath(cx, cy, 88)];
     }
   }
 }

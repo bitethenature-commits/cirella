@@ -4,6 +4,7 @@ import { Check, Moon } from "lucide-react";
 import { SpinningSolid } from "@/app/area/spinning-solid";
 import { DecorCanvas } from "@/components/decor-fx/decor-canvas";
 import { TIER_ICONS } from "./tier-icons";
+import { TierMoonIcon } from "./tier-moon";
 import { TierMotion } from "./tier-motion";
 import { isDrawnScene, TierFrameArt, TierSceneArt } from "./tier-scenes";
 import { figurePaths } from "@/lib/sacred-figures";
@@ -155,14 +156,15 @@ export function TierBackdrop({ look, image }: { look: TierLook; image: string | 
 }
 
 /**
- * El icono de un nivel: su sólido girando en tres dimensiones, su figura sagrada girando despacio o su imagen en el
- * círculo. Sin elegir, el de su nivel (I tetraedro, II icosaedro, III dodecaedro).
+ * El icono de un nivel: su sólido girando en tres dimensiones, su figura sagrada girando despacio, su luna (con la luz
+ * que respira) o su imagen en el círculo. Sin elegir, el de su nivel (I tetraedro, II icosaedro, III dodecaedro).
  */
 export function TierEmblemIcon({ emblem, level, className = "h-11 w-11" }: { emblem?: TierEmblem; level: number; className?: string }) {
   const e = emblem ?? defaultEmblem(level);
   if (e.kind === "image")
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={e.src} alt="" className="absolute inset-[3px] h-[calc(100%-6px)] w-[calc(100%-6px)] rounded-full object-cover" />;
+  if (e.kind === "moon") return <TierMoonIcon moon={e.key} className={className} />;
   if (e.kind === "figure")
     return (
       <svg viewBox="-6 -6 212 212" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" className={`tp-figure plat-glow ${className}`} aria-hidden>
