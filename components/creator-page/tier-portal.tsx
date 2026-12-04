@@ -4,10 +4,9 @@ import { Check, Moon } from "lucide-react";
 import { SpinningSolid } from "@/app/area/spinning-solid";
 import { DecorCanvas } from "@/components/decor-fx/decor-canvas";
 import { TIER_ICONS } from "./tier-icons";
-import { TierMoonIcon } from "./tier-moon";
+import { EmblemSpin } from "./emblem-spin";
 import { TierMotion } from "./tier-motion";
 import { isDrawnScene, TierFrameArt, TierSceneArt } from "./tier-scenes";
-import { figurePaths } from "@/lib/sacred-figures";
 import { defaultEmblem, type TierEmblem } from "@/lib/tier-card";
 import { resolveTierLook, tierFxVars, tierLookVars, type ResolvedTierLook, type TierLook } from "@/lib/tier-look";
 import type { TierFeature } from "@/lib/tier-features";
@@ -156,37 +155,16 @@ export function TierBackdrop({ look, image }: { look: TierLook; image: string | 
 }
 
 /**
- * El icono de un nivel: su sólido girando en tres dimensiones, su figura sagrada girando despacio, su luna (con la luz
- * que respira) o su imagen en el círculo. Sin elegir, el de su nivel (I tetraedro, II icosaedro, III dodecaedro).
+ * El icono de un nivel: su sólido, su figura sagrada o su luna girando en tres dimensiones (las figuras y las lunas son
+ * cuerpos de verdad: lib/emblem-shapes.ts), o su imagen en el círculo. Sin elegir, el de su nivel (I tetraedro, II icosaedro, III dodecaedro).
  */
 export function TierEmblemIcon({ emblem, level, className = "h-11 w-11" }: { emblem?: TierEmblem; level: number; className?: string }) {
   const e = emblem ?? defaultEmblem(level);
   if (e.kind === "image")
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={e.src} alt="" className="absolute inset-[3px] h-[calc(100%-6px)] w-[calc(100%-6px)] rounded-full object-cover" />;
-  if (e.kind === "moon") return <Turn3D className={className} delay={level}><TierMoonIcon moon={e.key} className="h-full w-full" /></Turn3D>;
-  if (e.kind === "figure")
-    return (
-      <Turn3D className={className} delay={level}>
-        <svg viewBox="-6 -6 212 212" fill="none" stroke="currentColor" strokeWidth={5} strokeLinecap="round" className="plat-glow h-full w-full" aria-hidden>
-          <path d={figurePaths(e.key).join(" ")} />
-        </svg>
-      </Turn3D>
-    );
+  if (e.kind === "moon" || e.kind === "figure") return <EmblemSpin kind={e.kind} k={e.key} offset={level * 1.3} className={`plat-glow ${className}`} />;
   return <SpinningSolid level={level} solid={e.key} offset={level * 1.3} className={`plat-glow ${className}`} />;
-}
-
-/**
- * Hace girar una figura plana en tres dimensiones, como los sólidos (globals.css → .tp-turn): la figura dos veces, una
- * por cada cara, para que vista de espaldas no salga al revés (una creciente seguiría siendo creciente).
- */
-function Turn3D({ className, delay = 0, children }: { className?: string; delay?: number; children: ReactNode }) {
-  return (
-    <span className={`tp-turn ${className ?? ""}`} style={{ animationDelay: `${-delay * 2.9}s` }} aria-hidden>
-      <span className="tp-turn-face">{children}</span>
-      <span className="tp-turn-face tp-turn-back">{children}</span>
-    </span>
-  );
 }
 
 /** El precio dentro del portal. */
