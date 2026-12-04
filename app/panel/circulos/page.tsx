@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Plus } from "lucide-react";
 import { LunaIcon } from "@/app/area/icons";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
@@ -10,8 +11,9 @@ import { createProduct } from "../productos/actions";
 import { CARD_SELECT, ProductCard } from "../productos/product-cards";
 import { moonCircleSky, moonSkyFor } from "@/lib/moon-circle-sky";
 import { readMoonChoice } from "@/lib/product-texts";
-import { circlePackPrice } from "@/lib/circle-pack";
-import { saveCirclePack } from "./actions";
+import { formatPrice } from "@/lib/money";
+import { activeAccessWhere } from "@/lib/membership-access";
+import { createCirclesMembership } from "./actions";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -21,9 +23,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * «Círculos de la Luna»: los círculos de luna nueva, luna llena y eclipse, con su fecha grande como un calendario.
- * Los próximos primero; los que ya pasaron, debajo y apagados. (Los demás talleres en directo van en
- * el Portal de Noticias.)
+ * «Círculos de la Luna»: arriba, la membresía de los círculos (la que da todos y guarda lo de cada uno); debajo, los
+ * círculos de luna nueva, luna llena y eclipse, con su fecha grande como un calendario. Los próximos primero; los que
+ * ya pasaron, debajo y apagados. (Los demás talleres en directo van en el Portal de Noticias.)
  */
 export default async function CirclesPage({ searchParams }: { searchParams: Promise<{ limite?: string }> }) {
   const t = await getT();
@@ -39,7 +41,15 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
     const m = readMoonChoice(c.pageTexts);
     return m ? moonSkyFor(m.phase, m.sign, m.phrase, c.eventStartAt) : c.eventStartAt ? moonCircleSky(c.eventStartAt) : null;
   };
-  const packCents = await circlePackPrice(creator.id);
+  // La membresía de los círculos (lib/circle-post.ts) y cuántas la tienen ahora.
+  const membership = await tenantDb(creator.id).product.findFirst({
+    where: { type: "MEMBERSHIP", moonCircle: true, status: { not: "ARCHIVED" } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, title: true, status: true, priceCents: true, currency: true, billingInterval: true },
+  });
+  const members = membership
+    ? (await tenantDb(creator.id).access.findMany({ where: { productId: membership.id, ...activeAccessWhere(new Date()), NOT: { userId: creator.userId } }, select: { userId: true }, distinct: ["userId"] })).length
+    : 0;
   const now = Date.now();
   const upcoming = circles.filter((c) => !c.eventStartAt || c.eventStartAt.getTime() >= now);
   const past = circles.filter((c) => c.eventStartAt && c.eventStartAt.getTime() < now).reverse();
@@ -75,18 +85,38 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
     <div>
       <PageHeader title={t("Círculos de la Luna")} subtitle={t("Luna nueva, luna llena y eclipses, en directo por Zoom. En tu web salen los 2 más cercanos.")} actions={newCircle("Nuevo círculo", "btn btn-primary btn-sm")} />
       {sp.limite && <Flash error="Has llegado al límite de productos de tu plan." />}
-      {/* El pack del área de la alumna (lib/circle-pack.ts): el próximo de luna nueva y el de luna llena. */}
-      <form action={saveCirclePack} className="card mb-8 flex flex-wrap items-end gap-4 p-5">
+      {/* La membresía de los círculos: da todos los círculos y guarda lo de cada uno (sale en «Mis membresías»). */}
+      <section className="card mb-8 flex flex-wrap items-center gap-4 p-5" aria-labelledby="membresia-circulos-t">
+        <LunaIcon className="h-9 w-9 shrink-0 text-gold" />
         <div className="min-w-[14rem] flex-1">
-          <p className="font-semibold"><Tr s={"Círculo completo"} /></p>
-          <p className="mt-1 text-sm text-muted"><Tr s={"El pack con el próximo círculo de luna nueva y el de luna llena. Sale en el área de tus alumnas y te lo piden por email. Vacío = la suma de los dos."} /></p>
+          <p id="membresia-circulos-t" className="font-semibold">
+            {membership ? membership.title : <Tr s={"Membresía de los círculos"} />}
+            {membership && membership.status !== "PUBLISHED" && <span className="chip ml-2 align-middle"><Tr s={"Borrador"} /></span>}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {membership ? (
+              <>
+                {formatPrice(membership.priceCents, membership.currency, membership.billingInterval)}
+                {" · "}
+                {members === 1 ? <Tr s={"1 miembro"} /> : <Tr s={"{n} miembros"} vars={{ n: members }} />}
+                {" · "}
+                <Tr s={"Da todos los círculos y guarda lo que subes de cada uno. También se puede ir a uno suelto."} />
+              </>
+            ) : (
+              <Tr s={"Una membresía aparte que da todos los círculos y guarda lo que subes de cada uno (vídeo, audio, PDF o texto). Sale en «Mis membresías» junto a las otras."} />
+            )}
+          </p>
         </div>
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium"><Tr s={"Precio del pack (€)"} /></span>
-          <input name="price" inputMode="decimal" defaultValue={packCents ? (packCents / 100).toLocaleString("es-ES", { maximumFractionDigits: 2 }) : ""} placeholder={t("Ej. 40")} className="input w-32" />
-        </label>
-        <button className="btn btn-primary btn-sm"><Tr s={"Guardar"} /></button>
-      </form>
+        {membership ? (
+          <Link href={`/panel/productos/${membership.id}`} className="btn btn-outline btn-sm">
+            <Tr s={"Abrir la membresía"} /> <ArrowRight className="h-4 w-4" />
+          </Link>
+        ) : (
+          <form action={createCirclesMembership}>
+            <button className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> <Tr s={"Crear la membresía de los círculos"} /></button>
+          </form>
+        )}
+      </section>
       {circles.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line px-4 py-12 text-center">
           <LunaIcon className="mx-auto h-10 w-10 text-gold" />

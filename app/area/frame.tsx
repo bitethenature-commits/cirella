@@ -18,7 +18,7 @@ const ENERGY = "/area/energy";
  * - Arriba a la izquierda, su foto y su nombre: al tocarlo se abre su perfil (foto, nombre, frase, email y
  *   contraseña); a su lado, la pestaña «Mi energía» (el inicio en la web personal).
  * - Arriba a la derecha, «Mi panel» (quien tiene panel de creadora) o «Volver a la web» (las alumnas).
- * - En el borde izquierdo, a media altura: Mis membresías, Mis cursos y Círculos y lecturas (en la plataforma: Mis
+ * - En el borde izquierdo, a media altura: Mis membresías, Mis cursos y Lecturas y sesiones (en la plataforma: Mis
  *   cursos, Mis sesiones, Mis membresías y Mis compras).
  * - Abajo a la izquierda: Favoritos, Me gusta y Comentarios (con sus avisos).
  * - Abajo a la derecha, «Ajustes» (su página: colores, novedades, soporte y cerrar sesión).
@@ -49,7 +49,7 @@ export function AccountFrame({
   const courses: Tab = { href: "/area/courses", label: "Mis cursos", icon: <LibroMagicoIcon className={ico} /> };
   // Web personal: «Mi energía» arriba (es el inicio) y, a la izquierda, sin «Mis compras».
   const left: Tab[] = personal
-    ? [memberships, courses, { href: "/area/sessions", label: "Círculos y lecturas", icon: <LunaIcon className={ico} /> }]
+    ? [memberships, courses, { href: "/area/sessions", label: "Lecturas y sesiones", icon: <LunaIcon className={ico} /> }]
     : [courses, { href: "/area/sessions", label: "Mis sesiones", icon: <LunaIcon className={ico} /> }, memberships, { href: "/area/purchases", label: "Mis compras", icon: <Receipt className={ico} strokeWidth={1.5} /> }];
   return (
     <div className="acc-frame">

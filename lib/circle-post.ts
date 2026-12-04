@@ -1,24 +1,25 @@
 /**
- * Un círculo de la luna vive en dos sitios: su página de venta (Product, para quien no es miembro) y su
- * publicación «Círculo de la luna» en la membresía más completa (MembershipPost.circleProductId), que
- * es la que da derecho a ir. Se edita una vez, en su estudio, y aquí se copia a la publicación.
+ * Un círculo de la luna vive en dos sitios: su página de venta (Product, para quien va a uno suelto) y su
+ * publicación «Círculo de la luna» en la membresía de los círculos (MembershipPost.circleProductId), que es la
+ * que da derecho a todos. Se edita una vez, en su estudio, y aquí se copia a la publicación.
+ *
+ * La membresía de los círculos es una membresía más (sale en «Mis membresías» y en la página de membresía,
+ * junto a las otras), marcada con Product.moonCircle. No es un nivel de las otras: no las incluye ni la incluyen.
  */
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { readMoonChoice } from "./product-texts";
-import { orderTiers } from "./tiers";
 
 export const JOIN_LABEL_MAX = 40;
 export const CIRCLE_JOIN_DEFAULT = "Enlace a Zoom";
 
-/** La membresía más completa de la creadora (la de arriba del todo), o null si no tiene ninguna. */
-export async function topTier(creatorId: string): Promise<{ id: string; title: string } | null> {
-  const [tiers, edges] = await Promise.all([
-    prisma.product.findMany({ where: { creatorId, type: "MEMBERSHIP", status: { not: "ARCHIVED" } }, select: { id: true, title: true, priceCents: true } }),
-    prisma.productInclusion.findMany({ where: { creatorId }, select: { productId: true, includedProductId: true } }),
-  ]);
-  const top = orderTiers(tiers, edges).at(-1)?.tier;
-  return top ? { id: top.id, title: top.title } : null;
+/** La membresía de los círculos de la luna (la que da todos los círculos y guarda lo de cada uno), o null. */
+export async function circlesMembership(creatorId: string): Promise<{ id: string; title: string } | null> {
+  return prisma.product.findFirst({
+    where: { creatorId, type: "MEMBERSHIP", moonCircle: true, status: { not: "ARCHIVED" } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, title: true },
+  });
 }
 
 /** Crea o actualiza la publicación del círculo con lo guardado en su estudio. */
@@ -51,16 +52,23 @@ export async function syncCirclePost(i: {
     moon,
     status: i.published ? "PUBLISHED" : "DRAFT",
   };
-  const existing = await prisma.membershipPost.findUnique({ where: { circleProductId: i.productId }, select: { id: true, status: true } });
+  const [existing, tier] = await Promise.all([
+    prisma.membershipPost.findUnique({ where: { circleProductId: i.productId }, select: { id: true, status: true, productId: true } }),
+    circlesMembership(i.creatorId),
+  ]);
   if (existing) {
     await prisma.membershipPost.update({
       where: { id: existing.id },
-      // Al publicarse por primera vez, sale arriba del feed con la fecha de hoy.
-      data: { ...data, ...(existing.status !== "PUBLISHED" && i.published ? { publishedAt: new Date() } : {}) },
+      data: {
+        ...data,
+        // Al publicarse por primera vez, sale arriba del feed con la fecha de hoy.
+        ...(existing.status !== "PUBLISHED" && i.published ? { publishedAt: new Date() } : {}),
+        // Si estaba en otra membresía (de antes de la de los círculos), pasa a la de los círculos.
+        ...(tier && existing.productId !== tier.id ? { productId: tier.id } : {}),
+      },
     });
     return;
   }
-  const tier = await topTier(i.creatorId);
   if (!tier) return;
   await prisma.membershipPost.create({ data: { ...data, creatorId: i.creatorId, productId: tier.id, circleProductId: i.productId, publishedAt: new Date() } });
 }

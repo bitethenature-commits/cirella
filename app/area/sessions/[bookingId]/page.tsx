@@ -52,8 +52,9 @@ export default async function BookingDetail({ params }: { params: Promise<{ book
             <ArrowLeft className="h-4 w-4" />{" "}<Tr s={"Tu compra"} /></Link>
         )
       ) : (
-        <Link href="/area/sessions" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="h-4 w-4" /> {isPersonalMode() ? t("Círculos y lecturas") : t("Mis sesiones")}
+        // Un círculo de la luna vuelve a «Mis membresías» (donde están los círculos); lo demás, a sus sesiones.
+        <Link href={b.product.moonCircle && isPersonalMode() ? "/area/membership" : "/area/sessions"} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" /> {isPersonalMode() ? (b.product.moonCircle ? t("Mis membresías") : t("Lecturas y sesiones")) : t("Mis sesiones")}
         </Link>
       )}
       <div className="mt-5 flex items-center gap-4">

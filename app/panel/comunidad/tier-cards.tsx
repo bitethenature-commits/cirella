@@ -34,6 +34,8 @@ export type EditableTier = {
   cta: string;
   includesPrevious: string | null;
   highlight: boolean;
+  /** La membresía de los círculos de la luna: enseña los próximos círculos. */
+  moonCircle: boolean;
   /** El icono del nivel (se elige en Mi página › Hacerte miembro); sin él, el de su nivel. */
   emblem?: TierEmblem;
   /** El diseño de su tarjeta (Mi página › Hacerte miembro, su pincel): con un paisaje dibujado, la foto no se ve. */
@@ -84,7 +86,7 @@ export function TierCards({ tiers, circles }: { tiers: EditableTier[]; circles: 
         <div className="grid items-stretch gap-6 md:grid-cols-[repeat(auto-fit,minmax(min(100%,290px),1fr))]">
           {tiers.map((t, i) => (
             <div key={t.id} className="flex flex-col gap-3">
-              <TierCardEditor tier={t} level={i} view={view} circles={t.highlight ? circles : []} />
+              <TierCardEditor tier={t} level={i} view={view} circles={t.moonCircle ? circles : []} showLevel={!t.moonCircle && tiers.some((x) => x.includesPrevious)} />
               <DeleteButton action={deleteProduct} id={t.id} what={t.title} variant="link" label="Borrar este nivel" className="inline-flex justify-center text-sm" message={deleteMessage(`el nivel «${t.title}» con sus publicaciones`, t.sales)} />
             </div>
           ))}
@@ -94,7 +96,7 @@ export function TierCards({ tiers, circles }: { tiers: EditableTier[]; circles: 
   );
 }
 
-function TierCardEditor({ tier, level, view, circles }: { tier: EditableTier; level: number; view: View; circles: string[] }) {
+function TierCardEditor({ tier, level, view, circles, showLevel }: { tier: EditableTier; level: number; view: View; circles: string[]; showLevel: boolean }) {
   const t = useT();
   const [state, action, pending] = useActionState<TierCardState, FormData>(saveTierCard, undefined);
   const [image, setImage] = useState(tier.imageUrl);
@@ -156,6 +158,7 @@ function TierCardEditor({ tier, level, view, circles }: { tier: EditableTier; le
 
       <TierPortal
         level={level}
+        showLevel={showLevel}
         emblem={tier.emblem}
         look={tier.look}
         tilt={false}

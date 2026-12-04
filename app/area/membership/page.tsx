@@ -1,6 +1,6 @@
 import { areaProductPath, productPath } from "@/lib/public-paths";
 import Link from "next/link";
-import { UsersRound } from "lucide-react";
+import { ArrowRight, Moon, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty";
 import { requireBuyerFull } from "@/lib/buyer-access";
 import { communityTiers } from "@/lib/community-tiers";
@@ -10,7 +10,8 @@ import { formatPrice } from "@/lib/money";
 import { lastDayText } from "@/lib/access-end";
 import { includedMembershipsForUser } from "@/lib/membership-access";
 import { ownerUsername } from "@/lib/site-mode";
-import { formatDate } from "@/lib/tz";
+import { capitalize, formatDate, sessionWhen } from "@/lib/tz";
+import { BOOKING_STATUS_LABEL } from "@/lib/types";
 import { freeMemberships } from "../free-memberships";
 import { Thumb } from "../ui";
 import { TierPortal } from "@/components/creator-page/tier-portal";
@@ -20,13 +21,14 @@ import { Tr } from "@/lib/i18n/client";
 import { getT } from "@/lib/i18n/server";
 
 /**
- * «Mis membresías»: los niveles de la comunidad como tres portales (Esencia, Plena, Luna completa). Los que
- * tiene se abren hacia su membresía; los que no, salen tenues, con un candado antiguo, y llevan a su ficha
- * para unirse. Sin el nombre de la autora: el protagonismo es del espacio.
+ * «Mis membresías»: las membresías como portales (en la web personal, «Luna completa» y la de los círculos de la
+ * luna). Las que tiene se abren hacia su membresía; las que no, salen tenues, con un candado antiguo, y llevan a
+ * su ficha para unirse. Sin el nombre de la autora: el protagonismo es del espacio. Debajo, los círculos a los
+ * que se apuntó sueltos (sin la membresía), con lo guardado de cada uno.
  */
 export default async function MyMemberships() {
   const user = await requireBuyerFull("/area/membership");
-  const [{ memberships }, free, included] = await Promise.all([getCustomerLibrary(user.id), freeMemberships(user.id), includedMembershipsForUser(user.id)]);
+  const [{ memberships, upcoming, past }, free, included] = await Promise.all([getCustomerLibrary(user.id), freeMemberships(user.id), includedMembershipsForUser(user.id)]);
 
   // De quién son los portales: la dueña de la web (modo personal) o la creadora de sus membresías.
   const owner = ownerUsername();
@@ -78,18 +80,24 @@ export default async function MyMemberships() {
     ...included.filter((i) => !inPortals.has(i.productId)).map((i) => ({ id: i.productId, product: i.product })),
   ];
 
+  // Los círculos de la luna a los que se apuntó sueltos: los próximos y los ya celebrados (con lo guardado).
+  const seats = [...upcoming, ...past].filter((b) => b.product.moonCircle && b.status !== "CANCELLED");
+  // Los portales, a lo ancho según cuántos son (uno solo, centrado).
+  const grid = portals.length >= 3 ? "md:grid-cols-3 lg:-mx-10" : portals.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "mx-auto max-w-md";
+
   return (
     <div>
       <h1 className="sr-only"><Tr s={"Mis membresías"} /></h1>
 
       {portals.length > 0 && (
-        <div className="grid gap-6 md:grid-cols-3 md:gap-5 lg:-mx-10 lg:gap-7" data-portals>
+        <div className={`grid gap-6 md:gap-5 lg:gap-7 ${grid}`} data-portals>
           {portals.map(({ t, d, open, note, phrase, href }, i) => (
             <TierPortal
               key={t.id}
               href={href}
               open={open}
               level={i}
+              showLevel={!t.moonCircle && tiers.some((x) => x.includes.length > 0)}
               emblem={readTierEmblem(d.pageTexts)}
               look={readTierLook(d.pageTexts)}
               image={d.imageUrl}
@@ -115,6 +123,29 @@ export default async function MyMemberships() {
         </div>
       )}
 
+      {seats.length > 0 && (
+        <section className="mx-auto mt-12 max-w-4xl" aria-labelledby="circulos-sueltos" data-block="circulos-sueltos">
+          <h2 id="circulos-sueltos" className="eyebrow !text-ink"><Tr s={"Tus círculos de la luna"} /></h2>
+          <div className="mt-3 space-y-2.5">
+            {seats.map((b) => (
+              <Link key={b.id} href={`/area/sessions/${b.id}`} className="card group flex items-center gap-4 border-l-4 border-l-gold p-4 transition hover:shadow-lift">
+                <Moon aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{b.product.title}</span>
+                  <span className="block text-sm text-muted">{b.startAt ? capitalize(sessionWhen(b.startAt, b.customerTimezone, b.creatorBrief.timezone)) : <Tr s={"Pendiente de elegir fecha"} />}</span>
+                </span>
+                <span className="chip shrink-0"><Tr s={BOOKING_STATUS_LABEL[b.status]} /></span>
+              </Link>
+            ))}
+            {past.some((b) => b.product.moonCircle) && (
+              <Link href="/area/sessions/past" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gold hover:underline">
+                <Tr s={"Lo guardado de tus círculos"} /> <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+
       {others.length > 0 && (
         <section className="mt-12" aria-labelledby="otras">
           <h2 id="otras" className="eyebrow !text-ink"><Tr s={"Otras membresías"} /></h2>
@@ -130,7 +161,7 @@ export default async function MyMemberships() {
         </section>
       )}
 
-      {portals.length === 0 && others.length === 0 && (
+      {portals.length === 0 && others.length === 0 && seats.length === 0 && (
         <EmptyState icon={<UsersRound className="h-5 w-5" />} title={(await getT())("Sin membresías")}><Tr s={"Cuando te unas a una comunidad aparecerá aquí."} /></EmptyState>
       )}
     </div>

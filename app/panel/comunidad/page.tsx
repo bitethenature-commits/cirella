@@ -5,7 +5,7 @@ import { BarChart3, CalendarClock, Check, X, ExternalLink, Eye, Gem, LayoutGrid,
 import { formatPrice } from "@/lib/money";
 import { toPublicProduct } from "@/lib/product-view";
 import { tenantDb } from "@/lib/tenant";
-import { orderTiers } from "@/lib/tiers";
+import { highlightTierId, orderTiers } from "@/lib/tiers";
 import { tierFeatureItems } from "@/lib/tier-features";
 import { readTierCard, readTierEmblem, TIER_CTA_DEFAULT } from "@/lib/tier-card";
 import { readTierLook } from "@/lib/tier-look";
@@ -200,7 +200,7 @@ async function Cards({ creator }: { creator: CreatorRow }) {
   const memberships = products.filter((p) => p.type === "MEMBERSHIP");
   const views = new Map(memberships.map((p) => [p.id, toPublicProduct(p, ctx)]));
   const ordered = orderTiers([...views.values()], edges);
-  const top = ordered.at(-1)?.tier.id;
+  const top = highlightTierId(ordered);
   const circles = products
     .filter((p) => p.type !== "MEMBERSHIP")
     .map((p) => toPublicProduct(p, ctx))
@@ -225,7 +225,8 @@ async function Cards({ creator }: { creator: CreatorRow }) {
       features: own ? own.features : tierFeatureItems(raw.description ?? null, raw.summary),
       cta: own?.cta || TIER_CTA_DEFAULT,
       includesPrevious: includesPrevious?.title ?? null,
-      highlight: ordered.length > 1 && t.id === top,
+      highlight: t.id === top,
+      moonCircle: !!raw.moonCircle,
       sales: Math.max(raw._count.orders, raw._count.subscriptions),
       emblem: readTierEmblem(raw.pageTexts),
       look: readTierLook(raw.pageTexts),

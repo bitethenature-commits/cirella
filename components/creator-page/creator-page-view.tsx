@@ -85,6 +85,8 @@ export type PublicProduct = {
   /** Taller (sesión de grupo con fecha) y si es un círculo de la luna. */
   groupSession?: boolean;
   moonCircle?: boolean;
+  /** La membresía de los círculos de la luna (la que da todos los círculos; lib/circle-post.ts). */
+  circlesMembership?: boolean;
   /** «Jue 5 nov · 20:00 (hora de España)» de un taller. */
   eventLabel?: string | null;
   eventStartAt?: string | null;

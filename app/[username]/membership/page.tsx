@@ -8,7 +8,7 @@ import { SiteText } from "@/components/creator-page/site-text";
 import { TrackedLink, TrackOnMount } from "@/components/creator-page/tracking";
 import { prisma } from "@/lib/db";
 import { formatPrice } from "@/lib/money";
-import { orderTiers } from "@/lib/tiers";
+import { highlightTierId, orderTiers } from "@/lib/tiers";
 import { tierFeatureItems } from "@/lib/tier-features";
 import { PortalCircles, PortalFeature, PortalIncludes, PortalPrice, TierPortal, portalButton } from "@/components/creator-page/tier-portal";
 import { readTierCard, TIER_CTA_DEFAULT } from "@/lib/tier-card";
@@ -90,7 +90,7 @@ export default async function ComunidadPage({ params }: { params: Promise<Params
     prisma.product.findMany({ where: { id: { in: memberships.map((m) => m.id) } }, select: { id: true, description: true, summary: true, pageTexts: true } }),
   ]);
   const tiers = orderTiers(memberships, edges);
-  const top = tiers.at(-1)?.tier.id;
+  const top = highlightTierId(tiers);
   const circles = data.products.filter((p) => p.moonCircle && p.eventStartAt).sort((a, b) => (a.eventStartAt! < b.eventStartAt! ? -1 : 1)).slice(0, 3);
   const descOf = new Map(descriptions.map((d) => [d.id, d]));
 
@@ -106,7 +106,7 @@ export default async function ComunidadPage({ params }: { params: Promise<Params
           </h1>
           <p className="cp-muted mt-4 text-[1.05rem] leading-relaxed">
             <SiteText texts={config.texts} k="pg.community.text" multiline />{" "}
-            <SiteText texts={config.texts} k={tiers.length > 1 ? "pg.community.textN" : "pg.community.text1"} multiline />
+            <SiteText texts={config.texts} k={tiers.some((x) => x.includesPrevious) ? "pg.community.textN" : "pg.community.text1"} multiline />
           </p>
           <div aria-hidden className="mx-auto mt-6 flex max-w-xs items-center gap-3" style={{ color: "var(--c-gold)" }}>
             <span className="h-px flex-1" style={{ background: "linear-gradient(90deg, transparent, var(--c-gold))" }} />
@@ -128,8 +128,8 @@ export default async function ComunidadPage({ params }: { params: Promise<Params
               const features = own ? own.features : tierFeatureItems(d?.description ?? null, d?.summary ?? t.summary);
               const intro = own ? own.intro || null : ((d?.description ?? "").split("\n").map((l) => l.trim()).find((l) => l && !/^[•\-*✦]\s/.test(l) && !/^incluye:?$/i.test(l)) ?? t.summary);
               const ctaText = own?.cta || TIER_CTA_DEFAULT;
-              // La más elegida: el nivel más completo.
-              const highlight = tiers.length > 1 && t.id === top;
+              // La más elegida: el nivel más completo (solo si unos incluyen a otros; lib/tiers.ts).
+              const highlight = t.id === top;
               const mode = t.accessMode ?? "PAID";
               const href = mode === "PAID" ? `${productPath(creator.username, t, "request")}` : mode === "EXTERNAL" && t.externalUrl ? t.externalUrl : `${productPath(creator.username, t)}`;
               return (
@@ -137,6 +137,7 @@ export default async function ComunidadPage({ params }: { params: Promise<Params
                   key={t.id}
                   as="section"
                   level={i}
+                  showLevel={!t.circlesMembership && tiers.some((x) => x.includesPrevious)}
                   image={t.imageUrl}
                   look={readTierLook(d?.pageTexts)}
                   title={<span id={`nivel-${t.id}`}>{t.title}</span>}
@@ -176,7 +177,7 @@ export default async function ComunidadPage({ params }: { params: Promise<Params
                       ))}
                     </ul>
                   )}
-                  {t.id === top && circles.length > 0 && tiers.length > 1 && <PortalCircles circles={circles.map((c) => `${c.title} · ${c.eventLabel}`)} />}
+                  {t.circlesMembership && circles.length > 0 && <PortalCircles circles={circles.map((c) => `${c.title} · ${c.eventLabel}`)} />}
                 </TierPortal>
               );
             })}

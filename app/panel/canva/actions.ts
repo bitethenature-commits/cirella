@@ -270,9 +270,10 @@ export async function createCanvaTier(input: { title: string; price: string; int
   if (priceError) return { ok: false, error: priceError.charAt(0).toLowerCase() + priceError.slice(1) };
   // El de arriba ahora: el nuevo lo incluye entero («Todo lo de…»).
   const [memberships, edges] = await Promise.all([
-    db.product.findMany({ where: { type: "MEMBERSHIP", status: { not: "ARCHIVED" } }, orderBy: { createdAt: "asc" }, select: { id: true, priceCents: true } }),
+    db.product.findMany({ where: { type: "MEMBERSHIP", moonCircle: false, status: { not: "ARCHIVED" } }, orderBy: { createdAt: "asc" }, select: { id: true, priceCents: true } }),
     db.productInclusion.findMany({ select: { productId: true, includedProductId: true } }),
   ]);
+  // (Sin la de los círculos de la luna: no es un nivel de las otras.)
   const top = orderTiers(memberships, edges).at(-1)?.tier.id;
   const product = await db.product.create({
     data: {

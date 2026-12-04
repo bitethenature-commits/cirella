@@ -11,7 +11,7 @@ import { siteText, type SiteTexts } from "./site-texts";
 import { defaultEmblem, readTierCard, readTierEmblem, TIER_CTA_DEFAULT } from "./tier-card";
 import { readTierLook } from "./tier-look";
 import { tierFeatureItems } from "./tier-features";
-import { orderTiers } from "./tiers";
+import { highlightTierId, orderTiers } from "./tiers";
 
 /**
  * Los niveles de la comunidad de una creadora (sus membresías publicadas), de menos a más, con todo lo que enseña su
@@ -38,7 +38,7 @@ export async function webTiers(creatorId: string, username: string, products: Pu
   // Sus textos en el idioma de quien la ve (lo demás de cada nivel ya llega traducido en `products`).
   const rows = rawRows.map((r) => ({ ...r, description: txField(r.description, tx), summary: txField(r.summary, tx), pageTexts: mapTexts(r.pageTexts, tx) }));
   const ordered = orderTiers(memberships, edges);
-  const top = ordered.at(-1)?.tier.id;
+  const top = highlightTierId(ordered);
   const rowOf = new Map(rows.map((d) => [d.id, d]));
   return {
     creatorId,
@@ -75,7 +75,8 @@ export async function webTiers(creatorId: string, username: string, products: Pu
         paid: mode === "PAID",
         href: mode === "PAID" ? `${productPath(username, t, "request")}` : mode === "EXTERNAL" && t.externalUrl ? t.externalUrl : `${productPath(username, t)}`,
         includesPrevious: includesPrevious?.title ?? null,
-        highlight: ordered.length > 1 && t.id === top,
+        highlight: t.id === top,
+        moonCircle: !!t.circlesMembership,
         level: i,
         emblem: readTierEmblem(d?.pageTexts) ?? defaultEmblem(i),
         look: readTierLook(d?.pageTexts),

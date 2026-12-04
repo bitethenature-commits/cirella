@@ -110,7 +110,8 @@ export function TiersCanva({
           t={t}
           b={b}
           prevTitle={i > 0 ? data.tiers[i - 1].title : null}
-          circles={t.highlight ? data.circles : []}
+          circles={t.moonCircle ? data.circles : []}
+          ladder={data.tiers.some((x) => !!x.includesPrevious)}
           onPatch={(p) => patch(t.id, p)}
           onBadge={(v) => onPatchBlock((x) => ({ ...x, badge: v }))}
           onDesign={() => onDesign(t.id)}
@@ -139,6 +140,7 @@ function TierEditor({
   b,
   prevTitle,
   circles,
+  ladder,
   onPatch,
   onBadge,
   onDesign,
@@ -147,6 +149,8 @@ function TierEditor({
   b: TiersBlock;
   prevTitle: string | null;
   circles: string[];
+  /** Unas membresías incluyen a otras: entonces cada carta dice su «Nivel». */
+  ladder: boolean;
   onPatch: (p: Partial<WebTier>) => void;
   onBadge: (v: string) => void;
   onDesign: () => void;
@@ -193,6 +197,7 @@ function TierEditor({
     <div className="relative h-full">
     <TierPortal
       level={t.level}
+      showLevel={!t.moonCircle && ladder}
       image={t.imageUrl}
       emblem={t.emblem}
       look={t.look}

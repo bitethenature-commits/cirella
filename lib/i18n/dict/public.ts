@@ -205,4 +205,7 @@ export const PUBLIC: DictEntries = {
   "Antes de empezar": { de: "Bevor du beginnst", en: "Before you start" },
   "Para abrir «{title}», confirma lo siguiente. Te enviaremos una copia por email.": { de: "Um „{title}“ zu öffnen, bestätige bitte Folgendes. Wir schicken dir eine Kopie per E-Mail.", en: "To open “{title}”, please confirm the following. We'll send you a copy by email." },
   "Confirmar y entrar": { de: "Bestätigen und öffnen", en: "Confirm and enter" },
+  "Te llega a tu área, en «Mis membresías».": { de: "Er kommt in deinen Bereich, unter „Meine Mitgliedschaften“.", en: "It arrives in your area, under “My memberships”." },
+  "Lo que queda guardado": { de: "Was gespeichert bleibt", en: "What stays saved" },
+  "Cuando termine, subo allí lo del círculo (el vídeo, un audio o un PDF) para que lo veas, lo escuches o lo descargues cuando quieras.": { de: "Wenn er vorbei ist, lade ich dort das Material des Kreises hoch (das Video, ein Audio oder ein PDF), damit du es ansehen, anhören oder herunterladen kannst, wann du willst.", en: "When it's over, I upload the circle's material there (the video, an audio or a PDF) so you can watch, listen to or download it whenever you like." },
 };

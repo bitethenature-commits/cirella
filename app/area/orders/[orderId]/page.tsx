@@ -78,14 +78,14 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   const intakeAnswers = readIntakeAnswers(order.intake);
   const showIntake = !refunded && order.status === "PAID" && asksIntake(order.product.type, order.product.deliveryMode, intakeCfg) && order.productType !== "SESSION";
 
-  // Volver a la sección de la que viene: las lecturas, a «Círculos y lecturas»; lo demás, a sus archivos.
+  // Volver a la sección de la que viene: las lecturas, a «Lecturas y sesiones»; lo demás, a sus archivos.
   const kind = channelKindLabel({ ...order.product, title: order.productTitle });
   const backTo = !isPersonalMode()
     ? { href: "/area/purchases", label: "Mis compras" }
     : kind === "Lectura"
-      ? { href: "/area/sessions#lecturas", label: "Círculos y lecturas" }
+      ? { href: "/area/sessions#lecturas", label: "Lecturas y sesiones" }
       : order.productType === "SESSION"
-        ? { href: "/area/sessions", label: "Círculos y lecturas" }
+        ? { href: "/area/sessions", label: "Lecturas y sesiones" }
         : { href: "/area/files", label: "Favoritos y comentarios" };
   const here = `/area/orders/${order.id}`;
 

@@ -51,6 +51,7 @@ export function TiersShow({ b, data }: { b: TiersBlock; data: WebTiers }) {
           key={t.id}
           as="section"
           level={t.level}
+          showLevel={!t.moonCircle && data.tiers.some((x) => x.includesPrevious)}
           image={t.imageUrl}
           emblem={t.emblem}
           look={t.look}
@@ -86,7 +87,7 @@ export function TiersShow({ b, data }: { b: TiersBlock; data: WebTiers }) {
               ))}
             </ul>
           )}
-          {t.highlight && data.circles.length > 0 && <PortalCircles circles={data.circles} />}
+          {t.moonCircle && data.circles.length > 0 && <PortalCircles circles={data.circles} />}
         </TierPortal>
       ))}
     </TiersFrame>

@@ -212,7 +212,7 @@ export function AreaCanva({
   const areaViews = [
     ...(personal ? [{ src: "/area/energy", label: "Mi energía" }] : []),
     { src: "/area/courses", label: "Mis cursos" },
-    { src: "/area/sessions", label: personal ? "Círculos y lecturas" : "Mis sesiones" },
+    { src: "/area/sessions", label: personal ? "Lecturas y sesiones" : "Mis sesiones" },
     { src: "/area/membership", label: "Mis membresías" },
   ];
 

@@ -73,8 +73,11 @@ export function TierPortal({
   look,
   tilt = true,
   onEmblem,
+  showLevel = true,
 }: {
   level: number;
+  /** «Nivel I», «Nivel II»…: solo cuando unas membresías incluyen a otras (y nunca en la de los círculos). */
+  showLevel?: boolean;
   image: string | null;
   title: ReactNode;
   intro?: ReactNode;
@@ -113,7 +116,7 @@ export function TierPortal({
         </span>
       )}
       {badge && <span className="tier-portal-badge relative mt-4 rounded-full px-3 py-1 text-[0.66rem] font-semibold uppercase tracking-[0.18em]">{badge}</span>}
-      <p className="tp-gold relative mt-5 text-[0.6rem] font-semibold uppercase tracking-[0.32em] opacity-90"><Tr s={"Nivel"} />{" "}<Tr s={LEVEL_NUMERALS[level] ?? level + 1} /></p>
+      {showLevel && <p className="tp-gold relative mt-5 text-[0.6rem] font-semibold uppercase tracking-[0.32em] opacity-90"><Tr s={"Nivel"} />{" "}<Tr s={LEVEL_NUMERALS[level] ?? level + 1} /></p>}
       <h2 className="tier-portal-title display relative mt-2 w-full text-[2.4rem] leading-none md:text-[2.7rem]">{title}</h2>
       <span aria-hidden className="tp-rule relative mt-4 h-px w-16" />
       {intro && <div className="tier-portal-intro relative mt-4 w-full max-w-[17rem] font-serif text-[1.02rem] leading-relaxed">{intro}</div>}

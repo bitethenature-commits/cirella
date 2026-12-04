@@ -1,6 +1,6 @@
 /**
- * Las piezas, los textos y las partes de lo de dentro (el área de alumna, «Mis cursos», los círculos y las
- * membresías por dentro) que la creadora cambia en Mi página (app/panel/canva/area-canva.tsx). Lo que se guarda va
+ * Las piezas, los textos y las partes de lo de dentro (el área de alumna, «Mis cursos», las lecturas y sesiones y
+ * las membresías por dentro) que la creadora cambia en Mi página (app/panel/canva/area-canva.tsx). Lo que se guarda va
  * en Creator.areaDesign (lib/area-design.ts) y se pinta con una hoja de estilos (areaDesignCss) que manda sobre lo
  * de siempre: cada pieza lleva data-area-piece, cada texto <AreaText> y cada parte data-area-section.
  * Puro: lo usan el servidor, el área y el editor.
@@ -12,7 +12,7 @@ export type AreaPlace = "membership" | "courses" | "sessions";
 export const AREA_PLACES: Record<AreaPlace, string> = {
   membership: "Membresía por dentro",
   courses: "Mis cursos",
-  sessions: "Círculos y lecturas",
+  sessions: "Lecturas y sesiones",
 };
 
 export type AreaPieceDef = {
@@ -38,9 +38,6 @@ export const AREA_PIECES: AreaPieceDef[] = [
   { key: "courses-empty", label: "Biblioteca vacía", where: "courses", figure: "El libro y sus chispas", glow: true },
   { key: "course-card", label: "Tarjeta de curso", where: "courses" },
   { key: "block-head", label: "Icono de cada apartado", where: "sessions" },
-  { key: "moon-circle", label: "Carta de un círculo de la luna", where: "sessions", figure: "La luna y su cielo", glow: true, ownBg: true },
-  { key: "moon-pack", label: "Círculo completo (el pack)", where: "sessions" },
-  { key: "moon-past", label: "Círculos anteriores", where: "sessions" },
   { key: "session-row", label: "Sesiones y lecturas", where: "sessions" },
 ];
 export const pieceDef = (k: string) => AREA_PIECES.find((p) => p.key === k) ?? null;
@@ -64,15 +61,6 @@ export const AREA_TEXTS = {
   "empty.button": { where: "courses", label: "Biblioteca vacía: botón", def: "Descubrir los cursos" },
   "others.title": { where: "courses", label: "Otros cursos: título", def: "Otros cursos" },
   "others.text": { where: "courses", label: "Otros cursos: texto", def: "Aún no los tienes. Toca uno para ver de qué trata y cómo conseguirlo." },
-  "circles.title": { where: "sessions", label: "Círculos: título", def: "Círculos de la luna" },
-  "circles.hint": { where: "sessions", label: "Círculos: texto", def: "Los 2 próximos círculos: luna nueva (sembrar), luna llena (soltar) o eclipse (transformar)." },
-  "circle.cta": { where: "sessions", label: "Círculo: botón", def: "Quiero ir" },
-  "pack.eyebrow": { where: "sessions", label: "Pack: arriba", def: "Pack · luna nueva y luna llena" },
-  "pack.title": { where: "sessions", label: "Pack: título", def: "Círculo completo" },
-  "pack.cta": { where: "sessions", label: "Pack: botón", def: "Quiero los dos" },
-  "past.eyebrow": { where: "sessions", label: "Anteriores: arriba", def: "Guardados · grabación y workbook" },
-  "past.title": { where: "sessions", label: "Anteriores: título", def: "Círculos anteriores" },
-  "past.cta": { where: "sessions", label: "Anteriores: botón", def: "Ver" },
   "sessions.title": { where: "sessions", label: "Sesiones: título", def: "Sesiones" },
   "sessions.hint": { where: "sessions", label: "Sesiones: texto", def: "Los encuentros en directo: sesiones individuales (también las lecturas en directo) y talleres." },
   "readings.title": { where: "sessions", label: "Lecturas: título", def: "Lecturas" },
@@ -96,7 +84,6 @@ export const AREA_SECTIONS: Record<AreaPlace, { key: string; label: string }[]> 
     { key: "others", label: "Otros cursos" },
   ],
   sessions: [
-    { key: "circles", label: "Círculos de la luna" },
     { key: "sessions", label: "Sesiones" },
     { key: "readings", label: "Lecturas" },
   ],

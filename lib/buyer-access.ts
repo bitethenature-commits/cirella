@@ -144,10 +144,11 @@ export async function checkProductAccess(productId: string, productCreatorId: st
  * aunque alguien conozca el id del archivo). La dueña lo ve siempre.
  */
 export async function checkFileAccess(file: { id: string; productId: string; creatorId: string; postId: string | null }): Promise<FileAccess> {
-  // La grabación y el workbook de un círculo de la luna: los tiene quien se apuntó o la miembro de su tiempo.
+  // Lo guardado de un círculo de la luna: lo tiene quien se apuntó o quien tiene la membresía de los círculos.
   if (!file.postId) {
-    const circle = await prisma.product.findUnique({ where: { id: file.productId }, select: { id: true, creatorId: true, moonCircle: true, eventStartAt: true, durationMin: true } });
-    if (circle?.moonCircle) return circleFileAccess(circle);
+    const circle = await prisma.product.findUnique({ where: { id: file.productId }, select: { id: true, type: true, creatorId: true, moonCircle: true, eventStartAt: true, durationMin: true } });
+    // (Un círculo, no la membresía de los círculos, que también lleva moonCircle.)
+    if (circle?.moonCircle && circle.type !== "MEMBERSHIP") return circleFileAccess(circle);
   }
   const access = await checkProductAccess(file.productId, file.creatorId);
   if (!access.ok || access.isOwner) return access;

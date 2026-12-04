@@ -223,7 +223,8 @@ export async function ensureCommunityPage(creatorId: string): Promise<void> {
   const creator = await creatorOf(creatorId);
   const data = await getPublicCreator(creator.username, true);
   const texts = data?.config.texts;
-  const many = (data?.products ?? []).filter((p) => p.type === "MEMBERSHIP").length > 1;
+  // Varios niveles (sin la membresía de los círculos, que no es un nivel de las otras).
+  const many = (data?.products ?? []).filter((p) => p.type === "MEMBERSHIP" && !p.circlesMembership).length > 1;
   const content = communityContent({
     title: siteText(texts, "pg.community.title"),
     text: siteText(texts, "pg.community.text"),

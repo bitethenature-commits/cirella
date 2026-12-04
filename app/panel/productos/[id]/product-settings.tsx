@@ -38,7 +38,7 @@ import { ReadingStudio } from "./reading-studio";
 import { productTopics } from "@/lib/course-categories";
 import { readProductTestimonials } from "@/lib/product-testimonials";
 import { defaultPageTexts, readMoonChoice, readPageTexts, studioKindOf } from "@/lib/product-texts";
-import { CIRCLE_JOIN_DEFAULT, topTier } from "@/lib/circle-post";
+import { CIRCLE_JOIN_DEFAULT, circlesMembership } from "@/lib/circle-post";
 import { prisma } from "@/lib/db";
 import { meetingProvider } from "@/lib/meeting-url";
 import { requestCta } from "@/lib/types";
@@ -114,7 +114,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
     const ctx = await productPreviewContext(creator, product, type);
     const theme = resolveTheme(ctx.config.template, ctx.config.theme, ctx.allowCustom);
     const topics = productTopics(product).filter((c) => c !== "ESPECIAL");
-    // Un círculo de la luna: su publicación en la membresía más completa (lib/circle-post.ts).
+    // Un círculo de la luna: su publicación en la membresía de los círculos (lib/circle-post.ts).
     const circlePost =
       studioKind === "circle" && product.moonCircle
         ? await (async () => {
@@ -123,7 +123,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
               select: { body: true, joinLabel: true, publishedAt: true, product: { select: { title: true } }, _count: { select: { likes: true, comments: true } } },
             });
             return {
-              tier: post ? post.product.title : ((await topTier(creator.id))?.title ?? null),
+              tier: post ? post.product.title : ((await circlesMembership(creator.id))?.title ?? null),
               body: post?.body ?? product.summary ?? "",
               joinLabel: post?.joinLabel || CIRCLE_JOIN_DEFAULT,
               publishedAt: post ? post.publishedAt.toISOString() : null,
@@ -200,17 +200,17 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
         )}
         {studioKind === "circle" && product.moonCircle && (
           <div id="grabacion" className="mt-6 scroll-mt-24 space-y-6">
-            {/* Después del círculo (por Zoom): el vídeo grabado y el workbook, que las alumnas ven en su área. */}
+            {/* Después del círculo (por Zoom): lo que se guarda de él (vídeo, audio o PDF), que las alumnas ven en su área. */}
             <FilesManager
               productId={product.id}
               files={product.files.filter((f) => !f.postId)}
               limitsLabel={uploadPolicy(mode === "personal").label}
-              title={t("Grabación y workbook")}
-              hint={t("Cuando termine el círculo, sube aquí el vídeo grabado (MP4 o MOV) y el workbook en PDF. Lo ven en su área, en «Círculos y lecturas» → «Círculos anteriores», las que se apuntaron y las miembros que ya lo eran ese día.")}
+              title={t("Lo que se guarda de este círculo")}
+              hint={t("Cuando termine el círculo, sube aquí lo que quieras dejar: el vídeo grabado (MP4 o MOV), un audio (MP3, M4A o WAV) o un PDF. El texto es el de su publicación, arriba en «En la membresía». Lo ven todas las de la membresía de los círculos (también las que entren después) y quien se apuntó a este círculo suelto.")}
             />
             <CircleNotify
               circle={{ id: product.id, creatorId: creator.id, title: product.title, eventStartAt: product.eventStartAt, durationMin: product.durationMin }}
-              ready={product.files.some((f) => !f.postId && !!f.storageKey && (f.kind === "VIDEO" || f.kind === "PDF"))}
+              ready={product.files.some((f) => !f.postId && !!f.storageKey && (f.kind === "VIDEO" || f.kind === "AUDIO" || f.kind === "PDF"))}
             />
           </div>
         )}

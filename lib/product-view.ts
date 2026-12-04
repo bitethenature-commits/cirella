@@ -98,6 +98,7 @@ export function toPublicProduct(
     courseCategory: p.courseCategory,
     groupSession: p.groupSession,
     moonCircle: p.groupSession && p.moonCircle,
+    circlesMembership: p.type === "MEMBERSHIP" && p.moonCircle,
     eventLabel: p.groupSession && p.eventStartAt ? eventLabel(p.eventStartAt, ctx.timeZone) : null,
     eventStartAt: p.groupSession && p.eventStartAt ? p.eventStartAt.toISOString() : null,
     kindLabel: channelKindLabel(p),

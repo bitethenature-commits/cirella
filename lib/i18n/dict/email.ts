@@ -270,4 +270,10 @@ export const EMAIL: DictEntries = {
   "Tu confirmación para «{productTitle}»": { de: "Deine Bestätigung für „{productTitle}“", en: "Your confirmation for “{productTitle}”" },
   "Tu confirmación": { de: "Deine Bestätigung", en: "Your confirmation" },
   "Hola{name}, esta es la copia de lo que confirmaste antes de empezar <strong>{productTitle}</strong>. Guárdala.": { de: "Hallo{name}, hier ist die Kopie dessen, was du vor dem Start von <strong>{productTitle}</strong> bestätigt hast. Bewahre sie gut auf.", en: "Hi{name}, here is a copy of what you confirmed before starting <strong>{productTitle}</strong>. Please keep it." },
+  "el audio y el workbook en PDF": { de: "das Audio und das Workbook als PDF", en: "the audio and the PDF workbook" },
+  "el audio": { de: "das Audio", en: "the audio" },
+  "Ya tienes el audio de «{title}»": { de: "Das Audio von „{title}“ ist da", en: "You now have the audio for “{title}”" },
+  "Lo encuentras en tu área, en «Círculos anteriores», para verlo o escucharlo cuando quieras y todas las veces que quieras.": { de: "Du findest es in deinem Bereich unter „Frühere Kreise“, um es dir anzusehen oder anzuhören, wann und so oft du willst.", en: "You'll find it in your area, under “Past circles”, to watch or listen to whenever and as often as you like." },
+  "Lo encuentras en tu área, en «Círculos anteriores», para descargarlo cuando quieras y todas las veces que quieras.": { de: "Du findest es in deinem Bereich unter „Frühere Kreise“, um es herunterzuladen, wann und so oft du willst.", en: "You'll find it in your area, under “Past circles”, to download whenever and as often as you like." },
+  "Escuchar el audio": { de: "Audio anhören", en: "Listen to the audio" },
 };

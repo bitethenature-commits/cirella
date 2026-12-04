@@ -11,7 +11,7 @@ import { tenantDb } from "@/lib/tenant";
 
 export type NotifyResult = { ok: true; message: string } | { ok: false; error: string };
 
-/** «Avisar a las alumnas»: email a las que marque la dueña de que ya tienen la grabación y el workbook. */
+/** «Avisar a las alumnas»: email a las que marque la dueña de que ya tienen lo del círculo (vídeo, audio o PDF). */
 export async function notifyCircleRecording(_prev: NotifyResult | null, form: FormData): Promise<NotifyResult> {
   const { creator } = await requireCreator();
   const id = String(form.get("productId") ?? "");
@@ -21,8 +21,9 @@ export async function notifyCircleRecording(_prev: NotifyResult | null, form: Fo
   });
   if (!circle) return { ok: false, error: "No encuentro este círculo." };
   const video = circle.files.some((f) => f.kind === "VIDEO");
+  const audio = circle.files.some((f) => f.kind === "AUDIO");
   const pdf = circle.files.some((f) => f.kind === "PDF");
-  if (!video && !pdf) return { ok: false, error: "Sube primero el vídeo o el PDF." };
+  if (!video && !audio && !pdf) return { ok: false, error: "Sube primero el vídeo, el audio o el PDF." };
   const wanted = new Set(form.getAll("userId").map(String));
   if (!wanted.size) return { ok: false, error: "Marca al menos una alumna." };
   const people = (await circleRecipients(circle)).filter((r) => wanted.has(r.userId));
@@ -32,20 +33,32 @@ export async function notifyCircleRecording(_prev: NotifyResult | null, form: Fo
   const url = `${appUrl()}/area/sessions/past`;
   // En el idioma de cada alumna (lib/i18n/email.ts).
   const mail = (name: string | undefined) => {
-    const what = video && pdf ? et("la grabación y el workbook en PDF") : video ? et("la grabación") : et("el workbook en PDF");
+    const what = video
+      ? pdf
+        ? et("la grabación y el workbook en PDF")
+        : et("la grabación")
+      : audio
+        ? pdf
+          ? et("el audio y el workbook en PDF")
+          : et("el audio")
+        : et("el workbook en PDF");
     return {
-      subject: video ? et("Ya tienes la grabación de «{title}»", { title: circle.title }) : et("Ya tienes el workbook de «{title}»", { title: circle.title }),
+      subject: video
+        ? et("Ya tienes la grabación de «{title}»", { title: circle.title })
+        : audio
+          ? et("Ya tienes el audio de «{title}»", { title: circle.title })
+          : et("Ya tienes el workbook de «{title}»", { title: circle.title }),
       html: layout({
         brand,
         title: name ? et("Hola, {name}", { name }) : et("Hola"),
         body:
           p(et("Ya está en tu área {what} del círculo <strong>«{title}»</strong>.", { what, title: esc(circle.title) })) +
           p(
-            video
-              ? et("La encuentras en «Círculos y lecturas» → «Círculos anteriores», para verla cuando quieras y todas las veces que quieras.")
-              : et("La encuentras en «Círculos y lecturas» → «Círculos anteriores», para descargarlo cuando quieras y todas las veces que quieras."),
+            video || audio
+              ? et("Lo encuentras en tu área, en «Círculos anteriores», para verlo o escucharlo cuando quieras y todas las veces que quieras.")
+              : et("Lo encuentras en tu área, en «Círculos anteriores», para descargarlo cuando quieras y todas las veces que quieras."),
           ),
-        cta: { label: video ? et("Ver la grabación") : et("Descargar el workbook"), url },
+        cta: { label: video ? et("Ver la grabación") : audio ? et("Escuchar el audio") : et("Descargar el workbook"), url },
       }),
     };
   };

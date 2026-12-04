@@ -375,4 +375,10 @@ export const AREA: DictEntries = {
   "Tus alumnas la verán al día siguiente de apuntarse.": { de: "Deine Teilnehmerinnen sehen sie am Tag nach der Anmeldung.", en: "Your students will see it the day after signing up." },
   "Tus alumnas la verán a los {n} días de apuntarse.": { de: "Deine Teilnehmerinnen sehen sie {n} Tage nach der Anmeldung.", en: "Your students will see it {n} days after signing up." },
   "Yo": { de: "Ich", en: "Me" },
+  "Tus círculos de la luna": { de: "Deine Mondkreise", en: "Your moon circles" },
+  "Lo guardado de tus círculos": { de: "Das Gespeicherte deiner Kreise", en: "What's saved from your circles" },
+  "Vuelve a ver o a escuchar cada círculo y descarga sus PDF todas las veces que quieras.": { de: "Sieh oder hör dir jeden Kreis noch einmal an und lade seine PDFs so oft herunter, wie du möchtest.", en: "Watch or listen to each circle again and download its PDFs as often as you like." },
+  "Aquí se guardarán tus círculos, con lo que se suba de cada uno.": { de: "Hier werden deine Kreise gespeichert, mit allem, was zu jedem hochgeladen wird.", en: "Your circles will be saved here, with whatever is uploaded for each one." },
+  "Lo de este círculo llegará aquí en unos días.": { de: "Das Material zu diesem Kreis kommt in ein paar Tagen hierher.", en: "The material from this circle will arrive here in a few days." },
+  "Descargar «{name}»": { de: "„{name}“ herunterladen", en: "Download “{name}”" },
 };

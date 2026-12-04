@@ -556,12 +556,12 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   );
 }
 
-/** Cómo funciona un círculo de la luna: en directo por Zoom, el enlace en su área y luego la grabación y el workbook. */
+/** Cómo funciona un círculo de la luna: en directo por Zoom, el enlace en su área y luego lo que se guarda de él. */
 function CircleHowTo() {
   const steps = [
     { icon: Video, title: "En directo por Zoom", text: "El círculo se celebra en directo, por Zoom." },
-    { icon: Mail, title: "El enlace, en tu área", text: "Te llega a tu área, en la pestaña «Círculos y lecturas»." },
-    { icon: PlayCircle, title: "La grabación y el workbook", text: "Cuando termine, subo allí el vídeo grabado y el workbook en PDF para que lo veas y lo descargues cuando quieras." },
+    { icon: Mail, title: "El enlace, en tu área", text: "Te llega a tu área, en «Mis membresías»." },
+    { icon: PlayCircle, title: "Lo que queda guardado", text: "Cuando termine, subo allí lo del círculo (el vídeo, un audio o un PDF) para que lo veas, lo escuches o lo descargues cuando quieras." },
   ];
   return (
     <div className="mt-7 border-t pt-6" style={{ borderColor: "color-mix(in srgb, var(--c-gold) 30%, transparent)" }} data-circle-howto>

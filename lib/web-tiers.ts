@@ -32,6 +32,8 @@ export type WebTier = {
   includesPrevious: string | null;
   /** El más completo (lleva la etiqueta «La más elegida»). */
   highlight: boolean;
+  /** La membresía de los círculos de la luna: enseña los próximos círculos. */
+  moonCircle: boolean;
   level: number;
   emblem: TierEmblem;
   /** El diseño propio de su tarjeta (sin él, su foto o la noche y el oro): lib/tier-look.ts. */
@@ -39,7 +41,7 @@ export type WebTier = {
 };
 
 /**
- * Los niveles, de menos a más, y los próximos círculos (salen en el más completo). `note`: con círculos, la línea de
+ * Los niveles, de menos a más, y los próximos círculos (salen en la membresía de los círculos). `note`: con círculos, la línea de
  * debajo («¿Solo quieres venir a un círculo? Apúntate a un día suelto…»), con su enlace a las lecturas.
  */
 export type WebTiers = { creatorId: string; tiers: WebTier[]; circles: string[]; note: { text: string; link: string; href: string } | null; /** Sin niveles: «Pronto abriré la comunidad.» */ empty: string };

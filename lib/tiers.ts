@@ -63,14 +63,28 @@ export function tierLevel(edges: InclusionEdge[], membershipId: string, membersh
  * Orden de los niveles para enseñarlos uno al lado del otro: de menos a más incluido y, a igualdad,
  * por precio. Para cada uno, el nivel inmediatamente anterior que incluye («Todo lo de Esencia»).
  */
-export function orderTiers<T extends { id: string; priceCents: number }>(tiers: T[], edges: InclusionEdge[]): { tier: T; level: number; includesPrevious: T | null }[] {
+/** La membresía de los círculos de la luna (Product.moonCircle en una membresía; en la web, circlesMembership). */
+type CircleFlags = { moonCircle?: boolean | null; circlesMembership?: boolean | null };
+const isCircles = (t: CircleFlags) => !!(t.moonCircle || t.circlesMembership);
+
+export function orderTiers<T extends { id: string; priceCents: number } & CircleFlags>(tiers: T[], edges: InclusionEdge[]): { tier: T; level: number; includesPrevious: T | null }[] {
   const ids = new Set(tiers.map((t) => t.id));
   const levels = new Map(tiers.map((t) => [t.id, tierLevel(edges, t.id, ids)]));
-  const sorted = [...tiers].sort((a, b) => levels.get(a.id)! - levels.get(b.id)! || a.priceCents - b.priceCents);
+  // La membresía de los círculos de la luna (Product.moonCircle) no es un nivel de las otras: siempre al final.
+  const sorted = [...tiers].sort((a, b) => Number(isCircles(a)) - Number(isCircles(b)) || levels.get(a.id)! - levels.get(b.id)! || a.priceCents - b.priceCents);
   return sorted.map((tier) => {
     // El nivel incluido más alto (el de nivel mayor entre los que incluye).
     const included = descendantsOf(edges, tier.id).filter((id) => ids.has(id));
     const best = included.map((id) => sorted.find((t) => t.id === id)!).sort((a, b) => levels.get(b.id)! - levels.get(a.id)!)[0] ?? null;
     return { tier, level: levels.get(tier.id)!, includesPrevious: best };
   });
+}
+
+/**
+ * La membresía que lleva «La más elegida»: la más completa, solo si unas incluyen a otras (una escalera de niveles) y
+ * nunca la de los círculos. Con membresías que no se incluyen (p. ej. «Luna completa» y la de los círculos), ninguna.
+ */
+export function highlightTierId<T extends { id: string } & CircleFlags>(ordered: { tier: T; includesPrevious: T | null }[]): string | null {
+  if (!ordered.some((o) => o.includesPrevious)) return null;
+  return ordered.filter((o) => !isCircles(o.tier)).at(-1)?.tier.id ?? null;
 }

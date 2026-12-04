@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 /**
  * Los iconos dibujados del área de alumna: de línea, como los de lucide (viewBox de 24 y `currentColor`),
  * así toman el dorado de donde se ponen.
- *   · LunaIcon: una luna creciente con dos estrellitas («Círculos y lecturas»).
+ *   · LunaIcon: una luna creciente con dos estrellitas («Lecturas y sesiones»).
  *   · LibroMagicoIcon: un libro gordo abierto, con sus hojas y chispas que salen de él («Mis cursos»).
  *   · Los sólidos platónicos de los niveles de membresía: tetraedro (I), icosaedro (II) y dodecaedro (III).
  */

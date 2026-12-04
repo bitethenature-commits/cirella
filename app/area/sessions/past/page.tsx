@@ -6,8 +6,9 @@ import { Recordings } from "../recordings";
 import { Tr } from "@/lib/i18n/client";
 
 /**
- * «Círculos anteriores»: los círculos de la luna que ya hizo (los que compró sueltos y los de su membresía de su
- * tiempo), guardados con su grabación y su workbook en PDF (lib/circle-recordings.ts).
+ * «Círculos anteriores»: los círculos de la luna ya celebrados que tiene (los que compró sueltos y, con la
+ * membresía de los círculos, todos), con lo que se subió de cada uno (lib/circle-recordings.ts). Se llega desde
+ * «Mis membresías» (debajo de los portales) y desde el email de «ya tienes la grabación».
  */
 export default async function PastCircles() {
   const user = await requireBuyerFull("/area/sessions/past");
@@ -15,8 +16,8 @@ export default async function PastCircles() {
   return (
     <div className="space-y-8" data-course-night>
       <h1 className="sr-only"><Tr s={"Círculos anteriores"} /></h1>
-      <Link href="/area/sessions" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-gold">
-        <ArrowLeft className="h-4 w-4" />{" "}<Tr s={"Círculos y lecturas"} /></Link>
+      <Link href="/area/membership" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-gold">
+        <ArrowLeft className="h-4 w-4" />{" "}<Tr s={"Mis membresías"} /></Link>
       <Recordings items={items} />
     </div>
   );

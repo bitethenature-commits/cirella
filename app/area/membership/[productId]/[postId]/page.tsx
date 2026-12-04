@@ -117,6 +117,8 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
   const fileById = new Map(post.files.map((f) => [f.id, f]));
   const placed = new Set(parts.flatMap((p) => (p.t === "file" ? [p.id] : [])));
   const loose = post.files.filter((f) => !placed.has(f.id));
+  // Un círculo ya celebrado no enseña su enlace de Zoom: lo que queda es lo guardado (arriba).
+  const circleDone = post.kind === "CIRCULO_LUNAR" && !!post.eventAt && post.eventAt.getTime() < Date.now() - 4 * 3_600_000;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -190,7 +192,7 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
             <VideoEmbed url={embed} title={post.title} />
           </div>
         )}
-        {post.mediaUrl && !embed && !joinLink(post) && !isRecordedPost(post) && /^https:\/\//i.test(post.mediaUrl) && (
+        {post.mediaUrl && !embed && !joinLink(post) && !isRecordedPost(post) && !circleDone && /^https:\/\//i.test(post.mediaUrl) && (
           <a href={post.mediaUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-6 min-h-11">
             {isLivePostKind(post.kind) ? <><CalendarDays className="h-4 w-4" /> {post.kind === "CEREMONIA" ? t("Unirme a la ceremonia") : post.kind === "CIRCULO_LUNAR" ? post.joinLabel || t("Enlace a Zoom") : t("Unirme al directo")}</> : <><ExternalLink className="h-4 w-4" />{" "}<Tr s={"Abrir el enlace"} /></>}
           </a>

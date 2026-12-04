@@ -48,7 +48,7 @@ export function CircleNotifyForm({ productId, people, ready }: { productId: stri
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           {picked.size === 1 ? t("Avisar a 1 alumna") : `Avisar a ${picked.size} alumnas`}
         </button>
-        {!ready && <span className="text-sm text-muted"><Tr s={"Sube primero el vídeo o el PDF."} /></span>}
+        {!ready && <span className="text-sm text-muted"><Tr s={"Sube primero el vídeo, el audio o el PDF."} /></span>}
         {state && <span className={`text-sm ${state.ok ? "text-emerald-600" : "text-rose"}`}><Tr s={state.ok ? state.message : state.error} /></span>}
       </div>
     </form>

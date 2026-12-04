@@ -8,6 +8,8 @@ export type CommunityTier = {
   emoji: string | null;
   priceCents: number;
   status: string;
+  /** La membresía de los círculos de la luna (no es un nivel de las otras; lib/circle-post.ts). */
+  moonCircle: boolean;
   level: number;
   /** Niveles de abajo que incluye (sus miembros leen también lo de esos niveles). */
   includes: string[];
@@ -17,14 +19,14 @@ export type CommunityTier = {
 
 /**
  * Los niveles de la comunidad de una creadora (sus membresías sin archivar), de abajo arriba:
- * «Esencia» → «Plena» → «Luna completa» (lib/tiers.ts).
+ * «Esencia» → «Plena» → «Luna completa» (lib/tiers.ts), y al final la de los círculos de la luna, si la hay.
  */
 export async function communityTiers(creatorId: string): Promise<CommunityTier[]> {
   const [memberships, edges] = await Promise.all([
     prisma.product.findMany({
       where: { creatorId, type: "MEMBERSHIP", status: { not: "ARCHIVED" } },
       orderBy: { createdAt: "asc" },
-      select: { id: true, title: true, emoji: true, priceCents: true, status: true },
+      select: { id: true, title: true, emoji: true, priceCents: true, status: true, moonCircle: true },
     }),
     prisma.productInclusion.findMany({ where: { creatorId }, select: { productId: true, includedProductId: true } }),
   ]);

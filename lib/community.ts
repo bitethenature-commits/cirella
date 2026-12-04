@@ -235,8 +235,12 @@ export async function getMemberPost(postId: string, viewer: Viewer, now = new Da
   if (!viewer.isOwner && !isMemberPostVisible(post, now)) return null;
   // Un comentario borrado solo se enseña (como «Comentario eliminado») si tiene respuestas visibles.
   const comments = post.comments.filter((c) => c.status === "VISIBLE" || c._count.replies > 0);
+  // Un círculo de la luna: debajo de su texto, lo que se subió en su estudio (vídeo, audio o PDF; lib/circle-recordings.ts).
+  const circleFiles = post.circleProductId
+    ? await prisma.productFile.findMany({ where: { productId: post.circleProductId, postId: null, storageKey: { not: null } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] })
+    : [];
   const { likes, ...rest } = post;
-  return { ...rest, comments, likedByMe: likes.length > 0, state: memberPostState(post, now) };
+  return { ...rest, files: [...rest.files, ...circleFiles], comments, likedByMe: likes.length > 0, state: memberPostState(post, now) };
 }
 
 export type MemberPostDetail = NonNullable<Awaited<ReturnType<typeof getMemberPost>>>;
@@ -367,7 +371,7 @@ export async function memberPostKinds(productId: string, ownerView: boolean, now
 
 /**
  * Los encuentros con fecha (sesiones en directo, ceremonias y círculos) de las membresías a las que tiene
- * acceso (también las que incluye su nivel), para «Círculos y lecturas». Los próximos y los de los últimos
+ * acceso (también las que incluye su nivel), para «Lecturas y sesiones». Los próximos y los de los últimos
  * 60 días.
  */
 export async function liveMemberPostsFor(userId: string, now = new Date()) {
