@@ -70,8 +70,8 @@ const isCircles = (t: CircleFlags) => !!(t.moonCircle || t.circlesMembership);
 export function orderTiers<T extends { id: string; priceCents: number } & CircleFlags>(tiers: T[], edges: InclusionEdge[]): { tier: T; level: number; includesPrevious: T | null }[] {
   const ids = new Set(tiers.map((t) => t.id));
   const levels = new Map(tiers.map((t) => [t.id, tierLevel(edges, t.id, ids)]));
-  // La membresía de los círculos de la luna (Product.moonCircle) no es un nivel de las otras: siempre al final.
-  const sorted = [...tiers].sort((a, b) => Number(isCircles(a)) - Number(isCircles(b)) || levels.get(a.id)! - levels.get(b.id)! || a.priceCents - b.priceCents);
+  // La membresía de los círculos de la luna (Product.moonCircle) no es un nivel de las otras: siempre la primera.
+  const sorted = [...tiers].sort((a, b) => Number(isCircles(b)) - Number(isCircles(a)) || levels.get(a.id)! - levels.get(b.id)! || a.priceCents - b.priceCents);
   return sorted.map((tier) => {
     // El nivel incluido más alto (el de nivel mayor entre los que incluye).
     const included = descendantsOf(edges, tier.id).filter((id) => ids.has(id));

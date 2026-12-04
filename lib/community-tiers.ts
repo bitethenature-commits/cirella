@@ -18,8 +18,9 @@ export type CommunityTier = {
 };
 
 /**
- * Los niveles de la comunidad de una creadora (sus membresías sin archivar), de abajo arriba:
- * «Esencia» → «Plena» → «Luna completa» (lib/tiers.ts), y al final la de los círculos de la luna, si la hay.
+ * Las membresías de una creadora (sin archivar), en su orden:
+ * Primero la de los círculos de la luna, si la hay, y luego los niveles de abajo arriba: «Esencia» → «Plena» →
+ * «Luna completa» (lib/tiers.ts).
  */
 export async function communityTiers(creatorId: string): Promise<CommunityTier[]> {
   const [memberships, edges] = await Promise.all([
