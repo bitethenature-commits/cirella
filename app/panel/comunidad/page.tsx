@@ -10,7 +10,7 @@ import { tierFeatureItems } from "@/lib/tier-features";
 import { readTierCard, readTierEmblem, TIER_CTA_DEFAULT } from "@/lib/tier-card";
 import { readTierLook } from "@/lib/tier-look";
 import { TierCards, type EditableTier } from "./tier-cards";
-import { SpinningSolid } from "@/app/area/spinning-solid";
+import { TierEmblemIcon } from "@/components/creator-page/tier-portal";
 import { kindStyle } from "@/app/area/membership/kind-style";
 import { PostCover } from "@/app/area/membership/post-card";
 import { EmptyState } from "@/components/ui/empty";
@@ -55,7 +55,7 @@ const TABS = [
   { key: "muro", label: "Muro", hint: "Lo publicado, para editarlo", icon: Newspaper },
   { key: "miembros", label: "Miembros", hint: "Quién está dentro", icon: UsersRound },
   { key: "datos", label: "Datos", hint: "Vistas, me gusta y comentarios", icon: BarChart3 },
-  { key: "cartas", label: "Cartas", hint: "Cómo ven tus niveles", icon: Gem },
+  { key: "cartas", label: "Cartas", hint: "Cómo ven tus membresías", icon: Gem },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -63,8 +63,8 @@ type SP = { tab?: string; carpeta?: string; nivel?: string; editar?: string; nue
 
 /**
  * Estudio «Membresía» (antes «Comunidad»): el feed tal y como lo ven las miembros con el compositor encima (Muro),
- * programar y borradores, miembros por nivel y datos de cada publicación. Las
- * publicaciones son de un nivel (una membresía) y los niveles de arriba las heredan (lib/tiers.ts).
+ * programar y borradores, miembros de cada membresía y datos de cada publicación. Cada publicación es de una
+ * membresía (si una incluyera a otra, sus miembros también la leerían: lib/tiers.ts).
  */
 export default async function CommunityStudio({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -72,7 +72,7 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
   const owner = { id: creator.id, userId: creator.userId, timezone: creator.timezone };
   const tz = creator.timezone;
   const now = new Date();
-  const { tiers, composerTiers } = await loadTiers(owner, now);
+  const { tiers, composerTiers, total: totalMembers } = await loadTiers(owner, now);
   // «programadas» era el nombre de antes de «Publicar y programar».
   const tab: Tab = TABS.find((t) => t.key === (sp.tab === "programadas" ? "publicar" : sp.tab))?.key ?? "publicar";
   const tierId = sp.nivel && tiers.some((t) => t.id === sp.nivel) ? sp.nivel : null;
@@ -92,7 +92,7 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
               <input type="hidden" name="type" value="MEMBERSHIP" />
               <button className="btn btn-primary"><Tr s={"Crear una membresía"} /></button>
             </form>
-          }><Tr s={"Crea una membresía (o varias, como niveles) y aquí podrás publicar para tus miembros, programar, moderar los comentarios y ver quién está dentro."} /></EmptyState>
+          }><Tr s={"Crea una membresía y aquí podrás publicar para tus miembros, programar, moderar los comentarios y ver quién está dentro."} /></EmptyState>
       </div>
     );
 
@@ -100,7 +100,6 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
   if (sp.editar && !editing) notFound();
   // Los círculos de la luna se hacen y se editan en «Círculos de la luna» (se publican solos en la membresía).
   if (editing?.circleHref) redirect(editing.circleHref);
-  const totalMembers = Math.max(...composerTiers.map((t) => t.readers), 0);
   const minAt = datetimeLocalValue(now, tz);
   const moonDates = nextMoonDates(now, tz).map((m) => ({ label: m.label, title: m.title, date: m.date, time: m.time }));
   // El compositor: en «Publicar y programar» siempre; en el Muro, solo para editar una publicación.
@@ -138,7 +137,7 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
         ))}
       </nav>
 
-      {/* Las membresías, cada una en su columna con su sólido (nivel I, II, III). */}
+      {/* Las membresías, cada una en su columna con el icono que tiene en la web. */}
       {tab !== "cartas" && tab !== "publicar" && <div className="com-tiers mb-5" role="group" aria-label="Membresía">
         {tab !== "miembros" && (
           <Link href={q({ nivel: undefined, antes: undefined, ok: undefined, t: undefined, tipo: undefined })} aria-current={!tierId ? "true" : undefined} className="com-tier com-tier-all">
@@ -150,9 +149,9 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
           const on = tab === "miembros" ? (tierId ?? tiers[tiers.length - 1].id) === t.id : tierId === t.id;
           return (
             <Link key={t.id} href={q({ nivel: t.id, antes: undefined, ok: undefined, t: undefined, tipo: undefined })} aria-current={on ? "true" : undefined} className="com-tier">
-              <SpinningSolid level={i} offset={i * 1.3} speed={on ? 0.45 : 0.2} className="h-9 w-9" />
+              <span className="relative grid h-9 w-9 place-items-center"><TierEmblemIcon emblem={t.emblem} level={i} speed={on ? 0.45 : 0.2} className="h-9 w-9" /></span>
               <span className="com-tier-name">{t.title}</span>
-              <span className="com-tier-meta"><Tr s={"Nivel"} />{" "}<Tr s={["I", "II", "III", "IV", "V"][i] ?? i + 1} /> · {composerTiers.find((c) => c.id === t.id)?.readers ?? 0}{" "}<Tr s={"dentro"} /></span>
+              <span className="com-tier-meta">{composerTiers.find((c) => c.id === t.id)?.readers ?? 0}{" "}<Tr s={"dentro"} /></span>
             </Link>
           );
         })}
@@ -201,8 +200,10 @@ async function Cards({ creator }: { creator: CreatorRow }) {
   const views = new Map(memberships.map((p) => [p.id, toPublicProduct(p, ctx)]));
   const ordered = orderTiers([...views.values()], edges);
   const top = highlightTierId(ordered);
+  // Como en la web: solo los círculos publicados que aún no han pasado, del más cercano al más lejano.
   const circles = products
-    .filter((p) => p.type !== "MEMBERSHIP")
+    .filter((p) => p.type !== "MEMBERSHIP" && p.status === "PUBLISHED")
+    .sort((a, b) => a.eventStartAt!.getTime() - b.eventStartAt!.getTime())
     .map((p) => toPublicProduct(p, ctx))
     .filter((c) => c.moonCircle && c.eventLabel)
     .slice(0, 3)
@@ -234,7 +235,7 @@ async function Cards({ creator }: { creator: CreatorRow }) {
   });
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted"><Tr s={"Las cartas de tus niveles en"} />{" "}<Link href={`/${creator.username}/membership`} className="font-semibold underline underline-offset-4"><Tr s={"tu página de Comunidad"} /></Link><Tr s={". Y los mismos portales que ven tus alumnas en su área. Lo que cambies aquí es lo que se ve."} /></p>
+      <p className="text-sm text-muted"><Tr s={"Las cartas de tus membresías en"} />{" "}<Link href={`/${creator.username}/membership`} className="font-semibold underline underline-offset-4"><Tr s={"tu página de Membresía"} /></Link><Tr s={". Y los mismos portales que ven tus alumnas en su área. Lo que cambies aquí es lo que se ve."} /></p>
       <TierCards tiers={tiers} circles={circles} />
     </div>
   );
@@ -399,7 +400,7 @@ async function Members({ owner, tiers, tierId }: { owner: Owner; tiers: Tiers; t
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted"><Tr s={"Cuenta atrás de cada una: 5 días antes le llega un email para renovar y el día que vence se bloquea sola. Tick verde = ha pagado (otro periodo); X = bloquear ya."} /></p>
-        <p className="text-sm text-muted"><Tr s={"En «"} />{tier.title}<Tr s={"» directamente"} />{tier.includedBy.length ? `. Quienes están en ${tier.includedBy.map((id) => `«${tiers.find((t) => t.id === id)?.title}»`).join(" y ")} también leen lo de este nivel` : ""}.
+        <p className="text-sm text-muted"><Tr s={"En «"} />{tier.title}<Tr s={"» directamente"} />{tier.includedBy.length ? `. Quienes están en ${tier.includedBy.map((id) => `«${tiers.find((t) => t.id === id)?.title}»`).join(" y ")} también leen lo de esta membresía` : ""}.
         </p>
         <Link href="/panel/solicitudes/dar" className="btn btn-outline btn-sm min-h-10"><UserPlus className="h-4 w-4" />{" "}<Tr s={"Dar acceso a mano"} /></Link>
       </div>

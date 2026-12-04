@@ -9,7 +9,8 @@ import { Flash } from "@/components/ui/flash";
 import { uploadImageInfo } from "@/components/ui/image-upload";
 import { UPLOAD_CANCELLED, uploadFile, type UploadedFile } from "@/components/ui/upload-client";
 import { MoonCircleArt } from "@/components/creator-page/moon-circle-art";
-import { SpinningSolid } from "@/app/area/spinning-solid";
+import { TierEmblemIcon } from "@/components/creator-page/tier-portal";
+import type { TierEmblem } from "@/lib/tier-card";
 import { postCover } from "@/app/area/membership/cover";
 import { KindBadge, kindStyle, ka } from "@/app/area/membership/kind-style";
 import { postSky } from "@/app/area/membership/post-sky";
@@ -49,9 +50,11 @@ export type ComposerTier = {
   id: string;
   title: string;
   emoji: string | null;
+  /** Su icono, el mismo que en la web. */
+  emblem?: TierEmblem;
   /** Personas que la leerán: las de este nivel y las de los niveles de arriba (sin repetir). */
   readers: number;
-  /** «Plena y Luna completa»: niveles de arriba que la heredan. */
+  /** Las membresías que incluyen a esta (sus miembros también la leen). */
   inheritedBy: string[];
 };
 
@@ -67,7 +70,6 @@ const KINDS: { kind: MemberPostKind; icon: typeof PenLine; label?: string }[] = 
 ];
 
 const joinNames = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs[0] ?? "");
-const LEVELS = ["I", "II", "III", "IV", "V"];
 
 // ── Las partes de la publicación ──
 
@@ -391,9 +393,9 @@ export function Composer({
         <div className="com-tiers is-picker" role="radiogroup" aria-labelledby="c-tier">
           {tiers.map((t, i) => (
             <button key={t.id} type="button" role="radio" aria-checked={tierId === t.id} onClick={() => setTierId(t.id)} className={`com-tier ${tierId === t.id ? "is-picked" : ""}`}>
-              <SpinningSolid level={i} offset={i * 1.3} speed={tierId === t.id ? 0.5 : 0.15} className="h-10 w-10" />
+              <span className="relative grid h-10 w-10 place-items-center"><TierEmblemIcon emblem={t.emblem} level={i} speed={tierId === t.id ? 0.5 : 0.15} className="h-10 w-10" /></span>
               <span className="com-tier-name">{t.title}</span>
-              <span className="com-tier-meta"><Tr s={"Nivel"} />{" "}<Tr s={LEVELS[i] ?? i + 1} /></span>
+              <span className="com-tier-meta">{t.readers}{" "}<Tr s={"dentro"} /></span>
             </button>
           ))}
         </div>

@@ -79,7 +79,7 @@ export function TierCards({ tiers, circles }: { tiers: EditableTier[]; circles: 
       </div>
       <p className="text-sm text-muted">
         {view === "web"
-          ? <Tr s={"Así ven tus niveles quienes visitan tu página de Comunidad. Cambia la foto con su botón y escribe encima de lo que quieras."} />
+          ? <Tr s={"Así ven tus membresías quienes visitan tu página de Membresía. Cambia la foto con su botón y escribe encima de lo que quieras."} />
           : <Tr s={"Así los ven tus alumnas en «Mis membresías». La foto y el nombre son los de la web; la frase es solo de aquí."} />}
       </p>
       <div className="acc-root acc-preview rounded-[2rem] px-4 py-10 sm:px-8">
@@ -87,7 +87,7 @@ export function TierCards({ tiers, circles }: { tiers: EditableTier[]; circles: 
           {tiers.map((t, i) => (
             <div key={t.id} className="flex flex-col gap-3">
               <TierCardEditor tier={t} level={i} view={view} circles={t.moonCircle ? circles : []} showLevel={!t.moonCircle && tiers.some((x) => x.includesPrevious)} />
-              <DeleteButton action={deleteProduct} id={t.id} what={t.title} variant="link" label="Borrar este nivel" className="inline-flex justify-center text-sm" message={deleteMessage(`el nivel «${t.title}» con sus publicaciones`, t.sales)} />
+              <DeleteButton action={deleteProduct} id={t.id} what={t.title} variant="link" label="Borrar esta membresía" className="inline-flex justify-center text-sm" message={deleteMessage(`la membresía «${t.title}» con sus publicaciones`, t.sales)} />
             </div>
           ))}
         </div>
@@ -180,7 +180,7 @@ function TierCardEditor({ tier, level, view, circles, showLevel }: { tier: Edita
             </button>
           )
         }
-        title={<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required aria-label={t("Nombre del nivel")} className={`w-full px-2 text-center [font:inherit] ${inline}`} />}
+        title={<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required aria-label={t("Nombre de la membresía")} className={`w-full px-2 text-center [font:inherit] ${inline}`} />}
         intro={
           <textarea
             value={phrase}

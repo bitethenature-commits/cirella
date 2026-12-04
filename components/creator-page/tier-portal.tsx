@@ -158,13 +158,13 @@ export function TierBackdrop({ look, image }: { look: TierLook; image: string | 
  * El icono de un nivel: su sólido, su figura sagrada o su luna girando en tres dimensiones (las figuras y las lunas son
  * cuerpos de verdad: lib/emblem-shapes.ts), o su imagen en el círculo. Sin elegir, el de su nivel (I tetraedro, II icosaedro, III dodecaedro).
  */
-export function TierEmblemIcon({ emblem, level, className = "h-11 w-11" }: { emblem?: TierEmblem; level: number; className?: string }) {
+export function TierEmblemIcon({ emblem, level, className = "h-11 w-11", speed }: { emblem?: TierEmblem; level: number; className?: string; speed?: number }) {
   const e = emblem ?? defaultEmblem(level);
   if (e.kind === "image")
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={e.src} alt="" className="absolute inset-[3px] h-[calc(100%-6px)] w-[calc(100%-6px)] rounded-full object-cover" />;
-  if (e.kind === "moon" || e.kind === "figure") return <EmblemSpin kind={e.kind} k={e.key} offset={level * 1.3} className={`plat-glow ${className}`} />;
-  return <SpinningSolid level={level} solid={e.key} offset={level * 1.3} className={`plat-glow ${className}`} />;
+  if (e.kind === "moon" || e.kind === "figure") return <EmblemSpin kind={e.kind} k={e.key} offset={level * 1.3} speed={speed} className={`plat-glow ${className}`} />;
+  return <SpinningSolid level={level} solid={e.key} offset={level * 1.3} speed={speed} className={`plat-glow ${className}`} />;
 }
 
 /** El precio dentro del portal. */

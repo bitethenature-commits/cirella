@@ -87,7 +87,8 @@ export async function publishNow(form: FormData) {
   const { creator } = await requireCreator();
   const db = tenantDb(creator.id);
   const post = await db.membershipPost.findFirst({ where: { id: String(form.get("postId") ?? "") } });
-  if (!post) return;
+  // Un círculo de la luna se publica con su círculo (en «Círculos de la luna»), no desde aquí.
+  if (!post || post.kind === "CIRCULO_LUNAR") return;
   if (memberPostState(post) !== "PUBLISHED") {
     await db.membershipPost.updateMany({ where: { id: post.id }, data: { status: "PUBLISHED", publishedAt: new Date() } });
     notifySoon(post.id);
@@ -103,8 +104,8 @@ export async function publishNow(form: FormData) {
 export async function reschedulePost(form: FormData) {
   const { creator } = await requireCreator();
   const db = tenantDb(creator.id);
-  const post = await db.membershipPost.findFirst({ where: { id: String(form.get("postId") ?? "") }, select: { id: true, productId: true, status: true, publishedAt: true } });
-  if (!post) return;
+  const post = await db.membershipPost.findFirst({ where: { id: String(form.get("postId") ?? "") }, select: { id: true, productId: true, status: true, publishedAt: true, kind: true } });
+  if (!post || post.kind === "CIRCULO_LUNAR") return;
   const r = resolveMemberPostTiming({ when: "schedule", at: String(form.get("at") ?? ""), current: post, timeZone: creator.timezone });
   if (!r.ok) redirect(`/panel/comunidad?tab=publicar&carpeta=programadas&error=${encodeURIComponent(r.error)}&t=${Date.now()}`);
   await db.membershipPost.updateMany({ where: { id: post.id }, data: { status: "PUBLISHED", publishedAt: r.publishedAt } });
@@ -124,7 +125,11 @@ export async function togglePin(form: FormData) {
 
 export async function deleteStudioPost(form: FormData) {
   const { creator } = await requireCreator();
-  const productId = await deleteMemberPost(creator.id, String(form.get("postId") ?? ""));
+  const postId = String(form.get("postId") ?? "");
+  // La publicación de un círculo se borra al borrar su círculo (si no, el círculo se quedaría sin ella).
+  const circle = await tenantDb(creator.id).membershipPost.findFirst({ where: { id: postId, circleProductId: { not: null } }, select: { id: true } });
+  if (circle) back(String(form.get("tab") ?? "") === "publicar" ? "publicar" : "muro", "", "&error=" + encodeURIComponent("Esta publicación es de un círculo de la luna: se borra al borrar el círculo."));
+  const productId = await deleteMemberPost(creator.id, postId);
   refresh([productId]);
   const tab = String(form.get("tab") ?? "muro");
   back(["muro", "publicar"].includes(tab) ? tab : "muro", "Publicación eliminada.");

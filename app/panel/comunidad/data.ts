@@ -18,9 +18,13 @@ import type { ComposerPost, ComposerTier } from "./composer";
 type Owner = { id: string; userId: string; timezone: string };
 
 /** Los niveles con cuántas personas leen lo que se publica en cada uno (las suyas y las de arriba). */
-export async function loadTiers(owner: Owner, now = new Date()): Promise<{ tiers: CommunityTier[]; composerTiers: ComposerTier[] }> {
+export async function loadTiers(owner: Owner, now = new Date()): Promise<{ tiers: CommunityTier[]; composerTiers: ComposerTier[]; total: number }> {
   const tiers = await communityTiers(owner.id);
   const db = tenantDb(owner.id);
+  // Todas las personas dentro de alguna membresía, sin contar dos veces a quien está en varias.
+  const everyone = tiers.length
+    ? await db.access.findMany({ where: { productId: { in: tiers.map((t) => t.id) }, ...activeAccessWhere(now), NOT: { userId: owner.userId } }, select: { userId: true }, distinct: ["userId"] })
+    : [];
   const composerTiers = await Promise.all(
     tiers.map(async (t) => {
       const readers = await db.access.findMany({
@@ -28,10 +32,10 @@ export async function loadTiers(owner: Owner, now = new Date()): Promise<{ tiers
         select: { userId: true },
         distinct: ["userId"],
       });
-      return { id: t.id, title: t.title, emoji: t.emoji, readers: readers.length, inheritedBy: t.includedBy.map((id) => tiers.find((x) => x.id === id)!.title) };
+      return { id: t.id, title: t.title, emoji: t.emoji, emblem: t.emblem, readers: readers.length, inheritedBy: t.includedBy.map((id) => tiers.find((x) => x.id === id)!.title) };
     }),
   );
-  return { tiers, composerTiers };
+  return { tiers, composerTiers, total: everyone.length };
 }
 
 /** Lo que necesita el compositor para editar una publicación (null: no existe o no es suya). */
@@ -115,10 +119,13 @@ export async function wallKinds(owner: Owner, productIds: string[], now = new Da
   return rows.map((r) => r.kind);
 }
 
-/** Programadas (de la más cercana a la más lejana) y borradores (los últimos tocados arriba). */
+/**
+ * Programadas (de la más cercana a la más lejana) y borradores (los últimos tocados arriba). Sin los círculos de la
+ * luna: su publicación se publica, se cambia y se borra con su círculo, en «Círculos de la luna».
+ */
 export async function loadQueue(owner: Owner, tierId: string | null, now = new Date()) {
   const db = tenantDb(owner.id);
-  const tierWhere = tierId ? { productId: tierId } : {};
+  const tierWhere = { ...(tierId ? { productId: tierId } : {}), kind: { not: "CIRCULO_LUNAR" } };
   // Lo que necesita su tarjeta del área (app/area/membership/post-card.tsx).
   const select = {
     id: true,
