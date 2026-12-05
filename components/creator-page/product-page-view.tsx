@@ -72,7 +72,7 @@ export type ProductPageViewProps = {
   /** Las opiniones de la portada: se ven igual que allí (una cada vez, sin título). */
   testimonials: { id: string; quote: string; author: string; role?: string | null }[];
   /** Producto gratis con email: datos del formulario (responsable del tratamiento, etc.). */
-  claim: { legalComplete: boolean; isOwner: boolean; responsible: string; processorName: string | null; creatorDisplayName: string; demo: boolean };
+  claim: { legalComplete: boolean; isOwner: boolean; responsible: string; processorName: string | null; creatorDisplayName: string; demo: boolean; previewSent?: { email: string } | null };
   /** Clic en el botón para las métricas (null para la dueña y en la vista previa). */
   clickEvent: { creatorId: string; type: "PRODUCT_CLICK"; productId: string } | null;
   /** Círculo de la luna: su luna (nueva, llena o eclipse), el signo y la frase, en lugar de la foto. */
@@ -205,6 +205,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
       processorName={claimInfo.processorName}
       creatorDisplayName={claimInfo.creatorDisplayName}
       demo={claimInfo.demo}
+      previewSent={claimInfo.previewSent}
     />
   );
 

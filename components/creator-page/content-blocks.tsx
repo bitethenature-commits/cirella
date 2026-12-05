@@ -24,6 +24,7 @@ import type { PublicProduct } from "./creator-page-view";
 import type { WebTiers } from "@/lib/web-tiers";
 import { TiersShow } from "./tiers-block";
 import { Tr } from "@/lib/i18n/client";
+import { ContactForm } from "./contact-form";
 
 /**
  * Bloques de la portada y de las páginas extra (lib/page-blocks.ts), con las clases del tema
@@ -65,7 +66,10 @@ export function ContentBlocks({
   luxe = false,
   modelIcon,
   designBase,
+  contactPage,
 }: {
+  /** El nombre de la página, para el aviso de «Escríbeme» (desde qué página le escriben). */
+  contactPage?: string;
   /** Los niveles de la comunidad (lib/web-tiers.server.ts) para su sección; sin pasar, un aviso (vista previa). */
   tiers?: WebTiers;
   /** Con cajas pero con el estilo de lujo de la portada (páginas de los sistemas). */
@@ -125,6 +129,8 @@ export function ContentBlocks({
           const href = linkTo(b.buttonUrl);
           // Las webs de fuera, en otra pestaña; los enlaces internos y mailto:/tel:, en la misma.
           const newTab = !!href && /^https?:/i.test(href);
+          // «Escríbeme» (un email): la carta de contacto aquí mismo, que le llega por email (contact-form.tsx).
+          const mail = !!href && /^mailto:/i.test(href);
           if (bare) {
             // «Sobre mí»: título centrado con oro y texto fino; si lleva botón, en un panel con doble borde dorado.
             const panel = !!(href && b.buttonLabel);
@@ -141,16 +147,17 @@ export function ContentBlocks({
                     className={`cp-muted cp-thin-text mx-auto max-w-xl space-y-3 text-[1.05rem] leading-relaxed ${b.title ? "mt-6" : ""}`}
                   />
                 )}
-                {href && b.buttonLabel && (
+                {href && b.buttonLabel && (mail ? (
+                  <ContactForm username={username} label={b.buttonLabel} look="sacred" page={contactPage} />
+                ) : (
                   <div className="mt-8 flex justify-center">
                     <a href={href} className="cp-sacred-btn" {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                       <span className="cp-sacred-label">
-                        {href.startsWith("mailto:") && <Mail className="h-5 w-5" strokeWidth={1.3} />}
                         <Tr s={b.buttonLabel} />
                       </span>
                     </a>
                   </div>
-                )}
+                ))}
               </div>
             );
           }
@@ -168,12 +175,14 @@ export function ContentBlocks({
                   className={`cp-muted space-y-3 leading-relaxed ${luxe ? "cp-thin-text text-[1.02rem]" : "text-[0.95rem]"} ${b.title ? (luxe ? "mt-5" : "mt-3") : ""}`}
                 />
               )}
-              {href && b.buttonLabel && (
+              {href && b.buttonLabel && (mail ? (
+                <ContactForm username={username} label={b.buttonLabel} look="ghost" page={contactPage} />
+              ) : (
                 <a href={href} className="cp-btn-ghost mt-5" {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   <Tr s={b.buttonLabel} />
                   <ArrowUpRight className="h-4 w-4 opacity-70" />
                 </a>
-              )}
+              ))}
             </div>
           );
         }

@@ -2913,4 +2913,13 @@ export const PANEL: DictEntries = {
   "Aún no has publicado nada en Actualidades.": { de: "Du hast noch nichts in Aktuelles veröffentlicht.", en: "You haven't published anything in News yet." },
   "Aún no hay avisos publicados en el Portal de Noticias.": { de: "Im Nachrichtenportal gibt es noch keine veröffentlichten Nachrichten.", en: "There are no published notices in the News Portal yet." },
   "Aún no hay regalos en tu página Gifts.": { de: "Auf deiner Seite Gifts gibt es noch keine Geschenke.", en: "There are no gifts on your Gifts page yet." },
+  "Tras apuntarse": { de: "Nach der Anmeldung", en: "After signing up" },
+  "Así lo ve quien acaba de apuntarse a algo gratis («laura@email.com» es un ejemplo). Su diseño es el de las fichas.": { de: "So sieht es, wer sich gerade für etwas Kostenloses angemeldet hat („laura@email.com“ ist ein Beispiel). Das Design ist das der Produktseiten.", en: "This is what someone sees right after signing up for something free (“laura@email.com” is an example). Its design is the product pages’ one." },
+  "Aún no tienes productos gratis publicados a los que apuntarse con el email.": { de: "Du hast noch keine kostenlosen veröffentlichten Produkte, für die man sich per E-Mail anmelden kann.", en: "You don't have any published free products to sign up for by email yet." },
+  "Sesiones pasadas": { de: "Vergangene Sitzungen", en: "Past sessions" },
+  "Ajustes y perfil": { de: "Einstellungen und Profil", en: "Settings and profile" },
+  "Una publicación por dentro": { de: "Ein Beitrag von innen", en: "A post, inside" },
+  "Una sesión por dentro": { de: "Eine Sitzung von innen", en: "A session, inside" },
+  "Una compra por dentro": { de: "Ein Kauf von innen", en: "A purchase, inside" },
+  "Qué página del área ver": { de: "Welche Seite des Bereichs ansehen", en: "Which area page to view" },
 };

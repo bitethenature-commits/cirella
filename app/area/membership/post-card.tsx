@@ -70,7 +70,7 @@ export function PostCard(props: CardProps) {
     >
       <span aria-hidden className="absolute inset-x-6 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ka(s.light, "aa")}, transparent)` }} />
       <Link href={`/area/membership/${props.post.productId}/${props.post.id}`} className="absolute inset-0 z-0 rounded-[inherit]" aria-label={props.post.title} />
-      <div className="flex gap-4 sm:gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
         <PostCover post={props.post} />
         <div className="min-w-0 flex-1">
           <PostCardBody {...props} />
@@ -85,7 +85,7 @@ export function PostCover({ post }: { post: CardPost }) {
   const s = kindStyle(post.kind);
   const sky = postSky(post);
   return (
-    <div className="post-cover relative w-24 shrink-0 self-stretch overflow-hidden rounded-[1.1rem] sm:w-44" style={{ minHeight: "9rem" }} data-post-cover>
+    <div className="post-cover relative h-44 w-full shrink-0 overflow-hidden rounded-[1.1rem] sm:h-auto sm:min-h-[9rem] sm:w-44 sm:self-stretch" data-post-cover>
       {sky ? (
         <MoonCircleArt sky={sky} compact />
       ) : (

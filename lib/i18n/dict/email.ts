@@ -276,4 +276,8 @@ export const EMAIL: DictEntries = {
   "Lo encuentras en tu área, en «Círculos anteriores», para verlo o escucharlo cuando quieras y todas las veces que quieras.": { de: "Du findest es in deinem Bereich unter „Frühere Kreise“, um es dir anzusehen oder anzuhören, wann und so oft du willst.", en: "You'll find it in your area, under “Past circles”, to watch or listen to whenever and as often as you like." },
   "Lo encuentras en tu área, en «Círculos anteriores», para descargarlo cuando quieras y todas las veces que quieras.": { de: "Du findest es in deinem Bereich unter „Frühere Kreise“, um es herunterzuladen, wann und so oft du willst.", en: "You'll find it in your area, under “Past circles”, to download whenever and as often as you like." },
   "Escuchar el audio": { de: "Audio anhören", en: "Listen to the audio" },
+  "Nuevo mensaje de {name}": { de: "Neue Nachricht von {name}", en: "New message from {name}" },
+  "Desde la página «{page}»": { de: "Von der Seite „{page}“", en: "From the page “{page}”" },
+  "Responde a este email y le llegará directamente a {name}.": { de: "Antworte auf diese E-Mail und sie kommt direkt bei {name} an.", en: "Reply to this email and it goes straight to {name}." },
+  "Te han escrito desde tu web": { de: "Jemand hat dir über deine Website geschrieben", en: "Someone wrote to you from your website" },
 };

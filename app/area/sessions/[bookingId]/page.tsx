@@ -25,9 +25,10 @@ import { getT } from "@/lib/i18n/server";
 export default async function BookingDetail({ params }: { params: Promise<{ bookingId: string }> }) {
   const t = await getT();
   const { bookingId } = await params;
-  const { user, scoped } = await requireBuyerFor({ bookingId }, `/area/sessions/${bookingId}`);
+  const { user, scoped, isOwner } = await requireBuyerFor({ bookingId }, `/area/sessions/${bookingId}`);
+  // La dueña (Mi página › Área de alumna): la de una clienta suya, tal como la ve ella.
   const b = await prisma.booking.findFirst({
-    where: { id: bookingId, userId: user.id },
+    where: isOwner && user.creator ? { id: bookingId, creatorId: user.creator.id } : { id: bookingId, userId: user.id },
     include: {
       product: true,
       creator: true,

@@ -103,11 +103,16 @@ export async function requireBuyerFor(target: { orderId?: string; productId?: st
   let isOwner = false;
 
   if (target.bookingId) {
-    const b = await prisma.booking.findUnique({ where: { id: target.bookingId }, select: { userId: true, orderId: true } });
+    const b = await prisma.booking.findUnique({ where: { id: target.bookingId }, select: { userId: true, orderId: true, creatorId: true } });
+    // La dueña la ve como la ve su clienta (Mi página › Área de alumna); sus botones siguen siendo solo de la clienta.
+    isOwner = !scope && !!b && !!user.creator && user.creator.id === b.creatorId && b.userId !== user.id;
     if (b && b.userId === user.id) allowed = scope ? scopeAllows(scope, { bookingOrderId: b.orderId }) : s.verified;
+    else allowed = isOwner;
   } else if (target.orderId) {
-    const o = await prisma.order.findUnique({ where: { id: target.orderId }, select: { customer: { select: { userId: true } } } });
+    const o = await prisma.order.findUnique({ where: { id: target.orderId }, select: { creatorId: true, customer: { select: { userId: true } } } });
+    isOwner = !scope && !!o && !!user.creator && user.creator.id === o.creatorId && o.customer?.userId !== user.id;
     if (o && o.customer?.userId === user.id) allowed = scope ? scopeAllows(scope, { orderId: target.orderId }) : s.verified;
+    else allowed = isOwner;
   } else if (target.productId) {
     const p = await prisma.product.findUnique({ where: { id: target.productId }, select: { creatorId: true } });
     isOwner = !scope && !!p && !!user.creator && user.creator.id === p.creatorId;

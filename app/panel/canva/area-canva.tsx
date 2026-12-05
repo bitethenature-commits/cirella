@@ -35,6 +35,8 @@ import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Una membresía (un nivel) para elegir y la página por dentro que se ve al lado. */
 export type AreaTier = { id: string; title: string; src: string };
+/** Una página del área para ver en el canva (Mi energía, una sesión por dentro, Ajustes…). */
+export type AreaView = { label: string; src: string };
 
 const INTRO: Record<AreaPageKey, string> = {
   _area: "Los colores con los que se abre el área para todas tus alumnas. La alumna que elija los suyos en «Colores de mi área» ve los suyos.",
@@ -71,6 +73,7 @@ export function AreaCanva({
   initial,
   src,
   tiers = [],
+  views = [],
   empty,
 }: {
   page: AreaPageKey;
@@ -81,9 +84,12 @@ export function AreaCanva({
   /** La página del área que se ve al lado (en Membresías, la del nivel elegido); null = aún no hay ninguna. */
   src: string | null;
   tiers?: AreaTier[];
+  /** En el Área de alumna: sus páginas, para elegir cuál se ve (la primera, `src`). */
+  views?: AreaView[];
   /** Lo que se dice si no hay nada que enseñar al lado. */
   empty?: string;
 }) {
+  const t = useT();
   const [state, setState] = useState<SaveState>({ kind: "idle" });
   const [device, setDevice] = useDevice();
   /** Los colores de base (la ventana de «Colores» de la barra). */
@@ -209,13 +215,6 @@ export function AreaCanva({
   const def = selected ? pieceDef(selected) : null;
   const textCount = Object.keys(design.texts).length;
 
-  const areaViews = [
-    ...(personal ? [{ src: "/area/energy", label: "Mi energía" }] : []),
-    { src: "/area/courses", label: "Mis cursos" },
-    { src: "/area/sessions", label: personal ? "Lecturas y sesiones" : "Mis sesiones" },
-    { src: "/area/membership", label: "Mis membresías" },
-  ];
-
   return (
     <CanvaShell
       device={device}
@@ -275,20 +274,19 @@ export function AreaCanva({
         />
       }
       notice={
-        page === "_area" ? (
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {areaViews.map((v) => (
-              <button
-                key={v.src}
-                type="button"
-                onClick={() => setAreaSrc(v.src)}
-                aria-pressed={areaSrc === v.src}
-                className={`rounded-full border px-2.5 py-1 font-semibold transition ${areaSrc === v.src ? "border-[#e9cc8e] bg-[#e9cc8e] text-[#0e0e10]" : "border-[#e9cc8e]/40 hover:border-[#e9cc8e]"}`}
-              >
-                <Tr s={v.label} />
-              </button>
+        page === "_area" && views.length > 1 ? (
+          <select
+            value={areaSrc ?? ""}
+            onChange={(e) => setAreaSrc(e.target.value)}
+            aria-label={t("Qué página del área ver")}
+            className="h-9 w-full max-w-[24rem] rounded-full border border-[#e9cc8e]/50 bg-[#141414] px-3 text-xs font-semibold text-[#f3ecdd] outline-none focus:border-[#e9cc8e]"
+          >
+            {views.map((v) => (
+              <option key={v.src} value={v.src}>
+                {t(v.label)}
+              </option>
             ))}
-          </div>
+          </select>
         ) : page === "_membresias" && tiers.length > 1 ? (
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             {tiers.map((t) => (

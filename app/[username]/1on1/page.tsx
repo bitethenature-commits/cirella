@@ -9,7 +9,8 @@ import { EnergyIcon } from "@/components/creator-page/energy-icon";
 import { HumanDesignIcon } from "@/components/creator-page/human-design-icon";
 import { MoonIcon } from "@/components/creator-page/moon-icon";
 import { Avatar } from "@/components/creator-page/product-art";
-import { FlowerOfLife, SacredButton } from "@/components/creator-page/sacred-button";
+import { FlowerOfLife } from "@/components/creator-page/sacred-button";
+import { ContactForm } from "@/components/creator-page/contact-form";
 import { TrackOnMount } from "@/components/creator-page/tracking";
 import { Reveal } from "@/components/reveal";
 import { barePage, hiddenProductSlugs, SitePageView } from "@/components/creator-page/site-page-view";
@@ -229,7 +230,7 @@ export default async function UnoAUnoPage({ params }: { params: Promise<Params> 
           <figcaption className="cp-gold mt-4 text-[0.78rem] tracking-[0.4em]">{first.toUpperCase()}</figcaption>
         </figure>
 
-        {/* Contacto: solo el email */}
+        {/* Contacto: la carta de «Escríbeme», que le llega por email */}
         {email && (
           <section className="cp-include-panel mx-auto mt-24 max-w-2xl text-center" aria-labelledby="empezamos" data-reveal>
             <FlowerOfLife className="cp-include-geo" strokeWidth={0.2} />
@@ -237,10 +238,7 @@ export default async function UnoAUnoPage({ params }: { params: Promise<Params> 
             <h2 id="empezamos" className="cp-display cp-thin mt-3 text-[2.3rem] leading-tight sm:text-[2.8rem]"><Tr s={"¿Empezamos tu camino?"} /></h2>
             <GoldStar className="mt-4" />
             <p className="cp-muted cp-thin-text mx-auto mt-5 max-w-md text-[1.02rem] leading-relaxed"><Tr s={"Escríbeme y cuéntame en qué momento estás. Te respondo yo, personalmente, y vemos juntas si este camino es para ti."} /></p>
-            <div className="mt-8 flex justify-center">
-              <SacredButton href={`mailto:${email}?subject=${encodeURIComponent("Acompañamiento 1:1")}`} label="Escríbeme" ariaLabel={(await getT())("Escríbeme por email")} />
-            </div>
-            <p className="cp-faint mt-4 text-sm tracking-wide">{email}</p>
+            <ContactForm username={creator.username} label="Escríbeme" look="sacred" page="1:1" />
           </section>
         )}
       </main>

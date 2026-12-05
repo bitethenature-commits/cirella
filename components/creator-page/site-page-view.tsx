@@ -110,6 +110,7 @@ export function SitePageView({
           )}
           <div className="mt-20 space-y-24">
             {edit ? edit.blocks({ bare: true, luxe: false }) : <ContentBlocks
+              contactPage={content.seoTitle || content.title}
               bare
               blocks={visibleBlocks(content.blocks)}
               designBase={designBase}
@@ -171,6 +172,7 @@ export function SitePageView({
           )}
           <div className="mt-14 space-y-8">
             {edit ? edit.blocks({ bare: false, luxe: true }) : <ContentBlocks
+              contactPage={content.seoTitle || content.title}
               luxe
               modelIcon={method.icon}
               blocks={visibleBlocks(content.blocks)}
@@ -213,6 +215,7 @@ export function SitePageView({
         {!cover && <span aria-hidden className="mt-8 block h-px w-20 bg-[var(--c-gold)] opacity-70" />}
         <div className={bare ? "mt-12 space-y-16" : "mt-10 space-y-6"}>
           {edit ? edit.blocks({ bare, luxe: false }) : <ContentBlocks
+              contactPage={content.seoTitle || content.title}
             bare={bare}
             blocks={visibleBlocks(content.blocks)}
             designBase={designBase}

@@ -22,7 +22,7 @@ import { prisma } from "@/lib/db";
 import { areaProductPath, loginPath, productPath } from "@/lib/public-paths";
 import { postPath } from "@/lib/posts";
 import { giftPath, portalItemPath } from "@/lib/site-sections";
-import { AreaCanva, type AreaTier } from "../canva/area-canva";
+import { AreaCanva, type AreaTier, type AreaView } from "../canva/area-canva";
 import { BuiltinCanva, type CanvaView } from "../canva/builtin-canva";
 import { HomeCanva, type CanvaCode } from "../canva/home-canva";
 import { PageCanva } from "../canva/page-canva";
@@ -58,6 +58,10 @@ const OTHER_INFO: Record<OtherPageKey, { hint: string; manage?: { href: string; 
   _fichas: {
     hint: "Aquí eliges qué ficha ver. El diseño vale para todas; sus textos son de cada producto y se cambian en su sitio del panel.",
     empty: "Aún no tienes productos publicados.",
+  },
+  _apuntada: {
+    hint: "Así lo ve quien acaba de apuntarse a algo gratis («laura@email.com» es un ejemplo). Su diseño es el de las fichas.",
+    empty: "Aún no tienes productos gratis publicados a los que apuntarse con el email.",
   },
   _publicacion: { hint: "El diseño vale para todas tus publicaciones. Lo que dicen se cambia en", manage: { href: "/panel/actualidades", label: "Actualidades" }, empty: "Aún no has publicado nada en Actualidades." },
   _aviso: { hint: "El diseño vale para todos los avisos. Lo que dicen se cambia en", manage: { href: "/panel/portal", label: "Portal de Noticias" }, empty: "Aún no hay avisos publicados en el Portal de Noticias." },
@@ -149,8 +153,45 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     const saved = await prisma.creator.findUnique({ where: { id: creator.id }, select: { areaDesign: true } });
     let src: string | null = null;
     let tiers: AreaTier[] = [];
+    let views: AreaView[] = [];
     let empty: string | undefined;
-    if (area.key === "_area") src = "/area";
+    if (area.key === "_area") {
+      // Todas las páginas del área y, por dentro, la última publicación, una sesión y una compra de verdad (de una
+      // clienta: la dueña las ve tal cual las ve ella; sus botones siguen siendo solo de la clienta).
+      const [post, booking, order] = await Promise.all([
+        prisma.membershipPost.findFirst({
+          where: { creatorId: creator.id, status: "PUBLISHED", publishedAt: { lte: new Date() }, product: { status: "PUBLISHED" } },
+          orderBy: { publishedAt: "desc" },
+          select: { id: true, product: { select: { id: true, slug: true, type: true } } },
+        }),
+        prisma.booking.findFirst({
+          where: { creatorId: creator.id, status: { in: ["CONFIRMED", "COMPLETED", "PENDING_SCHEDULE"] }, userId: { not: creator.userId } },
+          orderBy: { startAt: { sort: "desc", nulls: "last" } },
+          select: { id: true },
+        }),
+        prisma.order.findFirst({
+          where: { creatorId: creator.id, status: "PAID", customer: { userId: { not: creator.userId } } },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        }),
+      ]);
+      views = [
+        ...(personal ? [{ label: "Mi energía", src: "/area/energy" }] : []),
+        { label: "Mis membresías", src: "/area/membership" },
+        ...(post ? [{ label: "Una publicación por dentro", src: `${areaProductPath(post.product)}/${post.id}` }] : []),
+        { label: "Mis cursos", src: "/area/courses" },
+        { label: personal ? "Lecturas y sesiones" : "Mis sesiones", src: "/area/sessions" },
+        { label: "Sesiones pasadas", src: "/area/sessions/past" },
+        ...(booking ? [{ label: "Una sesión por dentro", src: `/area/sessions/${booking.id}` }] : []),
+        ...(personal ? [] : [{ label: "Mis compras", src: "/area/purchases" }]),
+        ...(order ? [{ label: "Una compra por dentro", src: `/area/orders/${order.id}` }] : []),
+        { label: "Favoritos", src: "/area/files?abrir=favoritos" },
+        { label: "Me gusta", src: "/area/files?abrir=me-gusta" },
+        { label: "Comentarios", src: "/area/files?abrir=comentarios" },
+        { label: "Ajustes y perfil", src: "/area/settings" },
+      ];
+      src = views[0].src;
+    }
     else if (area.key === "_cursos") {
       // Un curso sin diseño propio, que es el que sigue la base (si todos tienen el suyo, el primero).
       const courses = await db.product.findMany({ where: { type: "COURSE", status: "PUBLISHED" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, slug: true, type: true, courseDesign: true } });
@@ -167,7 +208,7 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
       src = tiers[0]?.src ?? null;
       empty = "Aún no tienes membresías: cuando tengas una, aquí se ve por dentro.";
     }
-    return <AreaCanva key={area.key} page={area.key} label={area.label} menu={menu} personal={personal} initial={readAreaDesign(saved?.areaDesign)} src={src} tiers={tiers} empty={empty} />;
+    return <AreaCanva key={area.key} page={area.key} label={area.label} menu={menu} personal={personal} initial={readAreaDesign(saved?.areaDesign)} src={src} tiers={tiers} views={views} empty={empty} />;
   }
 
   // Otras páginas (la solicitud, entrar, el 404…): se ven de verdad, con lo que se elige ver abajo.
@@ -181,6 +222,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     if (other.key === "_solicitud") views = productViews("request");
     else if (other.key === "_enviado") views = productViews("request").slice(0, 1).map((v) => ({ ...v, src: `${v.src}?vista=enviado` }));
     else if (other.key === "_fichas") views = productViews();
+    else if (other.key === "_apuntada")
+      views = products.filter(({ p }) => p.accessMode === "FREE_EMAIL").map(({ p, kind }) => ({ label: `${kind} · ${p.title}`, src: `${productPath(u, p)}?vista=apuntada#acceso` }));
     else if (other.key === "_publicacion") views = data.posts.map((p) => ({ label: p.title, src: postPath(u, p.slug) }));
     else if (other.key === "_aviso") views = data.portal.map((i) => ({ label: i.title, src: portalItemPath(u, i.id, personal) }));
     else if (other.key === "_regalo") views = (data.gifts?.items ?? []).filter((g) => g.slug).map((g) => ({ label: g.title, src: giftPath(u, g.slug, personal) }));

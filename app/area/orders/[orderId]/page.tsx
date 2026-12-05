@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const t = await getT();
   const { orderId } = await params;
-  const { user, scoped } = await requireBuyerFor({ orderId }, `/area/orders/${orderId}`);
+  const { user, scoped, isOwner } = await requireBuyerFor({ orderId }, `/area/orders/${orderId}`);
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {
@@ -52,7 +52,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
       legalSnapshot: { select: { content: true } },
     },
   });
-  if (!order || order.customer?.userId !== user.id || !["PAID", "REFUNDED"].includes(order.status)) notFound();
+  // La dueña (Mi página › Área de alumna) ve la de una clienta suya, tal como la ve ella.
+  if (!order || (order.customer?.userId !== user.id && !(isOwner && order.creatorId === user.creator?.id)) || !["PAID", "REFUNDED"].includes(order.status)) notFound();
   const c = creatorBrief(order.creator);
   const tx = await localTx(order.creatorId);
   // Quién vendió: la identidad aceptada al comprar (instantánea del pedido), no la de hoy (la creadora

@@ -61,6 +61,9 @@ export const RULES = {
   newsletterEmail: { limit: 5, windowSec: HOUR },
   newsletterIp: { limit: 20, windowSec: HOUR },
   newsletterTest: { limit: 10, windowSec: HOUR },
+  // «Escríbeme» de sus páginas: cada mensaje es un email a la dueña.
+  contactEmail: { limit: 5, windowSec: HOUR },
+  contactIp: { limit: 10, windowSec: HOUR },
   commentUser: { limit: 20, windowSec: HOUR },
   likeUser: { limit: 300, windowSec: HOUR },
 } satisfies Record<string, Rule>;
@@ -205,6 +208,15 @@ export async function limitFreeClaim(email: string, ipHash: string): Promise<Ver
   const byEmail = await hit(rlKey("free-claim-email", email), RULES.freeClaimEmail);
   if (!byEmail.ok)
     return denied((t) => `Ya te hemos enviado el enlace varias veces. Revisa tu bandeja de entrada y la carpeta de spam, o vuelve a pedirlo en ${t}.`, byEmail.retryAfterSec);
+  return OK;
+}
+
+/** «Escríbeme» de sus páginas: por conexión y por email. */
+export async function limitContact(email: string, ipHash: string): Promise<Verdict> {
+  const ip = await hitConnection("contact-ip", ipHash, RULES.contactIp);
+  if (!ip.ok) return denied((t) => `Demasiados mensajes desde esta conexión. Prueba de nuevo en ${t}.`, ip.retryAfterSec);
+  const byEmail = await hit(rlKey("contact-email", email), RULES.contactEmail);
+  if (!byEmail.ok) return denied((t) => `Ya me has escrito varias veces. Te responderé pronto; si quieres añadir algo, vuelve a intentarlo en ${t}.`, byEmail.retryAfterSec);
   return OK;
 }
 

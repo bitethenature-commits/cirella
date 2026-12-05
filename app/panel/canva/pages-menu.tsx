@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, FileQuestion, FileText, Files, Gift, GraduationCap, House, LogIn, Mail, Megaphone, Newspaper, Plus, Scale, Send, ShoppingBag, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, CircleCheck, FileQuestion, FileText, Files, Gift, GraduationCap, House, LogIn, Mail, Megaphone, Newspaper, Plus, Scale, Send, ShoppingBag, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DeleteButton } from "@/components/ui/delete-button";
@@ -21,6 +21,7 @@ const OTHER_ICON: Record<OtherPageKey, LucideIcon> = {
   _solicitud: Mail,
   _enviado: Send,
   _fichas: ShoppingBag,
+  _apuntada: CircleCheck,
   _publicacion: Newspaper,
   _aviso: Megaphone,
   _regalo: Gift,

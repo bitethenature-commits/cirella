@@ -37,7 +37,8 @@ export type AreaPageKey = (typeof AREA_PAGES)[number]["key"];
 
 /**
  * Otras páginas de la web que salen solas (app/panel/canva/builtin-canva.tsx): la solicitud y lo que se ve al
- * enviarla, las fichas, lo de dentro de Actualidades, del Portal y de Gifts, entrar y crear cuenta, el 404 y el error.
+ * enviarla, las fichas y lo que se ve al apuntarse a algo gratis (en vez de la página de «gracias» tras pagar: la web ya
+ * no cobra), lo de dentro de Actualidades, del Portal y de Gifts, entrar y crear cuenta, el 404 y el error.
  * Se ven de verdad: se cambia su diseño (`design`, su clave en PageConfig.pageThemes; «Mensaje enviado» comparte el
  * de la solicitud) y sus textos fijos se escriben encima. Empiezan por «_», como las de dentro.
  */
@@ -45,6 +46,7 @@ export const OTHER_PAGES = [
   { key: "_solicitud", label: "Solicitud", design: "solicitud", designLabel: "Solicitud" },
   { key: "_enviado", label: "Mensaje enviado", design: "solicitud", designLabel: "Solicitud y mensaje enviado" },
   { key: "_fichas", label: "Fichas de producto", design: "productos", designLabel: "Fichas de producto" },
+  { key: "_apuntada", label: "Tras apuntarse", design: "productos", designLabel: "Fichas de producto" },
   { key: "_publicacion", label: "Una publicación", design: "actualidades", designLabel: "Publicaciones" },
   { key: "_aviso", label: "Un aviso del portal", design: "portal", designLabel: "Avisos del portal" },
   { key: "_regalo", label: "Un regalo", design: "gifts", designLabel: "Gifts" },

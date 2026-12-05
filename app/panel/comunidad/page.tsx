@@ -283,7 +283,7 @@ async function Wall({ owner, tiers, tierId, composer, before, kind, search, q }:
       {wall.posts.length === 0 && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{search ? `Nada con «${search}».` : before ? <Tr s={"No hay publicaciones anteriores."} /> : <Tr s={"Todavía no hay nada publicado aquí. Empieza con una bienvenida."} />}</p>}
       {wall.posts.map((post) => (
         <article key={post.id} className="com-post vip-glass vip-post relative overflow-hidden rounded-[1.6rem] p-4 sm:p-6" data-studio-post={post.id}>
-          <div className="flex gap-4 sm:gap-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
             <PostCover post={post} />
             <div className="min-w-0 flex-1">
               <PostCardBody post={post} timeZone={owner.timezone} tier={post.product.title} views={wall.views.get(post.id) ?? 0} />
@@ -329,7 +329,7 @@ async function Queue({ owner, tiers, composer, picker, folder }: { owner: Owner;
   type Row = (typeof drafts)[number];
   const card = (p: Row, state: "SCHEDULED" | "DRAFT", at: string, label: string) => (
     <article className="com-post vip-glass vip-post relative overflow-hidden rounded-[1.6rem] p-4 sm:p-5" data-queue-post={p.id}>
-      <div className="flex gap-4 sm:gap-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
         <PostCover post={{ ...p, state, likedByMe: false }} />
         <div className="min-w-0 flex-1">
           <PostCardBody post={{ ...p, state, likedByMe: false, pinned: !!p.pinnedAt }} timeZone={owner.timezone} tier={p.product.title} views={0} />

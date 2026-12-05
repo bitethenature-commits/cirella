@@ -20,6 +20,7 @@ export function ClaimForm({
   processorName,
   creatorDisplayName,
   demo = false,
+  previewSent = null,
 }: {
   productId: string;
   productTitle: string;
@@ -32,6 +33,8 @@ export function ClaimForm({
   creatorDisplayName: string;
   /** Modo demo: los emails no salen, se leen en el buzón de demostración. */
   demo?: boolean;
+  /** La dueña en Mi página («Tras apuntarse»): lo que se ve al apuntarse, sin enviar nada. */
+  previewSent?: { email: string } | null;
 }) {
   const t = useT();
   const [state, action, pending] = useActionState<ClaimState, FormData>(claimAccess, undefined);
@@ -42,12 +45,13 @@ export function ClaimForm({
 
   // El mismo mensaje si es la primera vez o si ya lo tenía (se le reenvía el enlace): así el
   // formulario no revela si un email ya está apuntado.
-  if (state?.ok)
+  const sent = state?.ok ? state : previewSent;
+  if (sent)
     return (
       <div className="cp-card p-5 text-center" role="status">
         <CheckCircle2 className="cp-gold mx-auto h-9 w-9" />
         <p className="cp-display mt-3 text-[1.6rem] leading-tight"><Tr s={"¡Listo! Revisa tu email"} /></p>
-        <p className="cp-muted mt-2 text-sm leading-relaxed"><Tr s={"Te hemos enviado el acceso a «"} /><Tr s={productTitle} />» a {state.email}<Tr s={". Si no lo ves en unos minutos, mira en la carpeta de spam o de promociones."} /></p>
+        <p className="cp-muted mt-2 text-sm leading-relaxed"><Tr s={"Te hemos enviado el acceso a «"} /><Tr s={productTitle} />» a {sent.email}<Tr s={". Si no lo ves en unos minutos, mira en la carpeta de spam o de promociones."} /></p>
         {demo && (
           <Link href="/dev/email" className="mt-4 inline-block text-sm font-semibold underline-offset-2 hover:underline"><Tr s={"Abrir el buzón de demostración →"} /></Link>
         )}

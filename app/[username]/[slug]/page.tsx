@@ -107,6 +107,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           processorName: isPersonalMode() ? null : data.platformName,
           creatorDisplayName: config.displayName,
           demo: isDemoMode(),
+          // Mi página › Tras apuntarse: lo que se ve al apuntarse (solo la dueña).
+          previewSent: isOwner && sp.vista === "apuntada" ? { email: "laura@email.com" } : null,
         }}
         clickEvent={clickEvent}
       />

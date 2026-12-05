@@ -207,5 +207,10 @@ export const PUBLIC: DictEntries = {
   "Confirmar y entrar": { de: "Bestätigen und öffnen", en: "Confirm and enter" },
   "Te llega a tu área, en «Mis membresías».": { de: "Er kommt in deinen Bereich, unter „Meine Mitgliedschaften“.", en: "It arrives in your area, under “My memberships”." },
   "Lo que queda guardado": { de: "Was gespeichert bleibt", en: "What stays saved" },
+  "Cuéntame en qué momento estás y en qué te puedo acompañar…": { de: "Erzähl mir, wo du gerade stehst und wobei ich dich begleiten kann …", en: "Tell me where you are right now and how I can walk with you…" },
+  "Escribe tu mensaje": { de: "Schreib deine Nachricht", en: "Write your message" },
+  "El mensaje es demasiado largo": { de: "Die Nachricht ist zu lang", en: "The message is too long" },
+  "Marca la casilla de privacidad para enviar tu mensaje.": { de: "Hake das Datenschutz-Kästchen an, um deine Nachricht zu senden.", en: "Tick the privacy box to send your message." },
+  "Ahora mismo no se puede enviar el mensaje. Prueba más tarde.": { de: "Die Nachricht kann gerade nicht gesendet werden. Versuch es später noch einmal.", en: "The message can't be sent right now. Please try again later." },
   "Cuando termine, subo allí lo del círculo (el vídeo, un audio o un PDF) para que lo veas, lo escuches o lo descargues cuando quieras.": { de: "Wenn er vorbei ist, lade ich dort das Material des Kreises hoch (das Video, ein Audio oder ein PDF), damit du es ansehen, anhören oder herunterladen kannst, wann du willst.", en: "When it's over, I upload the circle's material there (the video, an audio or a PDF) so you can watch, listen to or download it whenever you like." },
 };

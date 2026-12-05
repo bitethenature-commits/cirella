@@ -685,7 +685,7 @@ export function ReadingStudio({
                       style={{ backgroundImage: `radial-gradient(120% 90% at 0% 0%, ${ka(ks.color, "2e")}, transparent 55%), linear-gradient(160deg, rgb(36 31 78 / .78), rgb(18 16 44 / .86))` }}
                     >
                       <span aria-hidden className="absolute inset-x-6 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ka(ks.light, "aa")}, transparent)` }} />
-                      <div className="flex gap-4 sm:gap-6">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
                         <PostCover post={cardPost} />
                         <div className="min-w-0 flex-1">
                           <PostCardBody post={cardPost} timeZone={circlePost.timeZone} />
