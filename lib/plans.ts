@@ -28,13 +28,6 @@ export const DEFAULT_FEATURES: PlanFeatures = {
   automations: false,
 };
 
-export const FEATURE_LABELS: Record<Exclude<keyof PlanFeatures, "productTypes" | "analytics">, string> = {
-  customDesign: "Personalización visual",
-  removeBranding: "Quitar «Powered by»",
-  customerArea: "Área de clientes y comunidad",
-  automations: "Automatizaciones de email",
-};
-
 export const ANALYTICS_LABEL: Record<PlanFeatures["analytics"], string> = {
   basic: "Métricas básicas",
   full: "Estadísticas",
@@ -69,22 +62,29 @@ export function effectiveCommissionBps(
   return Math.max(0, bps);
 }
 
-export function planBullets(plan: Plan): string[] {
+/** Las ventajas de un plan, en frases. `t` las traduce (por defecto, en español); `numLocale`, el formato del número. */
+export function planBullets(plan: Plan, t: (s: string, vars?: Record<string, string | number>) => string = fillEs, numLocale = "es-ES"): string[] {
   const f = planFeatures(plan);
   const bullets: string[] = [];
-  bullets.push(plan.maxProducts == null ? "Productos ilimitados" : `Hasta ${plan.maxProducts} productos`);
+  bullets.push(plan.maxProducts == null ? t("Productos ilimitados") : t("Hasta {n} productos", { n: plan.maxProducts }));
   const typeNames: Record<ProductType, string> = {
     DIGITAL: "Productos digitales",
     SESSION: "Reservas de sesiones",
     COURSE: "Cursos",
     MEMBERSHIP: "Membresías",
   };
-  for (const t of f.productTypes) bullets.push(typeNames[t]);
-  bullets.push(ANALYTICS_LABEL[f.analytics]);
-  if (f.customDesign) bullets.push("Personalización visual completa");
-  if (f.customerArea) bullets.push("Área de clientes y comunidad");
-  if (f.automations) bullets.push("Automatizaciones de email");
-  if (f.removeBranding) bullets.push("Sin marca de la plataforma");
-  bullets.push(`Comisión por venta ${(plan.commissionBps / 100).toLocaleString("es-ES")} %`);
+  for (const pt of f.productTypes) bullets.push(t(typeNames[pt]));
+  bullets.push(t(ANALYTICS_LABEL[f.analytics]));
+  if (f.customDesign) bullets.push(t("Personalización visual completa"));
+  if (f.customerArea) bullets.push(t("Área de clientes y comunidad"));
+  if (f.automations) bullets.push(t("Automatizaciones de email"));
+  if (f.removeBranding) bullets.push(t("Sin marca de la plataforma"));
+  bullets.push(t("Comisión por venta {n} %", { n: (plan.commissionBps / 100).toLocaleString(numLocale) }));
   return bullets;
+}
+
+function fillEs(s: string, vars?: Record<string, string | number>) {
+  let out = s;
+  for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(String(v));
+  return out;
 }

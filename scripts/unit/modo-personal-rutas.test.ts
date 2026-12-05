@@ -1,4 +1,4 @@
-import { mobileNav, panelNav, PLATFORM_NAV_FLAGS, PANEL_NAV, MOBILE_NAV } from "../../app/panel/nav-items";
+import { panelNav, PLATFORM_NAV_FLAGS, PANEL_NAV } from "../../app/panel/nav-items";
 import { PERSONAL_THIRD_PARTY_TEXT, currentPersonalPrivacy, parseLegalText, renderPersonalPrivacy } from "../../lib/legal-templates";
 import { isPublicUsernameAllowed, ownerRootRedirect, personalOwnerFromEnv } from "../../lib/personal-routing";
 import { parseSetupArgs, PERSONAL_PLAN, readFlags } from "../../lib/personal-setup";
@@ -53,39 +53,35 @@ const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 test("menú de la plataforma: el de siempre", () => {
   eq(panelNav(PLATFORM_NAV_FLAGS), PANEL_NAV);
-  eq(mobileNav(PLATFORM_NAV_FLAGS), MOBILE_NAV);
 });
 
-test("menú personal: sin Plan, con Publicaciones y Códigos, «Ventas» es «Inscripciones»", () => {
+test("menú personal: sin Plan ni Publicaciones; los códigos van en Mi página y las solicitudes en Personas", () => {
   const items = panelNav({ personal: true, showBookings: true });
-  eq(hrefs(items).includes("/panel/plan"), false);
-  eq(hrefs(items).includes("/panel/publicaciones"), true);
-  eq(hrefs(items).includes("/panel/codigos"), true);
-  eq(items.find((i) => i.href === "/panel/ventas")?.label, "Inscripciones");
-  eq(labels(items).includes("Ventas"), false);
-  eq(hrefs(items).includes("/panel/reservas"), true);
+  for (const gone of ["/panel/plan", "/panel/publicaciones", "/panel/codigos", "/panel/solicitudes", "/panel/productos"]) eq(hrefs(items).includes(gone), false, gone);
+  for (const here of ["/panel/pagina", "/panel/actualidades", "/panel/clientes"]) eq(hrefs(items).includes(here), true, here);
+  eq(items.find((i) => i.href === "/panel/comunidad")?.label, "Membresía");
+});
+
+test("menú personal: «Ventas» solo si la web cobra, justo después de Personas", () => {
+  eq(hrefs(panelNav({ personal: true, showBookings: true })).includes("/panel/ventas"), false);
+  const h = hrefs(panelNav({ personal: true, showBookings: true, sales: true }));
+  eq(h[h.indexOf("/panel/clientes") + 1], "/panel/ventas");
+  eq(hrefs(PANEL_NAV).includes("/panel/cursos"), false, "en la plataforma no hay estudio de cursos en el menú");
 });
 
 test("menú personal sin sesiones con reserva aquí: sin Reservas", () => {
-  eq(hrefs(panelNav({ personal: true, showBookings: false })).includes("/panel/reservas"), false);
-});
-
-test("barra del móvil personal: 5 accesos, con Inscripciones y «Más» al final", () => {
-  const items = mobileNav({ personal: true, showBookings: false });
-  eq(items.length, 5);
-  eq(items.at(-1)?.href, "/panel/mas");
-  eq(labels(items).includes("Inscripciones"), true);
+  eq(hrefs(panelNav({ personal: true, showBookings: false })).includes("/panel/solicitudes"), false);
 });
 
 // ── Marca
 const base = { platformName: "Cirella", supportEmail: "hola@cirella.app" };
-const owner = { username: "ana", displayName: "Ana Luna", avatarUrl: "/media/a.webp", email: "ana@analuna.es" };
+const owner = { username: "ana", displayName: "Cirella", avatarUrl: "/media/a.webp", email: "ana@cirella.app" };
 
 test("marca en la plataforma: el nombre de la plataforma", () =>
   eq(resolveSiteBrand({ ...base, personal: false, owner: null }), { personal: false, name: "Cirella", avatarUrl: null, ownerUsername: null, supportEmail: "hola@cirella.app" }));
 
 test("marca en modo personal: el nombre y la foto de la página de la dueña", () =>
-  eq(resolveSiteBrand({ ...base, personal: true, owner }), { personal: true, name: "Ana Luna", avatarUrl: "/media/a.webp", ownerUsername: "ana", supportEmail: "ana@analuna.es" }));
+  eq(resolveSiteBrand({ ...base, personal: true, owner }), { personal: true, name: "Cirella", avatarUrl: "/media/a.webp", ownerUsername: "ana", supportEmail: "ana@cirella.app" }));
 
 test("marca en modo personal con el nombre vacío: el usuario", () => eq(resolveSiteBrand({ ...base, personal: true, owner: { ...owner, displayName: "  " } }).name, "ana"));
 
@@ -93,16 +89,17 @@ test("marca en modo personal sin la cuenta creada todavía: la de la plataforma"
 
 // ── Textos legales en modo personal
 test("privacidad personal: sin plataforma ni Stripe, con los pagos fuera y los derechos", () => {
+  // La dueña no se llama como la plataforma: así se ve que el texto no nombra a «Cirella».
   const text = renderPersonalPrivacy({ displayName: "Ana Luna" });
   eq(/Cirella|Stripe/.test(text), false);
-  eq(text.includes("Pagos en otras webs"), true);
+  eq(text.includes("Pagos fuera de esta web"), true);
   eq(text.includes("www.aepd.es"), true);
   eq(parseLegalText(text).filter((b) => b.kind === "heading").length, 6);
 });
 
 test("privacidad personal: manda el texto propio de la dueña", () => {
-  eq(currentPersonalPrivacy({ displayName: "Ana", legalPrivacy: "## Mío\nTexto" }), "## Mío\nTexto");
-  eq(currentPersonalPrivacy({ displayName: "Ana", legalPrivacy: null }), renderPersonalPrivacy({ displayName: "Ana" }));
+  eq(currentPersonalPrivacy({ displayName: "Cirella", legalPrivacy: "## Mío\nTexto" }), "## Mío\nTexto");
+  eq(currentPersonalPrivacy({ displayName: "Cirella", legalPrivacy: null }), renderPersonalPrivacy({ displayName: "Cirella" }));
 });
 
 test("aviso de otras webs: habla de afiliación y de dónde se compra", () => {
@@ -114,12 +111,12 @@ test("aviso de otras webs: habla de afiliación y de dónde se compra", () => {
 const personalEnv = { SITE_MODE: "personal", OWNER_USERNAME: "ana" };
 
 test("readFlags: --clave valor y --clave=valor", () =>
-  eq(readFlags(["--email", "a@b.es", "--name=Ana Luna", "--password", "x y z", "--suelto"]), { email: "a@b.es", name: "Ana Luna", password: "x y z", suelto: "" }));
+  eq(readFlags(["--email", "a@b.es", "--name=Cirella", "--password", "x y z", "--suelto"]), { email: "a@b.es", name: "Cirella", password: "x y z", suelto: "" }));
 
 test("personal:setup: datos correctos", () =>
-  eq(parseSetupArgs(["--email", " Ana@Example.com ", "--name", "Ana Luna"], personalEnv), {
+  eq(parseSetupArgs(["--email", " Ana@Example.com ", "--name", "Cirella"], personalEnv), {
     ok: true,
-    args: { email: "ana@example.com", username: "ana", name: "Ana Luna", password: null },
+    args: { email: "ana@example.com", username: "ana", name: "Cirella", password: null },
   }));
 
 test("personal:setup: se niega en modo plataforma", () => {

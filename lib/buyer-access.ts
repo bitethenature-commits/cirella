@@ -1,16 +1,21 @@
+import { loginPath } from "@/lib/public-paths";
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { getSession, type CurrentSession } from "./auth";
 import { cuentaRefFromPath, orderTargetPath, scopeAllows } from "./auth-utils";
+import { isMemberPostVisible } from "./community-rules";
 import { prisma } from "./db";
+import { accessSource, scopeCoversProduct } from "./membership-access";
 import { captureError } from "./monitoring";
+import { courseFileOpenFor } from "./course-access";
+import { circleRecordingAccess } from "./circle-recordings";
 
 /**
- * Guardas del área de cliente (/cuenta, descargas, .ics, huecos).
+ * Guardas del área de cliente (/area, descargas, .ics, huecos).
  *
  * Tres tipos de sesión:
- *   · de cuenta verificada (enlace mágico, o contraseña con el email confirmado) → todo /cuenta;
- *   · de cuenta sin verificar (alta con contraseña sin confirmar) → nada de /cuenta, salvo lo que
+ *   · de cuenta verificada (enlace mágico, o contraseña con el email confirmado) → todo /area;
+ *   · de cuenta sin verificar (alta con contraseña sin confirmar) → nada de /area, salvo lo que
  *     la creadora tiene de sus propios productos;
  *   · limitada a un pedido (tras pagar o desde un enlace personal) → solo ese pedido: su producto,
  *     sus archivos y su reserva.
@@ -39,7 +44,9 @@ async function usernameFor(next: string, creatorId?: string | null) {
         ? await prisma.booking.findUnique({ where: { id: ref.id }, select })
         : ref?.kind === "order"
           ? await prisma.order.findUnique({ where: { id: ref.id }, select })
-          : null;
+          : ref?.kind === "file"
+            ? ((await prisma.productFile.findUnique({ where: { id: ref.id }, select: { product: { select } } }))?.product ?? null)
+            : null;
   if (row) return row.creator.username;
   if (!creatorId) return null;
   return (await prisma.creator.findUnique({ where: { id: creatorId }, select: { username: true } }))?.username ?? null;
@@ -52,14 +59,15 @@ async function usernameFor(next: string, creatorId?: string | null) {
 export async function buyerLoginPath(next: string, opts: { motivo?: LoginMotivo; creatorId?: string | null } = {}) {
   const username = await usernameFor(next, opts.creatorId);
   const q = `next=${encodeURIComponent(next)}${opts.motivo ? `&motivo=${opts.motivo}` : ""}`;
-  return username ? `/${username}/entrar?${q}` : `/entrar?${q}`;
+  // Web personal: siempre el de la web (/area/login); en la plataforma, el de la creadora o, si no se sabe, el general.
+  return `${loginPath(username)}?${q}`;
 }
 
 async function firstBookingId(orderId: string) {
   return (await prisma.booking.findFirst({ where: { orderId }, orderBy: { createdAt: "asc" }, select: { id: true } }))?.id ?? null;
 }
 
-/** Ruta de la compra de una sesión limitada (adónde va si intenta abrir /cuenta). */
+/** Ruta de la compra de una sesión limitada (adónde va si intenta abrir /area). */
 export async function scopedTargetPath(order: { id: string; productId: string; productType: string }) {
   return orderTargetPath(order, order.productType === "SESSION" ? await firstBookingId(order.id) : null);
 }
@@ -95,15 +103,21 @@ export async function requireBuyerFor(target: { orderId?: string; productId?: st
   let isOwner = false;
 
   if (target.bookingId) {
-    const b = await prisma.booking.findUnique({ where: { id: target.bookingId }, select: { userId: true, orderId: true } });
+    const b = await prisma.booking.findUnique({ where: { id: target.bookingId }, select: { userId: true, orderId: true, creatorId: true } });
+    // La dueña la ve como la ve su clienta (Mi página › Área de alumna); sus botones siguen siendo solo de la clienta.
+    isOwner = !scope && !!b && !!user.creator && user.creator.id === b.creatorId && b.userId !== user.id;
     if (b && b.userId === user.id) allowed = scope ? scopeAllows(scope, { bookingOrderId: b.orderId }) : s.verified;
+    else allowed = isOwner;
   } else if (target.orderId) {
-    const o = await prisma.order.findUnique({ where: { id: target.orderId }, select: { customer: { select: { userId: true } } } });
+    const o = await prisma.order.findUnique({ where: { id: target.orderId }, select: { creatorId: true, customer: { select: { userId: true } } } });
+    isOwner = !scope && !!o && !!user.creator && user.creator.id === o.creatorId && o.customer?.userId !== user.id;
     if (o && o.customer?.userId === user.id) allowed = scope ? scopeAllows(scope, { orderId: target.orderId }) : s.verified;
+    else allowed = isOwner;
   } else if (target.productId) {
     const p = await prisma.product.findUnique({ where: { id: target.productId }, select: { creatorId: true } });
     isOwner = !scope && !!p && !!user.creator && user.creator.id === p.creatorId;
-    allowed = isOwner || (scope ? scopeAllows(scope, { productId: target.productId }) : s.verified);
+    // Una sesión limitada a una membresía abre también los cursos que incluye.
+    allowed = isOwner || (scope ? scopeAllows(scope, { productId: target.productId }) || (!!p && (await scopeCoversProduct(scope, target.productId))) : s.verified);
   }
 
   if (allowed) return { user, scoped: !!scope, isOwner };
@@ -112,21 +126,51 @@ export async function requireBuyerFor(target: { orderId?: string; productId?: st
   notFound();
 }
 
+type FileAccess = { ok: true; userId: string; isOwner: boolean; accessProductId: string } | { ok: false; reason: "login" | "forbidden" };
+
 /**
  * Acceso a un archivo de un producto (para route handlers como /api/download):
- * la dueña siempre; si no, un Access activo y una sesión verificada o limitada a ese producto.
+ * la dueña siempre; si no, un acceso vigente (directo o por una membresía que lo incluye, con la
+ * fecha de fin comprobada ahora) y una sesión verificada o limitada a ese producto.
+ * `accessProductId`: el producto del acceso (para markFirstAccess).
  */
-export async function checkProductAccess(
-  productId: string,
-  productCreatorId: string,
-): Promise<{ ok: true; userId: string; isOwner: boolean } | { ok: false; reason: "login" | "forbidden" }> {
+export async function checkProductAccess(productId: string, productCreatorId: string): Promise<FileAccess> {
   const s = await getSession();
   if (!s) return { ok: false, reason: "login" };
-  if (!s.order && s.user.creator?.id === productCreatorId) return { ok: true, userId: s.user.id, isOwner: true };
-  if (s.order ? s.order.productId !== productId : !s.verified) return { ok: false, reason: "forbidden" };
-  const access = await prisma.access.findUnique({ where: { userId_productId: { userId: s.user.id, productId } } });
-  const valid = access && access.status === "ACTIVE" && (!access.expiresAt || access.expiresAt > new Date());
-  return valid ? { ok: true, userId: s.user.id, isOwner: false } : { ok: false, reason: "forbidden" };
+  if (!s.order && s.user.creator?.id === productCreatorId) return { ok: true, userId: s.user.id, isOwner: true, accessProductId: productId };
+  if (s.order ? !(await scopeCoversProduct({ orderId: s.order.id, productId: s.order.productId }, productId)) : !s.verified) return { ok: false, reason: "forbidden" };
+  const source = await accessSource(s.user.id, productId);
+  return source ? { ok: true, userId: s.user.id, isOwner: false, accessProductId: source.productId } : { ok: false, reason: "forbidden" };
+}
+
+/**
+ * Archivo de un producto: como checkProductAccess y, si es el adjunto de una publicación de la
+ * comunidad, la publicación tiene que verse ya (nunca el audio de una programada o de un borrador,
+ * aunque alguien conozca el id del archivo). La dueña lo ve siempre.
+ */
+export async function checkFileAccess(file: { id: string; productId: string; creatorId: string; postId: string | null }): Promise<FileAccess> {
+  // Lo guardado de un círculo de la luna: lo tiene quien se apuntó o quien tiene la membresía de los círculos.
+  if (!file.postId) {
+    const circle = await prisma.product.findUnique({ where: { id: file.productId }, select: { id: true, type: true, creatorId: true, moonCircle: true, eventStartAt: true, durationMin: true } });
+    // (Un círculo, no la membresía de los círculos, que también lleva moonCircle.)
+    if (circle?.moonCircle && circle.type !== "MEMBERSHIP") return circleFileAccess(circle);
+  }
+  const access = await checkProductAccess(file.productId, file.creatorId);
+  if (!access.ok || access.isOwner) return access;
+  // Material de un curso: si está en lecciones, alguna tiene que estar publicada y ya abierta para
+  // ella (nunca el vídeo de un borrador ni el de una lección que aún no toca; lib/course-access.ts).
+  if (!file.postId) return (await courseFileOpenFor(access.userId, file)) ? access : { ok: false, reason: "forbidden" };
+  const post = await prisma.membershipPost.findUnique({ where: { id: file.postId }, select: { status: true, publishedAt: true } });
+  return post && isMemberPostVisible(post) ? access : { ok: false, reason: "forbidden" };
+}
+
+async function circleFileAccess(circle: { id: string; creatorId: string; eventStartAt: Date | null; durationMin: number | null }): Promise<FileAccess> {
+  const s = await getSession();
+  if (!s) return { ok: false, reason: "login" };
+  if (!s.order && s.user.creator?.id === circle.creatorId) return { ok: true, userId: s.user.id, isOwner: true, accessProductId: circle.id };
+  if (s.order ? !(await scopeCoversProduct({ orderId: s.order.id, productId: s.order.productId }, circle.id)) : !s.verified) return { ok: false, reason: "forbidden" };
+  const via = await circleRecordingAccess(s.user.id, circle);
+  return via ? { ok: true, userId: s.user.id, isOwner: false, accessProductId: via } : { ok: false, reason: "forbidden" };
 }
 
 /**

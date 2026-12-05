@@ -1,0 +1,169 @@
+"use client";
+import { Palette } from "lucide-react";
+import { useCallback, useState } from "react";
+import type { LiveTextMessage } from "@/components/creator-page/live-design";
+import type { PageConfig } from "@/lib/page-config";
+import { isSiteTextKey, unfillText, withSiteText, type SiteTexts } from "@/lib/site-texts";
+import { savePageText, saveSiteTexts } from "./actions";
+import { BarButton, CanvaBar, CanvaShell, oneAtATime, type SaveState } from "./canva-ui";
+import { DesignLive, DesignSheet, useDesignPanel, useSavedDesign } from "./design-side";
+import { PagesMenu } from "./pages-menu";
+import { useDevice } from "./web-frame";
+import type { PanelPage } from "./web-pages";
+import { Tr, useT } from "@/lib/i18n/client-panel";
+
+/** Una forma de ver la página (qué producto, «Entrar» o «Crear mi cuenta»…) y su dirección. */
+export type CanvaView = { label: string; src: string };
+
+/**
+ * Mi página, una página que se crea sola (Cursos, Hacerte miembro, Ofertas, Sesiones, Aviso legal, la solicitud, el
+ * 404…): se ve de verdad, con sus títulos y frases fijas escritos encima (los que llevan raya) y su diseño en
+ * «Diseño», al lado. Lo demás (los cursos, las ofertas, los datos legales…) sale solo de lo que publica: se cambia en
+ * su sitio del panel. Con `views`, abajo se elige qué se ve (p. ej. la solicitud de qué producto); sin ninguna, `empty`.
+ */
+export function BuiltinCanva({
+  page,
+  designKey,
+  label,
+  src,
+  viewHref,
+  manage,
+  menu,
+  personal,
+  design: initialDesign,
+  designPages,
+  allowCustom,
+  texts: initialTexts,
+  views = [],
+  hint,
+  empty,
+}: {
+  /** Su clave en «Mis páginas» (cursos, privacidad…). */
+  page: string;
+  /** Su clave en el diseño (las tres partes legales son una sola página: «legal»). */
+  designKey: string;
+  label: string;
+  /** Su dirección en la web (con la parte, en la legal); null = no hay nada que enseñar (`empty`). */
+  src: string | null;
+  viewHref: string;
+  /** Dónde se cambia lo que enseña. */
+  manage: { href: string; label: string } | null;
+  menu: { pages: PanelPage[]; initialOpen: boolean };
+  personal: boolean;
+  design: PageConfig;
+  designPages: { title: string; slug: string }[];
+  allowCustom: boolean;
+  texts: SiteTexts;
+  /** Lo que se puede elegir para ver (la primera, `src`). Con una sola, no sale el selector. */
+  views?: CanvaView[];
+  /** Lo que se dice abajo (si no, el aviso de las páginas que se hacen solas). */
+  hint?: string;
+  /** Lo que se dice si no hay nada que enseñar. */
+  empty?: string;
+}) {
+  const t = useT();
+  const [state, setState] = useState<SaveState>({ kind: "idle" });
+  const [device, setDevice] = useDevice();
+  const panel = useDesignPanel(designKey);
+  const [design, setDesign] = useSavedDesign(initialDesign, setState);
+  const [texts, setTexts] = useState<SiteTexts>(initialTexts);
+  const [shown, setShown] = useState(src);
+
+  /** Lo escrito encima de la página: un texto fijo de la web o uno de la portada. Se publica al momento. */
+  const onText = useCallback(
+    async ({ target, value, vars }: Omit<LiveTextMessage, "type">) => {
+      const [kind, key] = [target.slice(0, 2), target.slice(2)];
+      let run: (() => Promise<{ ok: true } | { ok: false; error: string }>) | null = null;
+      if (kind === "t:" && isSiteTextKey(key)) {
+        const next = withSiteText(texts, key, vars ? unfillText(value, vars) : value);
+        setTexts(next);
+        run = () => saveSiteTexts(next);
+      } else if (kind === "c:") {
+        run = () => savePageText(key, value);
+      }
+      if (!run) return;
+      setState({ kind: "saving" });
+      const r = await oneAtATime(run).catch(() => ({ ok: false as const, error: "sin conexión" }));
+      setState(r.ok ? { kind: "ok" } : { kind: "error", error: r.error });
+    },
+    [texts],
+  );
+
+  return (
+    <CanvaShell
+      device={device}
+      side={panel.open && <DesignSheet panel={panel} cfg={design} setCfg={setDesign} label={t(label)} pages={designPages} allowCustom={allowCustom} canPick />}
+      live={
+        shown ? (
+          <DesignLive panel={panel} cfg={design} src={shown} allowCustom={allowCustom} onText={onText} underTabs={device === "pc"} />
+        ) : (
+          <div className="grid h-full place-items-center px-6 text-center text-sm text-[#f2ecdf]/70">
+            <p className="max-w-sm"><Tr s={empty ?? "Aún no hay nada que enseñar aquí."} /></p>
+          </div>
+        )
+      }
+      bar={
+        <CanvaBar
+          menu={<PagesMenu pages={menu.pages} current={page} personal={personal} initialOpen={menu.initialOpen} />}
+          state={state}
+          viewHref={shown ?? viewHref}
+          device={device}
+          setDevice={setDevice}
+          tools={<BarButton icon={Palette} label={t("Diseño")} active={panel.open} onClick={() => panel.setOpen(!panel.open)} />}
+          idle="Escribe encima de los textos con raya: se publica al momento"
+        />
+      }
+      notice={
+        (manage || hint || views.length > 1) && (
+          <div className="space-y-1.5">
+            {views.length > 1 && <ViewPicker views={views} value={shown} onChange={setShown} />}
+            {(manage || hint) && (
+              <p><Tr s={hint ?? "Esta página se hace sola con lo que publicas: aquí cambias sus textos y su diseño."} />{" "}
+                {manage && (
+                  <a href={manage.href} className="panel-tab-title font-semibold underline underline-offset-4">
+                    <Tr s={manage.label} />
+                  </a>
+                )}
+              </p>
+            )}
+          </div>
+        )
+      }
+    />
+  );
+}
+
+/** Qué se ve: botones si son pocas (Entrar / Crear mi cuenta) o una lista si son muchas (los productos). */
+function ViewPicker({ views, value, onChange }: { views: CanvaView[]; value: string | null; onChange: (src: string) => void }) {
+  const t = useT();
+  if (views.length <= 4)
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        {views.map((v) => (
+          <button
+            key={v.src}
+            type="button"
+            onClick={() => onChange(v.src)}
+            aria-pressed={value === v.src}
+            className={`rounded-full border px-2.5 py-1 font-semibold transition ${value === v.src ? "border-[#E8CF9C] bg-[#E8CF9C] text-[#0e0e10]" : "border-[#E8CF9C]/40 hover:border-[#E8CF9C]"}`}
+          >
+            <Tr s={v.label} />
+          </button>
+        ))}
+      </div>
+    );
+  return (
+    <select
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={t("Qué ver")}
+      className="h-9 w-full max-w-[24rem] rounded-full border border-[#E8CF9C]/50 bg-[#141414] px-3 text-xs font-semibold text-[#f2ecdf] outline-none focus:border-[#E8CF9C]"
+    >
+      {views.map((v) => (
+        <option key={v.src} value={v.src}>
+          {t(v.label)}
+        </option>
+      ))}
+    </select>
+  );
+}

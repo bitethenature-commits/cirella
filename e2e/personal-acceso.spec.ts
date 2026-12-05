@@ -2,13 +2,15 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Modo personal · acceso a los productos (servidor en modo personal, puerto 3101):
+ * Modo personal · acceso a los productos (servidor en modo personal, puerto 3101). Lo normal es la solicitud
+ * (e2e/solicitudes.spec.ts); aquí, los otros dos modos que la dueña puede elegir. La demo los tiene todos con
+ * solicitud, así que la prueba pone el mini-curso en «Gratis con email» y la revolución solar en «Pago en otra web»
+ * y al final los deja como estaban:
  *   · gratis con email: privacidad obligatoria (validada en el servidor), acceso por email con el
  *     enlace directo al curso, y repetir con el mismo email reenvía el enlace sin duplicar;
  *   · pago en otra web: botón a la web externa (clic medido), precio sin «IVA incluido»;
- *   · el checkout de pago no existe;
- *   · panel: el formulario solo ofrece gratis o externo; «Dar acceso» y «Quitar acceso»;
- *     «Inscripciones» con quién se ha apuntado a qué y su CSV.
+ *   · panel: el formulario ofrece solicitud, gratis o externo; «Dar acceso» y «Quitar acceso»;
+ *     Personas con quién se ha apuntado y el CSV de inscripciones.
  * Deja los datos de demostración como estaban.
  */
 
@@ -18,19 +20,32 @@ const prisma = new PrismaClient();
 const stamp = `${Date.now()}`.slice(-7);
 const TAG = `personal-acceso-${stamp}`;
 const email = (n: string) => `${TAG}-${n}@example.com`;
-const FREE = "/ana/mini-curso-tu-carta-en-3-pasos";
-const EXTERNAL = "/ana/revolucion-solar";
+const FREE = "/courses/natal-chart-in-3-steps";
+const EXTERNAL = "/sessions/solar-return";
 let extProductId = "";
+/** Cómo estaban los dos productos de la demo que la prueba cambia de modo. */
+let originals: { id: string; accessMode: string; priceCents: number; externalUrl: string | null; externalLabel: string | null }[] = [];
+
+/** Los botones del panel piden confirmación en una ventana de la propia página (components/ui/ask-confirm.ts). */
+const accept = (page: Page) => page.getByRole("dialog", { name: "Confirmar" }).getByRole("button").last().click();
 
 test.beforeAll(async () => {
   const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } });
-  // Una guía que se paga en Hotmart pero se descarga aquí: la dueña da el acceso a mano.
+  const select = { id: true, accessMode: true, priceCents: true, externalUrl: true, externalLabel: true } as const;
+  const free = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, slug: "natal-chart-in-3-steps" }, select });
+  const ext = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, slug: "solar-return" }, select });
+  originals = [free, ext];
+  await prisma.product.update({ where: { id: free.id }, data: { accessMode: "FREE_EMAIL", priceCents: 0 } });
+  await prisma.product.update({ where: { id: ext.id }, data: { accessMode: "EXTERNAL", externalUrl: "https://calendly.com/cirella/revolucion-solar", externalLabel: null } });
+  // Un curso que se paga en Hotmart pero se hace aquí: la dueña da el acceso a mano.
   const p = await prisma.product.create({
     data: {
-      creatorId: ana.id, type: "DIGITAL", slug: `${TAG}-guia`, title: `Guía de prueba ${stamp}`, priceCents: 2900, status: "PUBLISHED",
+      creatorId: ana.id, type: "COURSE", slug: `${TAG}-curso`, title: `Curso de prueba ${stamp}`, priceCents: 2900, status: "PUBLISHED",
       accessMode: "EXTERNAL", externalUrl: "https://pay.hotmart.com/prueba", externalLabel: "Comprar en Hotmart", sortOrder: 99,
     },
   });
+  const mod = await prisma.courseModule.create({ data: { creatorId: ana.id, productId: p.id, title: "Módulo", sortOrder: 0 } });
+  await prisma.lesson.create({ data: { creatorId: ana.id, productId: p.id, moduleId: mod.id, title: "Lección 1", kind: "TEXT", body: "Hola.", published: true } });
   await prisma.productFile.create({ data: { creatorId: ana.id, productId: p.id, name: "Guía en PDF", kind: "LINK", url: "https://example.com/guia.pdf" } });
   extProductId = p.id;
 });
@@ -50,7 +65,10 @@ test.afterAll(async () => {
   await prisma.order.deleteMany({ where: { id: { in: ids } } });
   await prisma.customer.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  for (const { id, ...data } of originals) await prisma.product.update({ where: { id }, data });
   if (extProductId) {
+    await prisma.lesson.deleteMany({ where: { productId: extProductId } });
+    await prisma.courseModule.deleteMany({ where: { productId: extProductId } });
     await prisma.productFile.deleteMany({ where: { productId: extProductId } });
     await prisma.product.deleteMany({ where: { id: extProductId } });
   }
@@ -66,11 +84,11 @@ async function accessEmailLink(to: string, label: string) {
 }
 
 async function ownerLogin(page: Page) {
-  await page.goto("/entrar");
+  await page.goto("/login");
   await page.fill("#email", "ana@cirella.app");
   await page.fill("#password", "demo1234");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/entrar"));
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
 test.describe.serial("Modo personal · acceso a los productos", () => {
@@ -96,22 +114,22 @@ test.describe.serial("Modo personal · acceso a los productos", () => {
     await page.getByRole("button", { name: /Quiero el mini-curso/ }).click();
     await expect(page.getByText("¡Listo! Revisa tu email")).toBeVisible();
     // En la demo los emails no salen: el buzón de demostración está a un clic.
-    await expect(page.getByRole("link", { name: /Abrir el buzón de demostración/ })).toHaveAttribute("href", "/dev/correo");
+    await expect(page.getByRole("link", { name: /Abrir el buzón de demostración/ })).toHaveAttribute("href", "/dev/email");
 
-    const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: lucia }, include: { transactions: true, invoices: true } });
+    const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: lucia }, include: { transactions: true } });
     expect(order.paymentProvider).toBe("free");
     expect(order.amountCents).toBe(0);
-    expect(order.taxCents + order.platformFeeCents).toBe(0);
+    expect(order.platformFeeCents).toBe(0);
     expect(order.transactions).toHaveLength(0);
-    expect(order.invoices).toHaveLength(0);
 
     const mail = await accessEmailLink(lucia, "Empezar el curso");
-    expect(mail.subject).toBe("Ya tienes acceso a «Mini-curso gratis: tu carta natal en 3 pasos»");
+    expect(mail.subject).toBe("Ya tienes acceso a «Mini-curso: tu carta natal en 3 pasos»");
     expect(mail.html).not.toContain("Enviado con Cirella");
     // El enlace personal abre una sesión limitada a este acceso y lleva directo al curso.
     await page.goto(mail.url);
-    await page.waitForURL(`**/cuenta/cursos/${order.productId}**`);
-    await expect(page.getByText("Paso 1 · Tu Sol: dónde brillas").first()).toBeVisible();
+    await page.waitForURL("**/area/courses/**");
+    await expect(page.getByRole("heading", { name: "Mini-curso: tu carta natal en 3 pasos", level: 1 })).toBeVisible();
+    await expect(page.getByText("Estás viendo solo este contenido.")).toBeVisible();
   });
 
   test("repetir con el mismo email reenvía el enlace y no duplica", async ({ page }) => {
@@ -135,7 +153,7 @@ test.describe.serial("Modo personal · acceso a los productos", () => {
     // El enlace de novedades va después del botón principal.
     expect(access.html.indexOf("Empezar el curso")).toBeLessThan(access.html.indexOf("Confirmar que quiero recibir novedades"));
     await page.goto(confirm.url);
-    await page.waitForURL("**/cuenta/novedades/confirmar?pedido=**");
+    await page.waitForURL("**/area/newsletter/confirm?pedido=**");
     // Abrir el enlace no confirma nada: hace falta el botón.
     expect((await customer()).marketingOptIn).toBe(false);
     await page.getByRole("button", { name: "Sí, quiero recibir novedades" }).click();
@@ -146,13 +164,15 @@ test.describe.serial("Modo personal · acceso a los productos", () => {
   test("pago en otra web: botón a la web externa con el clic medido y sin «IVA incluido»", async ({ page, context }) => {
     // La web externa no se visita de verdad.
     await context.route("https://calendly.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>Calendly</p>" }));
-    const product = await prisma.product.findFirstOrThrow({ where: { slug: "revolucion-solar" } });
+    // Sin duplicados en 30 minutos (lib/limits.ts): se olvidan los de antes para que este clic cuente.
+    await prisma.rateLimit.deleteMany({ where: { key: { startsWith: "track:" } } });
+    const product = await prisma.product.findFirstOrThrow({ where: { slug: "solar-return" } });
     const clicksBefore = await prisma.analyticsEvent.count({ where: { productId: product.id, type: "PRODUCT_CLICK" } });
     await page.goto(EXTERNAL);
     await expect(page.getByText("Pago en calendly.com").first()).toBeVisible();
     await expect(page.getByText("IVA incluido")).toHaveCount(0);
-    const button = page.getByRole("link", { name: /Reservar en Calendly/ }).first();
-    await expect(button).toHaveAttribute("href", "https://calendly.com/ana-luna/revolucion-solar");
+    const button = page.getByRole("link", { name: /Reservar en calendly\.com/ }).first();
+    await expect(button).toHaveAttribute("href", "https://calendly.com/cirella/revolucion-solar");
     await expect(button).toHaveAttribute("target", "_blank");
     const popup = page.waitForEvent("popup");
     await button.click();
@@ -160,23 +180,14 @@ test.describe.serial("Modo personal · acceso a los productos", () => {
     await expect.poll(() => prisma.analyticsEvent.count({ where: { productId: product.id, type: "PRODUCT_CLICK" } })).toBeGreaterThan(clicksBefore);
   });
 
-  test("el checkout de pago no existe en la web personal", async ({ page }) => {
-    const r = await page.goto("/ana/lectura-astrologia/checkout");
-    expect(page.url()).not.toContain("/checkout");
-    expect(r?.status()).toBe(404);
-    const r2 = await page.goto(`${FREE}/checkout`);
-    expect(page.url()).not.toContain("/checkout");
-    expect(r2?.status()).toBe(200);
-  });
-
-  test("panel: solo gratis o externo, dar y quitar acceso, e inscripciones con CSV", async ({ page }) => {
+  test("panel: solicitud, gratis o externo, dar y quitar acceso, e inscripciones con CSV", async ({ page }) => {
     await ownerLogin(page);
-    const free = await prisma.product.findFirstOrThrow({ where: { slug: "mini-curso-tu-carta-en-3-pasos" } });
+    const free = await prisma.product.findFirstOrThrow({ where: { slug: "natal-chart-in-3-steps" } });
     await page.goto(`/panel/productos/${free.id}`);
     const modes = page.getByRole("radiogroup", { name: "Cómo se consigue" });
     await expect(modes.getByText("Gratis con email")).toBeVisible();
     await expect(modes.getByText("Pago en otra web")).toBeVisible();
-    await expect(modes.getByText("Pago en la web")).toHaveCount(0);
+    await expect(modes.getByText("Con solicitud")).toBeVisible();
 
     // Dar acceso a una persona que ha pagado en Hotmart.
     const eva = email("eva");
@@ -191,21 +202,21 @@ test.describe.serial("Modo personal · acceso a los productos", () => {
     const manual = await prisma.order.findFirstOrThrow({ where: { buyerEmail: eva }, include: { customer: true } });
     expect(manual.paymentProvider).toBe("manual");
     expect(manual.amountCents).toBe(0);
-    const mail = await accessEmailLink(eva, "Acceder a mi contenido");
-    expect(mail.subject).toBe(`Ya tienes acceso a «Guía de prueba ${stamp}»`);
+    const mail = await accessEmailLink(eva, "Empezar el curso");
+    expect(mail.subject).toBe(`Ya tienes acceso a «Curso de prueba ${stamp}»`);
 
     // Quitar acceso: confirmación y el acceso queda retirado.
     await page.reload();
-    page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: `Quitar acceso a ${eva}` }).click();
+    await accept(page);
     await expect(page.getByText("Acceso retirado. Sus enlaces ya no funcionan.")).toBeVisible();
     const access = await prisma.access.findFirstOrThrow({ where: { userId: manual.customer!.userId, productId: extProductId } });
     expect(access.status).toBe("REVOKED");
 
-    // Inscripciones: quién se ha apuntado a qué, y su CSV.
+    // Personas (antes «Inscripciones», /panel/ventas lleva aquí): quién se ha apuntado, y el CSV de inscripciones.
     await page.goto("/panel/ventas?rango=all");
-    await expect(page.getByRole("heading", { name: "Inscripciones" })).toBeVisible();
-    await expect(page.getByText(lucia).first()).toBeVisible();
+    await page.waitForURL("**/panel/clientes");
+    await expect(page.getByText("Lucía Prueba").first()).toBeVisible();
     const csv = await page.request.get("/panel/ventas/csv?rango=all");
     expect(csv.status()).toBe(200);
     const body = await csv.text();
@@ -227,14 +238,14 @@ test.describe.serial("Modo personal · acceso a los productos", () => {
 
     await ownerLogin(page);
     await page.goto(`/panel/productos/${order.productId}`);
-    page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: `Quitar acceso a ${rosa}` }).click();
+    await accept(page);
     await expect(page.getByText("Acceso retirado. Sus enlaces ya no funcionan.")).toBeVisible();
     const where = { userId: order.customer!.userId, productId: order.productId };
     expect((await prisma.access.findFirstOrThrow({ where })).status).toBe("REVOKED");
 
     // Otra vez el formulario con el mismo email (sin sesión): respuesta neutra, sin acceso ni email.
-    await page.context().clearCookies();
+    await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
     await page.goto(FREE);
     await page.fill("#claim-name", "Rosa Prueba");
     await page.fill("#claim-email", rosa);
