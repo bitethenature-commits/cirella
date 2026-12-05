@@ -673,7 +673,7 @@ export function ReadingStudio({
                 hint={
                   circlePost.tier
                     ? t("Así lo ven las de «{name}»: su tarjeta en el feed y su página. El título, la luna y la fecha son los de arriba; aquí escribes su texto y el botón del enlace.", { name: circlePost.tier })
-                    : t("Cuando tengas la membresía de los círculos, este círculo saldrá también dentro de ella, así.")
+                    : t("Cuando tengas la suscripción de los círculos, este círculo saldrá también dentro de ella, así.")
                 }
               >
                 <div className="acc-root acc-preview space-y-12 overflow-hidden rounded-[2rem] p-4 text-left sm:p-8">

@@ -1,6 +1,6 @@
 import { productPath } from "@/lib/public-paths";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { ConfirmForm } from "@/components/ui/confirm-form";
 import { DeliveryAlert } from "@/components/ui/delivery-alert";
@@ -24,6 +24,8 @@ import { productAccess } from "./access-rows";
 import { CourseSummary } from "./course-summary";
 import { FilesManager } from "./files-manager";
 import { CommunityLink } from "./community-link";
+import { CommentModeration } from "../../comunidad/comment-moderation";
+import { loadPostComments } from "../../comunidad/data";
 import { IncludesManager } from "./includes-manager";
 import { memberPostState } from "@/lib/community-rules";
 import { countActiveMembers } from "@/lib/membership-access";
@@ -84,6 +86,8 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
     },
   });
   if (!product) notFound();
+  // La suscripción de los círculos ya no tiene ficha aparte: se cambia arriba en Círculos de la Luna.
+  if (product.type === "MEMBERSHIP" && product.moonCircle) redirect("/panel/circulos");
   const type = product.type as ProductType;
   // Personas con acceso vigente (de pago, gratis o dado a mano), sin la dueña.
   const members = type === "MEMBERSHIP" ? await countActiveMembers(creator.id, id) : 0;
@@ -115,7 +119,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
     const ctx = await productPreviewContext(creator, product, type);
     const theme = resolveTheme(ctx.config.template, ctx.config.theme, ctx.allowCustom);
     const topics = productTopics(product).filter((c) => c !== "ESPECIAL");
-    // Un círculo de la luna: su publicación en la membresía de los círculos (lib/circle-post.ts).
+    // Un círculo de la luna: su publicación en la suscripción de los círculos (lib/circle-post.ts).
     const circlePost =
       studioKind === "circle" && product.moonCircle
         ? await (async () => {
@@ -134,6 +138,12 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
             };
           })()
         : undefined;
+    // Sus comentarios (los de su publicación en la suscripción), para contestar, ocultar o borrar aquí mismo.
+    const circlePostId =
+      studioKind === "circle" && product.moonCircle
+        ? ((await prisma.membershipPost.findFirst({ where: { creatorId: creator.id, circleProductId: product.id }, select: { id: true } }))?.id ?? null)
+        : null;
+    const circleComments = circlePostId ? (await loadPostComments({ id: creator.id, userId: creator.userId, timezone: creator.timezone }, [circlePostId])).comments.get(circlePostId) ?? [] : null;
     return (
       <div>
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -151,7 +161,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
             action={deleteProduct}
             message={
               studioKind === "circle" && product.moonCircle
-                ? deleteMessage("este círculo", product._count.orders).replace(" No se puede deshacer.", ` ${t("También se borra lo guardado de este círculo (el vídeo, el audio, el PDF y su publicación con los comentarios) y las de la membresía de los círculos lo pierden.")} No se puede deshacer.`)
+                ? deleteMessage("este círculo", product._count.orders).replace(" No se puede deshacer.", ` ${t("También se borra lo guardado de este círculo (el vídeo, el audio, el PDF y su publicación con los comentarios) y las de la suscripción de los círculos lo pierden.")} No se puede deshacer.`)
                 : deleteMessage("esta lectura o sesión", product._count.orders)
             }
           >
@@ -214,13 +224,22 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
               files={product.files.filter((f) => !f.postId)}
               limitsLabel={uploadPolicy(mode === "personal").label}
               title={t("Lo que se guarda de este círculo")}
-              hint={t("Cuando termine el círculo, sube aquí lo que quieras dejar: el vídeo grabado (MP4 o MOV), un audio (MP3, M4A o WAV) y un PDF (puedes subir uno, dos o los tres). El texto es el de su publicación, arriba en «En la membresía». Lo pueden ver, escuchar y descargar todas las de la membresía de los círculos (también las que entren después) y quien se apuntó a este círculo suelto.")}
+              hint={t("Cuando termine el círculo, sube aquí lo que quieras dejar: el vídeo grabado (MP4 o MOV), un audio (MP3, M4A o WAV) y un PDF (puedes subir uno, dos o los tres). El texto es el de su publicación, arriba en «En la membresía». Lo pueden ver, escuchar y descargar todas las de la suscripción de los círculos (también las que entren después) y quien se apuntó a este círculo suelto.")}
             />
             <CircleNotify
               circle={{ id: product.id, creatorId: creator.id, title: product.title, eventStartAt: product.eventStartAt, durationMin: product.durationMin }}
               ready={product.files.some((f) => !f.postId && !!f.storageKey && (f.kind === "VIDEO" || f.kind === "AUDIO" || f.kind === "PDF"))}
             />
           </div>
+        )}
+        {circlePostId && circleComments && (
+          <section id="comentarios" className="card mt-6 scroll-mt-24 p-5 sm:p-6" data-circle-comments>
+            <h3 className="font-semibold"><Tr s={"Comentarios"} /></h3>
+            <p className="mt-0.5 text-sm text-muted"><Tr s={"Lo que escriben las de la suscripción debajo de este círculo, en su área. Puedes contestar, ocultar o borrar."} /></p>
+            <div className="mt-3">
+              <CommentModeration postId={circlePostId} comments={circleComments} fresh />
+            </div>
+          </section>
         )}
       </div>
     );
@@ -334,7 +353,6 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
               {/* Las publicaciones se escriben, programan y moderan en el estudio Comunidad. */}
               <CommunityLink
                 productId={product.id}
-                circles={!!product.moonCircle}
                 members={members}
                 counts={product.posts.reduce(
                   (n, p) => {

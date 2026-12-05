@@ -17,7 +17,7 @@ import type { Prisma } from "@prisma/client";
 /** A qué página vuelve Miembros: la de Membresía o la de los círculos (Círculos de la Luna). */
 const membersBack = (form: FormData, ok: string) =>
   form.get("back") === "/panel/circulos"
-    ? `/panel/circulos?${new URLSearchParams({ tab: "miembros", ok })}`
+    ? `/panel/circulos?${new URLSearchParams({ ok })}#miembros`
     : `/panel/comunidad?${new URLSearchParams({ tab: "miembros", nivel: String(form.get("nivel") ?? ""), ok })}`;
 
 /** Tick verde en Miembros: ha pagado, otro periodo más (lib/membership-renewal.ts). */
@@ -50,6 +50,8 @@ export type ReplyState = { ok?: boolean; error?: string; at?: number } | undefin
 function refresh(productIds: (string | null | undefined)[], postId?: string) {
   revalidatePath("/panel/comunidad");
   revalidatePath("/panel/circulos");
+  // Los comentarios de un círculo también se moderan en su ficha (/panel/productos/<id del círculo>).
+  revalidatePath("/panel/productos/[id]", "page");
   for (const id of new Set(productIds.filter((x): x is string => !!x))) {
     revalidatePath(`/panel/productos/${id}`);
     revalidatePath(`/area/membership/${id}`);
@@ -140,7 +142,7 @@ export async function deleteStudioPost(form: FormData) {
   if (circle) back(String(form.get("tab") ?? "") === "publicar" ? "publicar" : "muro", "", "&error=" + encodeURIComponent("Esta publicación es de un círculo de la luna: se borra al borrar el círculo."));
   const productId = await deleteMemberPost(creator.id, postId);
   refresh([productId]);
-  if (form.get("back") === "/panel/circulos") redirect(`/panel/circulos?tab=publicaciones&ok=${encodeURIComponent("Publicación eliminada.")}`);
+  if (form.get("back") === "/panel/circulos") redirect(`/panel/circulos?ok=${encodeURIComponent("Publicación eliminada.")}`);
   const tab = String(form.get("tab") ?? "muro");
   back(["muro", "publicar"].includes(tab) ? tab : "muro", "Publicación eliminada.");
 }

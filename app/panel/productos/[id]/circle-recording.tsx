@@ -6,7 +6,7 @@ import { Tr } from "@/lib/i18n/client-panel";
 
 /**
  * «Avisar a las alumnas» del estudio de un círculo: las que tienen lo guardado de él (las que se apuntaron
- * y las de la membresía de los círculos), con casillas para elegir a quién se le envía el email.
+ * y las de la suscripción de los círculos), con casillas para elegir a quién se le envía el email.
  */
 export async function CircleNotify({
   circle,
@@ -26,7 +26,7 @@ export async function CircleNotify({
   return (
     <section id="avisar" className="card scroll-mt-24 p-5 sm:p-6">
       <h3 className="font-semibold"><Tr s={"Avisar a las alumnas"} /></h3>
-      <p className="mt-1 text-sm text-muted"><Tr s={"Cuando hayas subido lo del círculo, elige a quién le llega un email para que lo vea en su área. Salen las que se apuntaron y las de la membresía de los círculos."} /></p>
+      <p className="mt-1 text-sm text-muted"><Tr s={"Cuando hayas subido lo del círculo, elige a quién le llega un email para que lo vea en su área. Salen las que se apuntaron y las de la suscripción de los círculos."} /></p>
       {people.length === 0 ? (
         <p className="mt-3 text-sm text-muted"><Tr s={"Todavía no hay nadie con este círculo."} /></p>
       ) : (

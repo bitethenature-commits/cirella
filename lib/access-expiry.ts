@@ -97,7 +97,7 @@ export async function processAccessExpiry(now = new Date()): Promise<number> {
               a.product.type !== "MEMBERSHIP"
                 ? `${appUrl()}/panel/productos/${a.productId}#accesos`
                 : a.product.moonCircle
-                  ? `${appUrl()}/panel/circulos?tab=miembros`
+                  ? `${appUrl()}/panel/circulos#miembros`
                   : `${appUrl()}/panel/comunidad?tab=miembros&nivel=${a.productId}`,
           }))),
         });

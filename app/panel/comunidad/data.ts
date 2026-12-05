@@ -94,11 +94,17 @@ export async function loadWall(owner: Owner, tiers: CommunityTier[], tierId: str
   if (!ids.length) return { posts: [], nextBefore: null, comments: new Map<string, StudioComment[]>(), fresh: new Set<string>(), views: new Map<string, number>() };
   const feed = await loadFeed({ productId: ids[0], alsoProductIds: ids.slice(1), viewer: { userId: owner.userId, isOwner: true }, publishedOnly: true, before, kinds: filter.kind ? [filter.kind] : undefined, search: filter.search });
   const postIds = feed.posts.map((p) => p.id);
-  const db = tenantDb(owner.id);
-  const [rows, viewRows] = await Promise.all([
-    db.membershipComment.findMany({ where: { postId: { in: postIds } }, orderBy: { createdAt: "asc" } }),
-    db.membershipPostView.groupBy({ by: ["postId"], where: { postId: { in: postIds } }, _count: { _all: true } }),
+  const [{ comments, fresh }, viewRows] = await Promise.all([
+    loadPostComments(owner, postIds),
+    tenantDb(owner.id).membershipPostView.groupBy({ by: ["postId"], where: { postId: { in: postIds } }, _count: { _all: true } }),
   ]);
+  return { ...feed, comments, fresh, views: new Map(viewRows.map((v) => [v.postId, v._count._all])) };
+}
+
+/** Los comentarios de unas publicaciones, en hilos y listos para moderar (el Muro y la ficha de cada círculo). */
+export async function loadPostComments(owner: Owner, postIds: string[]) {
+  const db = tenantDb(owner.id);
+  const rows = postIds.length ? await db.membershipComment.findMany({ where: { postId: { in: postIds } }, orderBy: { createdAt: "asc" } }) : [];
   const blocked = new Set(
     (await db.customer.findMany({ where: { userId: { in: [...new Set(rows.map((c) => c.userId))] }, commentsBlockedAt: { not: null } }, select: { userId: true } })).map((c) => c.userId),
   );
@@ -116,7 +122,7 @@ export async function loadWall(owner: Owner, tiers: CommunityTier[], tierId: str
   }
   // Los hilos más recientes arriba; un borrado sin respuestas no hace falta enseñarlo.
   for (const [k, list] of comments) comments.set(k, list.filter((c) => c.status !== "REMOVED" || c.replies.length).reverse());
-  return { ...feed, comments, fresh, views: new Map(viewRows.map((v) => [v.postId, v._count._all])) };
+  return { comments, fresh };
 }
 
 /** Los tipos que tienen publicaciones (ya visibles) en estas membresías: los del filtro del Muro. */
