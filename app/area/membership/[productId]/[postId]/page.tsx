@@ -9,7 +9,7 @@ import { RichContent } from "@/components/rich-text/rich-content";
 import { areaProductId } from "@/lib/area-product";
 import { buyerLoginPath, markFirstAccess, requireBuyerFor } from "@/lib/buyer-access";
 import { getMemberPost, recordPostView } from "@/lib/community";
-import { isLivePostKind, isRecordedPost, MEMBER_POST_KIND_LABEL, visibleMemberPostWhere, publicMemberName, scheduleLabel, type MemberPostKind } from "@/lib/community-rules";
+import { isLivePostKind, isRecordedPost, MEMBER_POST_KIND_LABEL, postShownDate, visibleMemberPostWhere, publicMemberName, scheduleLabel, type MemberPostKind } from "@/lib/community-rules";
 import { creatorBrief } from "@/lib/customer";
 import { prisma } from "@/lib/db";
 import { accessSource } from "@/lib/membership-access";
@@ -162,7 +162,7 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
           <div className="flex justify-center">
             <KindBadge kind={post.kind} big post={post} />
           </div>
-          <p className="mt-3 text-[0.7rem] uppercase tracking-[0.24em] text-muted">{formatDate(post.publishedAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" }, tz)}</p>
+          <p className="mt-3 text-[0.7rem] uppercase tracking-[0.24em] text-muted">{formatDate(postShownDate(post), { weekday: "long", day: "numeric", month: "long", year: "numeric" }, tz)}</p>
           <h1 className="vip-gold display mx-auto mt-3 max-w-2xl text-[2.3rem] leading-[1.05] sm:text-[3rem]">{post.title}</h1>
           <Ornament className="mt-5" />
         </header>

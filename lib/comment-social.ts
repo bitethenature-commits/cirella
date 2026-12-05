@@ -361,6 +361,6 @@ export async function likedPostsOf(userId: string) {
   return prisma.membershipPostLike.findMany({
     where: { userId, post: visibleMemberPostWhere(new Date()) },
     orderBy: { createdAt: "desc" },
-    select: { post: { select: { id: true, title: true, publishedAt: true, productId: true, product: { select: { title: true, creator: { select: { timezone: true } } } } } } },
+    select: { post: { select: { id: true, title: true, kind: true, publishedAt: true, eventAt: true, productId: true, product: { select: { title: true, creator: { select: { timezone: true } } } } } } },
   });
 }

@@ -61,8 +61,8 @@ export async function syncCirclePost(i: {
       where: { id: existing.id },
       data: {
         ...data,
-        // Al publicarse por primera vez, sale arriba del feed con la fecha de hoy.
-        ...(existing.status !== "PUBLISHED" && i.published ? { publishedAt: new Date() } : {}),
+        // Al publicarse por primera vez: en el feed, en su sitio (lib/circle-post.ts → circlePublishedAt).
+        ...(existing.status !== "PUBLISHED" && i.published ? { publishedAt: circlePublishedAt(i.eventAt) } : {}),
         // Si estaba en otra membresía (de antes de la de los círculos), pasa a la de los círculos.
         ...(tier && existing.productId !== tier.id ? { productId: tier.id } : {}),
       },
@@ -70,7 +70,15 @@ export async function syncCirclePost(i: {
     return;
   }
   if (!tier) return;
-  await prisma.membershipPost.create({ data: { ...data, creatorId: i.creatorId, productId: tier.id, circleProductId: i.productId, publishedAt: new Date() } });
+  await prisma.membershipPost.create({ data: { ...data, creatorId: i.creatorId, productId: tier.id, circleProductId: i.productId, publishedAt: circlePublishedAt(i.eventAt) } });
+}
+
+/**
+ * Cuándo cuenta como publicada la publicación de un círculo (lo que ordena el feed): hoy o, si el círculo ya pasó, el
+ * día del círculo, para que salga entre los de su fecha. Nunca más tarde que ahora: si no, nadie la vería hasta ese día.
+ */
+function circlePublishedAt(eventAt: Date | null, now = new Date()): Date {
+  return eventAt && eventAt < now ? eventAt : now;
 }
 
 /** Al borrar el círculo, se borra también su publicación (con sus comentarios y «me gusta»). */

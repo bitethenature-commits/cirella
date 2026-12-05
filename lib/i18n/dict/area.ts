@@ -384,4 +384,6 @@ export const AREA: DictEntries = {
   "Lo de este círculo llegará aquí en unos días.": { de: "Das Material zu diesem Kreis kommt in ein paar Tagen hierher.", en: "The material from this circle will arrive here in a few days." },
   "Descargar «{name}»": { de: "„{name}“ herunterladen", en: "Download “{name}”" },
   "Volver a Círculos de la Luna": { de: "Zurück zu den Mondkreisen", en: "Back to Moon Circles" },
+  "Vídeo": { de: "Video", en: "Video" },
+  "pronto": { de: "bald", en: "soon" },
 };

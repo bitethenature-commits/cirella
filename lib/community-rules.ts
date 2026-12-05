@@ -33,6 +33,17 @@ export const MEMBER_POST_KIND_LABEL: Record<MemberPostKind, string> = {
  * luna. Pasada la fecha, la ceremonia y la masterclass quedan como grabación (isRecordedPost).
  */
 export const LIVE_POST_KINDS: ReadonlySet<MemberPostKind> = new Set(["EVENT", "CEREMONIA", "CIRCULO_LUNAR", "MASTERCLASS"]);
+/**
+ * La fecha que se enseña de una publicación (el día grande de su tarjeta, su cabecera, «Mis archivos»): la de su
+ * círculo si es un círculo de la luna; si no, la del día que se publicó.
+ */
+export function postShownDate(p: { kind: string; publishedAt: Date; eventAt?: Date | null }): Date {
+  return p.kind === "CIRCULO_LUNAR" && p.eventAt ? p.eventAt : p.publishedAt;
+}
+
+/** Lo que se sube de cada círculo de la luna: un vídeo, un audio y un PDF (en este orden en su tarjeta). */
+export const CIRCLE_MEDIA_KINDS = ["VIDEO", "AUDIO", "PDF"] as const;
+
 export function isLivePostKind(kind: string): boolean {
   return LIVE_POST_KINDS.has(kind as MemberPostKind);
 }

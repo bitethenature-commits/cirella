@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import {
   canDeleteComment,
+  CIRCLE_MEDIA_KINDS,
   cleanCommentBody,
   FEED_PAGE,
   isLivePostKind,
@@ -196,7 +197,13 @@ export async function loadFeed(i: {
     take: FEED_PAGE + 1,
     include,
   });
-  const shape = ({ likes, saves, ...p }: (typeof rows)[number]) => ({ ...p, likedByMe: likes.length > 0, savedByMe: saves.length > 0, state: memberPostState(p, now), pinned: !!p.pinnedAt });
+  // Círculos de la luna: lo que ya se ha subido de cada uno (vídeo, audio, PDF), para que su tarjeta lo enseñe.
+  const circleIds = [...pinned, ...rows].map((p) => p.circleProductId).filter((x): x is string => !!x);
+  const circleFiles = circleIds.length
+    ? await prisma.productFile.findMany({ where: { productId: { in: circleIds }, postId: null, storageKey: { not: null }, kind: { in: [...CIRCLE_MEDIA_KINDS] } }, select: { productId: true, kind: true } })
+    : [];
+  const circleKinds = (id: string | null) => (id ? CIRCLE_MEDIA_KINDS.filter((k) => circleFiles.some((f) => f.productId === id && f.kind === k)) : null);
+  const shape = ({ likes, saves, ...p }: (typeof rows)[number]) => ({ ...p, likedByMe: likes.length > 0, savedByMe: saves.length > 0, state: memberPostState(p, now), pinned: !!p.pinnedAt, circleKinds: circleKinds(p.circleProductId) as string[] | null });
   const regular = rows.slice(0, FEED_PAGE).map(shape);
   const more = rows.length > FEED_PAGE;
   return { posts: [...pinned.map(shape), ...regular], nextBefore: more ? regular[regular.length - 1].publishedAt.toISOString() : null };
@@ -357,7 +364,7 @@ export async function savedPostsOf(userId: string, now = new Date()) {
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
-      post: { select: { id: true, title: true, kind: true, publishedAt: true, productId: true, product: { select: { title: true, pagedReading: true, creator: { select: { id: true, username: true, displayName: true, pagePublished: true, pageDraft: true, timezone: true, contactEmail: true } } } } } },
+      post: { select: { id: true, title: true, kind: true, publishedAt: true, eventAt: true, productId: true, product: { select: { title: true, pagedReading: true, creator: { select: { id: true, username: true, displayName: true, pagePublished: true, pageDraft: true, timezone: true, contactEmail: true } } } } } },
     },
   });
   return rows.map((r) => r.post);

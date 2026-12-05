@@ -3,6 +3,7 @@ import { commentInbox, likedPostsOf, savedLessonsOf } from "@/lib/comment-social
 import { savedPostsOf } from "@/lib/community";
 import { courseMaterials, creatorBrief, getCustomerLibrary } from "@/lib/customer";
 import { formatDate } from "@/lib/tz";
+import { postShownDate } from "@/lib/community-rules";
 import { Desktop, type DeskFolder } from "./desktop";
 import { Tr } from "@/lib/i18n/client";
 
@@ -29,7 +30,7 @@ export default async function MyFiles({ searchParams }: { searchParams: Promise<
     groupId: p.productId,
     paged: p.product.pagedReading,
     href: `/area/membership/${p.productId}/${p.id}`,
-    date: formatDate(p.publishedAt, { day: "numeric", month: "long", year: "numeric" }, p.product.creator.timezone),
+    date: formatDate(postShownDate(p), { day: "numeric", month: "long", year: "numeric" }, p.product.creator.timezone),
     type: "post" as const,
   }));
   // Las lecciones con la ★ van también en Favoritos.
@@ -49,7 +50,7 @@ export default async function MyFiles({ searchParams }: { searchParams: Promise<
     title: p.title,
     group: p.product.title,
     href: `/area/membership/${p.productId}/${p.id}`,
-    date: formatDate(p.publishedAt, { day: "numeric", month: "long", year: "numeric" }, p.product.creator.timezone),
+    date: formatDate(postShownDate(p), { day: "numeric", month: "long", year: "numeric" }, p.product.creator.timezone),
     type: "post" as const,
   }));
   const dateOf = (d: Date) => formatDate(d, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
