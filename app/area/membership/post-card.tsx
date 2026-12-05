@@ -109,7 +109,8 @@ export function PostCardBody({ post, timeZone, tier = null, views = null, canLik
   const s = kindStyle(post.kind);
   const live = isLivePostKind(post.kind);
   const excerpt = post.summary?.trim() || truncateWords(richToPlain(post.body, post.bodyFormat), 220);
-  const files = attachmentSummary(post.files);
+  // Un círculo de la luna enseña su fila Vídeo · Audio · PDF (CircleMedia), no el resumen de archivos.
+  const files = post.kind === "CIRCULO_LUNAR" ? "" : attachmentSummary(post.files);
   return (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -163,8 +164,9 @@ const CIRCLE_MEDIA: Record<(typeof CIRCLE_MEDIA_KINDS)[number], { label: string;
  * no hay nada que esperar.
  */
 function CircleMedia({ post }: { post: CardPost }) {
-  const kinds = post.circleKinds;
-  if (post.kind !== "CIRCULO_LUNAR" || !kinds) return null;
+  if (post.kind !== "CIRCULO_LUNAR") return null;
+  // Lo subido en su círculo y, en las publicaciones de antes de los círculos (sin círculo), lo pegado a la publicación.
+  const kinds = CIRCLE_MEDIA_KINDS.filter((k) => post.circleKinds?.includes(k) || post.files.some((f) => f.kind === k));
   const past = !!post.eventAt && post.eventAt.getTime() <= Date.now();
   if (!past && !kinds.length) return null;
   const all = kinds.length === CIRCLE_MEDIA_KINDS.length;
