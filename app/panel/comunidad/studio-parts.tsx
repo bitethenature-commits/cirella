@@ -17,6 +17,7 @@ import { CommentModeration } from "./comment-moderation";
 import { TierCards, type EditableTier } from "./tier-cards";
 import { loadMembers, loadStats, loadWall, wallKinds, type MemberRow, type loadTiers } from "./data";
 import { formatDate } from "@/lib/tz";
+import { isUpcomingCircle } from "@/lib/community-rules";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -139,7 +140,7 @@ export async function Wall({ owner, tiers, tierId, composer, before, kind, searc
       )}
       {wall.posts.length === 0 && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{search ? `Nada con «${search}».` : before ? <Tr s={"No hay publicaciones anteriores."} /> : <Tr s={empty ?? "Todavía no hay nada publicado aquí. Empieza con una bienvenida."} />}</p>}
       {wall.posts.map((post) => (
-        <article key={post.id} className="com-post vip-glass vip-post relative overflow-hidden rounded-[1.6rem] p-4 sm:p-6" data-studio-post={post.id}>
+        <article key={post.id} className="com-post vip-glass vip-post relative overflow-hidden rounded-[1.6rem] p-4 sm:p-6" data-studio-post={post.id} data-upcoming-circle={isUpcomingCircle(post) || undefined}>
           <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
             <PostCover post={post} />
             <div className="min-w-0 flex-1">

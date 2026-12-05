@@ -387,4 +387,5 @@ export const AREA: DictEntries = {
   "Así ven tus miembros los círculos: los ya celebrados y los 2 próximos. Los demás salen solos cuando les toca.": { de: "So sehen deine Mitglieder die Kreise: die bereits gefeierten und die 2 nächsten. Die anderen erscheinen von selbst, wenn sie an der Reihe sind.", en: "This is how your members see the circles: the ones already held and the next 2. The others appear on their own when it is their turn." },
   "Vídeo": { de: "Video", en: "Video" },
   "pronto": { de: "bald", en: "soon" },
+  "Próximo círculo": { de: "Nächster Kreis", en: "Next circle" },
 };

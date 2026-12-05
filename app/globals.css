@@ -2000,6 +2000,23 @@ a.counter-card:hover { transform: translateY(-2px); border-color: rgb(200 168 11
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 :is(.acc-root, .panel-night) [data-post-card], :is(.acc-root, .panel-night) .com-post { background-image: none !important; }
+/* Círculos de la luna aún por celebrar (los 2 próximos): la tarjeta se enciende de oro (una luz dorada desde arriba,
+   el fondo templado de oro, el marco más vivo y un halo), sobre el mismo azul noche de la web. Los ya celebrados, igual. */
+:is(.acc-root, .panel-night) :is([data-post-card], .com-post)[data-upcoming-circle],
+:is([data-post-card], .com-post)[data-upcoming-circle] {
+  --up-gold: var(--color-gold, #d4b57a);
+  --up-night: var(--acc-surface, rgb(19 17 44));
+  border-color: color-mix(in oklab, var(--up-gold) 90%, transparent) !important;
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in oklab, var(--up-gold) 46%, transparent), transparent 65%),
+    radial-gradient(70% 60% at 100% 100%, color-mix(in oklab, var(--up-gold) 20%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in oklab, var(--up-gold) 30%, var(--up-night)), var(--up-night)) !important;
+  box-shadow:
+    inset 0 0 0 5px color-mix(in oklab, var(--up-gold) 14%, var(--up-night)),
+    inset 0 0 0 6px color-mix(in oklab, var(--up-gold) 60%, transparent),
+    0 0 60px -20px color-mix(in oklab, var(--up-gold) 75%, transparent),
+    0 40px 80px -55px rgb(0 0 0 / .85) !important;
+}
 .post-cover { border: 1px solid rgb(217 191 140 / .6); box-shadow: 0 0 0 4px rgb(217 191 140 / .06), 0 20px 40px -24px rgb(0 0 0 / .8); }
 :is(.acc-root, .panel-night) .post-title { font-weight: 300; }
 .post-tier { color: #d9bf8c; border: 1px solid rgb(217 191 140 / .5); background: transparent; }

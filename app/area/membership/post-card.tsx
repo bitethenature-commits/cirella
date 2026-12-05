@@ -61,17 +61,13 @@ type CardProps = {
  */
 export function PostCard(props: CardProps) {
   const s = kindStyle(props.post.kind);
-  // Un círculo de la luna que aún no se ha celebrado va en dorado; los ya celebrados, como las demás.
+  // Un círculo de la luna que aún no se ha celebrado va en dorado (globals.css → data-upcoming-circle).
   const upcoming = isUpcomingCircle(props.post);
   // Toda la tarjeta abre la publicación (un enlace que la cubre), y el botón de entrar va por encima.
   return (
     <div
-      className={`vip-glass vip-post group relative min-h-11 overflow-hidden rounded-[1.6rem] p-4 sm:p-6 ${upcoming ? "border-[#E9CC8E]/70" : ""}`}
-      style={{
-        backgroundImage: upcoming
-          ? "radial-gradient(120% 90% at 0% 0%, rgb(255 236 190 / .38), transparent 55%), linear-gradient(160deg, rgb(158 118 48 / .96), rgb(96 68 24 / .97))"
-          : `radial-gradient(120% 90% at 0% 0%, var(--ap-glow, ${ka(s.color, "2e")}), transparent 55%), linear-gradient(160deg, var(--ap-bg, rgb(36 31 78 / .78)), var(--ap-bg2, rgb(18 16 44 / .86)))`,
-      }}
+      className="vip-glass vip-post group relative min-h-11 overflow-hidden rounded-[1.6rem] p-4 sm:p-6"
+      style={{ backgroundImage: `radial-gradient(120% 90% at 0% 0%, var(--ap-glow, ${ka(s.color, "2e")}), transparent 55%), linear-gradient(160deg, var(--ap-bg, rgb(36 31 78 / .78)), var(--ap-bg2, rgb(18 16 44 / .86)))` }}
       data-post-card
       data-upcoming-circle={upcoming || undefined}
       data-area-piece="post-card"
@@ -127,11 +123,16 @@ export function PostCardBody({ post, timeZone, tier = null, views = null, canLik
           <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-[#2A1E0C]" style={{ background: "linear-gradient(135deg, #F7E5B8, #C9A45F)" }} data-pinned>
             <Pin className="h-3 w-3" />{" "}<Tr s={"Fijada"} /></span>
         )}
+        {isUpcomingCircle(post) && (
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-[#2A1E0C]" style={{ background: "linear-gradient(135deg, #F7E5B8, #C9A45F)" }} data-upcoming-badge>
+            ✦ <Tr s={"Próximo círculo"} />
+          </span>
+        )}
         {tier && <span className="post-tier rounded-full px-2.5 py-0.5 font-semibold" data-tier-badge><Tr s={tier} /></span>}
         {post.state === "DRAFT" && <span className="rounded-full bg-sand px-2 py-0.5 font-semibold text-ink"><Tr s={"Borrador · solo lo ves tú"} /></span>}
         {post.state === "SCHEDULED" && <span className="rounded-full border border-[#ecdcb8] bg-[#fbf5e8] px-2 py-0.5 font-semibold text-[#7a5a1c]"><Tr s={"Programada · solo lo ves tú"} /></span>}
       </p>
-      <DateBox date={postShownDate(post)} timeZone={timeZone} />
+      <DateBox date={postShownDate(post)} timeZone={timeZone} gold={isUpcomingCircle(post)} />
       </div>
       <h2 className="display post-title mt-3 text-[1.75rem] leading-[1.1] sm:text-[1.95rem]">{post.title}</h2>
       {post.eventAt && (
@@ -196,14 +197,21 @@ function CircleMedia({ post }: { post: CardPost }) {
 }
 
 /** La fecha de la publicación, bien visible: el día grande, el mes y (si no es de este año) el año. */
-function DateBox({ date, timeZone }: { date: Date; timeZone: string }) {
+function DateBox({ date, timeZone, gold = false }: { date: Date; timeZone: string; gold?: boolean }) {
   const thisYear = formatDate(new Date(), { year: "numeric" }, timeZone);
   const year = formatDate(date, { year: "numeric" }, timeZone);
   return (
-    <time dateTime={date.toISOString()} className="relative z-10 flex shrink-0 flex-col items-center rounded-2xl border border-gold/35 bg-[rgb(13_12_34_/_.55)] px-3 py-1.5 text-center leading-none" data-date-box data-area-piece="date-box">
-      <span className="font-serif text-[1.7rem] text-gold">{formatDate(date, { day: "numeric" }, timeZone)}</span>
-      <span className="mt-1 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ink/80">{formatDate(date, { month: "short" }, timeZone).replace(".", "")}</span>
-      {year !== thisYear && <span className="mt-0.5 text-[0.6rem] text-muted"><Tr s={year} /></span>}
+    <time
+      dateTime={date.toISOString()}
+      className="relative z-10 flex shrink-0 flex-col items-center rounded-2xl border border-gold/35 bg-[rgb(13_12_34_/_.55)] px-3 py-1.5 text-center leading-none"
+      // En dorado: la fecha de un círculo que aún no se ha celebrado.
+      style={gold ? { background: "linear-gradient(135deg, #F7E5B8, #C9A45F)", borderColor: "#F7E5B8", boxShadow: "0 0 26px -6px rgb(233 204 142 / .7)" } : undefined}
+      data-date-box
+      data-area-piece="date-box"
+    >
+      <span className={`font-serif text-[1.7rem] ${gold ? "" : "text-gold"}`} style={gold ? { color: "#2A1E0C" } : undefined}>{formatDate(date, { day: "numeric" }, timeZone)}</span>
+      <span className={`mt-1 text-[0.62rem] font-semibold uppercase tracking-[0.16em] ${gold ? "" : "text-ink/80"}`} style={gold ? { color: "#4A3714" } : undefined}>{formatDate(date, { month: "short" }, timeZone).replace(".", "")}</span>
+      {year !== thisYear && <span className={`mt-0.5 text-[0.6rem] ${gold ? "" : "text-muted"}`} style={gold ? { color: "#4A3714" } : undefined}><Tr s={year} /></span>}
     </time>
   );
 }
