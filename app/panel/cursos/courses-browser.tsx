@@ -39,7 +39,7 @@ export function CoursesBrowser({ groups, courses, theme }: { groups: BrowserGrou
               data-course-group={g.key}
             >
               <span
-                className={`panel-emblem h-12 w-12 transition sm:h-[4.5rem] sm:w-[4.5rem] ${on ? "scale-105 !shadow-[0_0_0_2px_#d9bf8c,0_0_0_7px_rgb(217_191_140/.14),0_0_36px_-4px_rgb(217_191_140/.7)]" : "group-hover:scale-105"}`}
+                className={`panel-emblem h-12 w-12 transition sm:h-[4.5rem] sm:w-[4.5rem] ${on ? "scale-105 !shadow-[0_0_0_2px_#d6bc88,0_0_0_7px_rgb(217_191_140/.14),0_0_36px_-4px_rgb(217_191_140/.7)]" : "group-hover:scale-105"}`}
               >
                 {/* En el móvil, el círculo es más pequeño: los iconos, también. */}
                 <span className="inline-flex scale-[.68] sm:scale-100">

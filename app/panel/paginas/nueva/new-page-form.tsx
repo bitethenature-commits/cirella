@@ -25,7 +25,7 @@ export function NewPageForm() {
                 setTemplate(t);
                 if (!touched) setTitle(t === "blank" ? "" : SITE_PAGE_TEMPLATE_META[t].title);
               }}
-              className="mt-1 accent-[#0E1024]"
+              className="mt-1 accent-[#0A0B1C]"
             />
             <span>
               <span className="block font-semibold"><Tr s={SITE_PAGE_TEMPLATE_META[t].label} /></span>

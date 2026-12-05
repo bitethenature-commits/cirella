@@ -129,7 +129,7 @@ function playButtonSvg(size: number): Buffer {
   const t = size * 0.2;
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-      `<circle cx="${r}" cy="${r}" r="${r - 2}" fill="#0E1024" fill-opacity="0.62" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="${Math.max(2, size / 40)}"/>` +
+      `<circle cx="${r}" cy="${r}" r="${r - 2}" fill="#0A0B1C" fill-opacity="0.62" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="${Math.max(2, size / 40)}"/>` +
       `<path d="M ${r - t * 0.75} ${r - t} L ${r + t * 1.05} ${r} L ${r - t * 0.75} ${r + t} Z" fill="#FFFFFF"/>` +
       `</svg>`,
   );
@@ -146,7 +146,7 @@ export async function storeVideoCover(creatorId: string, input: Buffer): Promise
     const base = await sharp(input, { limitInputPixels: 80_000_000, failOn: "error" })
       .rotate()
       .resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true })
-      .flatten({ background: "#0E1024" })
+      .flatten({ background: "#0A0B1C" })
       .toBuffer({ resolveWithObject: true });
     const { width, height } = base.info;
     const size = Math.max(48, Math.round(Math.min(width, height) * 0.26));

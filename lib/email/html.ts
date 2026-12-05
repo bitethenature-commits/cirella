@@ -11,19 +11,19 @@ export function esc(s: string) {
 export const p = (s: string) => `<p style="margin:0 0 12px">${s}</p>`;
 
 /**
- * Los colores de los emails: noche y oro, como la web. Fondo azul noche, tarjeta un poco más clara con
+ * Los colores de los emails: la noche dorada de la web (el mismo azul noche, marfil y oro champán). Fondo azul noche, tarjeta un poco más clara con
  * doble línea dorada, letras crema y el oro para títulos, enlaces y el botón.
  */
 export const MAIL = {
-  bg: "#0D0B24",
-  card: "#17143A",
-  text: "#E8DFCB",
-  strong: "#F4EBD8",
-  muted: "#A99FC2",
-  gold: "#D9BF8C",
-  head: "#F3E3BF",
-  line: "#3A3354",
+  bg: "#0a0b1c",
+  card: "#12132a",
+  text: "#E4DAC6",
+  strong: "#F2ECDF",
+  muted: "#ABA6BC",
+  gold: "#d6bc88",
+  head: "#EDD7A6",
+  line: "#2C2D48",
   goldLine: "#6E5B3A",
   btnText: "#1A1408",
-  box: "#211D49"
+  box: "#1C1D3A"
 } as const;

@@ -10,7 +10,7 @@ import { useT, Tr } from "@/lib/i18n/client-models";
 
 export const NIGHT = "#0B0B0D";
 export const STAR = "#FBF6EC";
-export const NIGHT_GOLD = "#E9CC8E";
+export const NIGHT_GOLD = "#E8CF9C";
 export const NIGHT_RED = "#E36B5F";
 
 export const usePrefix = () => useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -51,7 +51,7 @@ export function NightDefs({ p }: { p: string }) {
       {/* El trazo de oro de las figuras: va por el dibujo entero (no por cada línea, que en las rectas no se ve). */}
       <linearGradient id={`${p}line`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="340" y2="340">
         <stop offset="0%" stopColor="#FBEFCF" />
-        <stop offset="45%" stopColor="#E9CC8E" />
+        <stop offset="45%" stopColor="#E8CF9C" />
         <stop offset="100%" stopColor="#B8955A" />
       </linearGradient>
       {/* Halo suave detrás de lo elegido. */}

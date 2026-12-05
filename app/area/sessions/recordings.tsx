@@ -11,7 +11,7 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
   return (
     <section id="grabaciones" aria-labelledby="grabaciones-t" className="scroll-mt-32" data-block="grabaciones">
       <div className="mb-5 flex items-center gap-3.5">
-        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e9cc8e]/10 text-[#f3ecdd] ring-1 ring-gold/40`}>
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#E8CF9C]/10 text-[#f2ecdf] ring-1 ring-gold/40`}>
           <Video className="h-5 w-5" />
         </span>
         <div className="min-w-0">

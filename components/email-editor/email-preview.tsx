@@ -37,7 +37,7 @@ export function EmailPreview({ html, subject, warnings = [], loading = false }: 
             <Monitor className="h-3.5 w-3.5" />{" "}<Tr s={"Ordenador"} /></button>
         </div>
       </div>
-      <div className={`mx-auto overflow-hidden rounded-2xl border border-line bg-[#F6F1E7] transition-all ${wide ? "max-w-[640px]" : "max-w-[375px]"} ${loading ? "opacity-60" : ""}`}>
+      <div className={`mx-auto overflow-hidden rounded-2xl border border-line bg-[#F2ECDF] transition-all ${wide ? "max-w-[640px]" : "max-w-[375px]"} ${loading ? "opacity-60" : ""}`}>
         <iframe title={t("Vista previa del email")} sandbox="" srcDoc={html} className="block h-[70vh] min-h-[520px] w-full" />
       </div>
     </div>

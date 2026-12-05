@@ -704,7 +704,7 @@ export function ReadingStudio({
                     </div>
                     <header
                       className="vip-hero relative isolate mx-3 -mt-16 overflow-hidden rounded-[2rem] px-6 py-9 text-center sm:mx-8 sm:-mt-24 sm:px-10 sm:py-12"
-                      style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(ks.color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(13 12 34 / .92))` }}
+                      style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(ks.color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(10 11 28 / .92))` }}
                     >
                       <SacredFlower className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 opacity-25" />
                       <div className="flex justify-center">

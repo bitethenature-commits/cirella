@@ -143,7 +143,7 @@ const NUMBERS: Record<string, T> = {
 };
 
 const ELEMENTS: Record<string, { name: string; color: string; ang: number; text: string; kicker: string }> = {
-  spirit: { name: "El espíritu", color: "#E9CC8E", ang: -90, kicker: "El quinto elemento · arriba de la estrella", text: "El espíritu (o éter) une a los otros cuatro. En una lectura aparece en cartas de lo sagrado, la intuición, los ángeles, el destino y lo que no se puede tocar." },
+  spirit: { name: "El espíritu", color: "#E8CF9C", ang: -90, kicker: "El quinto elemento · arriba de la estrella", text: "El espíritu (o éter) une a los otros cuatro. En una lectura aparece en cartas de lo sagrado, la intuición, los ángeles, el destino y lo que no se puede tocar." },
   water: { name: "El agua", color: "#5AA9E6", ang: -18, kicker: "Sentir · copas, mares, lluvia, la Luna", text: "El agua es el mundo de las emociones, los vínculos y la intuición. Si hay muchas cartas de agua, la respuesta está en lo que sientes, no en lo que piensas." },
   fire: { name: "El fuego", color: "#E2574C", ang: 54, kicker: "Actuar · velas, soles, bastones, llamas", text: "El fuego es la pasión, la acción y la voluntad. Muchas cartas de fuego piden moverse ya, con valor, aunque no esté todo claro." },
   earth: { name: "La tierra", color: "#6FBF73", ang: 126, kicker: "Concretar · monedas, árboles, montañas, casas", text: "La tierra es el cuerpo, el dinero, el trabajo y lo práctico. Muchas cartas de tierra piden pasos concretos y paciencia." },

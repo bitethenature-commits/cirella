@@ -83,7 +83,7 @@ export default async function DevMailbox({ searchParams }: { searchParams: Promi
                 )}
               </div>
               {/* Los enlaces del email abren la página fuera del iframe (lib/email/preview.ts). */}
-              <iframe title="Email" srcDoc={previewEmailHtml(selected.html)} sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" className="h-[70dvh] w-full bg-[#F6F1E7]" />
+              <iframe title="Email" srcDoc={previewEmailHtml(selected.html)} sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" className="h-[70dvh] w-full bg-[#F2ECDF]" />
             </>
           ) : (
             <p className="p-6 text-sm text-muted">Selecciona un email.</p>

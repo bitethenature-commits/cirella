@@ -271,7 +271,7 @@ function Bars({ title, ps, selected, tap, own }: { title: string; ps: Pos[]; sel
         const on = r.key === selected;
         return (
           <g key={r.key} {...tap(r.key, r.label)}>
-            <rect x="6" y={y - 13} width="158" height="27" rx="8" fill={on ? "rgb(212 181 122 / .25)" : "transparent"} />
+            <rect x="6" y={y - 13} width="158" height="27" rx="8" fill={on ? "rgb(214 188 136 / .25)" : "transparent"} />
             <text x="14" y={y + 1} dominantBaseline="central" fontSize="9" fontWeight={on || own.has(r.key) ? 700 : 500} fill={INK}>
               <Tr s={own.has(r.key) ? "★ " : ""} />
               <Tr s={r.label} />

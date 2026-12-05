@@ -166,7 +166,7 @@ function PieceTool({ icon: Icon, title, label, onClick, disabled, on, danger }: 
         e.stopPropagation();
         onClick();
       }}
-      className={`grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30 aria-pressed:bg-[#e9cc8e]/25 aria-pressed:text-[#f7e7bd] ${danger ? "hover:text-[#f2a99f]" : ""}`}
+      className={`grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30 aria-pressed:bg-[#E8CF9C]/25 aria-pressed:text-[#f7e7bd] ${danger ? "hover:text-[#f2a99f]" : ""}`}
     >
       <Icon className="h-4 w-4" />
     </button>
@@ -192,7 +192,7 @@ function CanvaPiece({ active, design, tools, bar, onSelect, children }: { active
     >
       {active && bar}
       <div data-canva-ui className="canva-piece-tools">
-        <div className="flex flex-col items-center gap-0.5 rounded-full border border-[#e9cc8e]/45 bg-[#0e0e10]/95 p-1 text-[#f3e2b3] shadow-[0_10px_24px_-10px_rgb(0_0_0/.7)]">{tools}</div>
+        <div className="flex flex-col items-center gap-0.5 rounded-full border border-[#E8CF9C]/45 bg-[#0e0e10]/95 p-1 text-[#f3e2b3] shadow-[0_10px_24px_-10px_rgb(0_0_0/.7)]">{tools}</div>
       </div>
       <PieceFrame look={design}>{children}</PieceFrame>
     </div>
@@ -896,7 +896,7 @@ export function LessonCanva({
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" /> <span className="hidden max-w-[16rem] truncate sm:inline"><Tr s={"No se ha guardado el diseño"} /></span>
         </button>
       ) : !canSave ? (
-        <span className="font-semibold text-[#e9cc8e]"><Tr s={"Ponle un título"} /></span>
+        <span className="font-semibold text-[#E8CF9C]"><Tr s={"Ponle un título"} /></span>
       ) : save.kind === "saving" || dirty || leaving || pendingLook ? (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> <span className="hidden sm:inline"><Tr s={"Guardando…"} /></span>
@@ -967,8 +967,8 @@ export function LessonCanva({
   ) : !published ? (
     <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
       <span>
-        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e9cc8e] align-middle" aria-hidden /><Tr s={"Esta lección está en borrador: tus alumnas aún no la ven."} /></span>
-      <button type="button" className="font-semibold text-[#e9cc8e] underline-offset-2 hover:underline" onClick={() => setPublished(true)}><Tr s={"Publicarla"} /></button>
+        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Esta lección está en borrador: tus alumnas aún no la ven."} /></span>
+      <button type="button" className="font-semibold text-[#E8CF9C] underline-offset-2 hover:underline" onClick={() => setPublished(true)}><Tr s={"Publicarla"} /></button>
     </p>
   ) : null;
 

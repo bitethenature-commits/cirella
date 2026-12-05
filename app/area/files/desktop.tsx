@@ -75,7 +75,7 @@ function FolderArt({ kind }: { kind: DeskFolder["kind"] }) {
           </linearGradient>
           <linearGradient id={`fg-${kind}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#f3dcab" />
-            <stop offset="50%" stopColor="#d4b57a" />
+            <stop offset="50%" stopColor="#d6bc88" />
             <stop offset="100%" stopColor="#a8864e" />
           </linearGradient>
         </defs>

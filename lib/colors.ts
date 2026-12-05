@@ -41,7 +41,7 @@ export function contrastRatio(a: string, b: string): number {
 export const MIN_CONTRAST = 4.5;
 
 /** El texto que mejor se lee sobre un fondo: el oscuro o el claro que se den (por defecto, tinta y blanco). */
-export function textOn(bg: string, dark = "#0E1024", light = "#FFFFFF"): string {
+export function textOn(bg: string, dark = "#0A0B1C", light = "#FFFFFF"): string {
   return contrastRatio(dark, bg) >= contrastRatio(light, bg) ? dark : light;
 }
 

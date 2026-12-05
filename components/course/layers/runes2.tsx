@@ -443,8 +443,8 @@ function Yggdrasil({ selected, own, tap }: { selected: string; own: Set<string>;
           <stop offset="100%" stopColor="#8E6424" />
         </radialGradient>
         <radialGradient id={`${p}crown`} cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stopColor="#E9CC8E" stopOpacity="0.1" />
-          <stop offset="100%" stopColor="#E9CC8E" stopOpacity="0" />
+          <stop offset="0%" stopColor="#E8CF9C" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="#E8CF9C" stopOpacity="0" />
         </radialGradient>
       </defs>
 

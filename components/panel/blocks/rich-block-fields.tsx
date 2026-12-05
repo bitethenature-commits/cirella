@@ -268,7 +268,7 @@ export function ModelBlockFields({ block: b, oracleDecks = [], onUpdate }: { blo
       />
       {hasQuickVersion(b.model) && (
         <label className="flex min-h-10 cursor-pointer items-start gap-2.5 text-sm">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0E1024]" checked={!!b.quick} onChange={(e) => onPatch({ quick: e.target.checked })} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0A0B1C]" checked={!!b.quick} onChange={(e) => onPatch({ quick: e.target.checked })} />
           <span>
             <span className="font-semibold"><Tr s={"Versión rápida"} /></span>
             <span className="field-hint block"><Tr s={"Solo el dibujo, con lo justo para tocarlo, y «Calcular con mis datos» debajo. La versión completa está en «Mi energía» del área de alumnas."} /></span>

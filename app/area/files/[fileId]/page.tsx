@@ -75,7 +75,7 @@ export default async function FileViewer({ params, searchParams }: { params: Pro
   return (
     <div>
       {header}
-      <div className={`mt-8 overflow-hidden rounded-[1.75rem] ring-1 ring-gold/30 ${dark ? "py-6" : "p-2 sm:p-3"}`} style={{ background: "radial-gradient(circle at 20% 0%, #2a2552 0%, #17153a 55%, #100e26 100%)" }} data-viewer>
+      <div className={`mt-8 overflow-hidden rounded-[1.75rem] ring-1 ring-gold/30 ${dark ? "py-6" : "p-2 sm:p-3"}`} style={{ background: "radial-gradient(circle at 20% 0%, #1f2040 0%, #17153a 55%, #100e26 100%)" }} data-viewer>
         <MediaView file={file} title={`${file.name} · ${file.product.title}`} poster={file.product.imageUrl} artwork={file.product.imageUrl} />
       </div>
       <div className="mt-6 flex justify-center">

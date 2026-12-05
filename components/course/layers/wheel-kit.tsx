@@ -13,7 +13,7 @@ import { C, pt, sector } from "./common";
 /** La tinta de las ruedas (clara, sobre la noche), su versión suave, el oro y el texto sobre lo elegido. */
 export const WK_INK = "#EDE6D6";
 export const WK_MUTED = "rgb(237 230 214 / .55)";
-export const WK_GOLD = "#D4B57A";
+export const WK_GOLD = "#d6bc88";
 export const WK_CREAM = "#FFF3D4";
 export const WK_RULE = "rgb(255 255 255 / .14)";
 
@@ -28,25 +28,25 @@ export function WheelDefs({ ids }: { ids: WheelIds }) {
   return (
     <defs>
       <radialGradient id={ids.bg} cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#D4B57A" stopOpacity="0.1" />
-        <stop offset="70%" stopColor="#D4B57A" stopOpacity="0.03" />
-        <stop offset="100%" stopColor="#D4B57A" stopOpacity="0" />
+        <stop offset="0%" stopColor="#d6bc88" stopOpacity="0.1" />
+        <stop offset="70%" stopColor="#d6bc88" stopOpacity="0.03" />
+        <stop offset="100%" stopColor="#d6bc88" stopOpacity="0" />
       </radialGradient>
       <linearGradient id={ids.sel} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#D4B57A" stopOpacity="0.38" />
-        <stop offset="100%" stopColor="#D4B57A" stopOpacity="0.16" />
+        <stop offset="0%" stopColor="#d6bc88" stopOpacity="0.38" />
+        <stop offset="100%" stopColor="#d6bc88" stopOpacity="0.16" />
       </linearGradient>
       <linearGradient id={ids.gold} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#F0D9A4" />
-        <stop offset="50%" stopColor="#D4B57A" />
+        <stop offset="50%" stopColor="#d6bc88" />
         <stop offset="100%" stopColor="#A9874A" />
       </linearGradient>
       <radialGradient id={ids.med} cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#D4B57A" stopOpacity="0.12" />
-        <stop offset="100%" stopColor="#D4B57A" stopOpacity="0.02" />
+        <stop offset="0%" stopColor="#d6bc88" stopOpacity="0.12" />
+        <stop offset="100%" stopColor="#d6bc88" stopOpacity="0.02" />
       </radialGradient>
       <filter id={ids.lift} x="-40%" y="-40%" width="180%" height="180%">
-        <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#D4B57A" floodOpacity="0.35" />
+        <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#d6bc88" floodOpacity="0.35" />
       </filter>
       <filter id={ids.glow} x="-50%" y="-50%" width="200%" height="200%">
         <feGaussianBlur stdDeviation="2.2" />

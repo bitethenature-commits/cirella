@@ -19,7 +19,7 @@ export const DIM_COLOR: Record<DimKey, string> = {
   "8": "#C98FD8",
   "9": "#C9C2F2",
   "10": "#CFE6F5",
-  "11": "#E9CC8E",
+  "11": "#E8CF9C",
   "12": "#FBF6EC",
 };
 

@@ -498,7 +498,7 @@ function SignRing({ r1 = 142, r2 = 160 }: { r1?: number; r2?: number }) {
           </g>
         );
       })}
-      <circle cx={C} cy={C} r={r2} fill="none" stroke="#D4B57A" strokeOpacity="0.6" strokeWidth="0.8" pointerEvents="none" />
+      <circle cx={C} cy={C} r={r2} fill="none" stroke="#d6bc88" strokeOpacity="0.6" strokeWidth="0.8" pointerEvents="none" />
       <DegreeTicks r={r1} />
     </>
   );
@@ -1022,7 +1022,7 @@ function EclipseView({ list, sel, tap, c }: { list: ReturnType<typeof eclipsesSo
       </div>
       <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="img" aria-label={solar ? tt("Eclipse de Sol del {date}", { date: fmtDate(e.at, loc) }) : tt("Eclipse de Luna del {date}", { date: fmtDate(e.at, loc) })}>
         <MoonDefs p={p} />
-        <circle cx={C} cy={C} r="160" fill="rgb(212 181 122 / .04)" stroke={NIGHT_GOLD} strokeOpacity="0.55" strokeWidth="0.8" />
+        <circle cx={C} cy={C} r="160" fill="rgb(214 188 136 / .04)" stroke={NIGHT_GOLD} strokeOpacity="0.55" strokeWidth="0.8" />
         <SignRing />
         {/* La zona del eclipse en el zodiaco (unos 5° a cada lado). */}
         <path d={sector(e.lon - 5, e.lon + 5, 132, 142)} fill={solar ? NIGHT_GOLD : red} opacity="0.55" />
@@ -1042,7 +1042,7 @@ function EclipseView({ list, sel, tap, c }: { list: ReturnType<typeof eclipsesSo
           return (
             <g key={q.id} pointerEvents="none" opacity={on ? 1 : 0.55}>
               {on && <line x1={ecl.x} y1={ecl.y} x2={g.x} y2={g.y} stroke={NIGHT_GOLD} strokeWidth="1.2" strokeDasharray="2 2" />}
-              {on && <circle cx={g.x} cy={g.y} r="9" fill="rgb(212 181 122 / .22)" stroke={NIGHT_GOLD} strokeWidth="0.9" />}
+              {on && <circle cx={g.x} cy={g.y} r="9" fill="rgb(214 188 136 / .22)" stroke={NIGHT_GOLD} strokeWidth="0.9" />}
               <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize="10" fill={on ? NIGHT_GOLD : STAR}>
                 {BODY_INFO[q.id as keyof typeof BODY_INFO].glyph + VS}
               </text>

@@ -108,7 +108,7 @@ export function BiWheel({
         <g pointerEvents="none">
           <line x1={t0.x} y1={t0.y} x2={t1.x} y2={t1.y} stroke={on ? GOLD : INK} strokeOpacity={on ? 1 : 0.6} strokeWidth={on ? 1.3 : 0.7} />
           <circle cx={dot.x} cy={dot.y} r="1.3" fill={side === "outer" ? (on ? GOLD : INK) : "#E07AA0"} opacity="0.8" />
-          {on && <circle cx={g.x} cy={g.y} r="9" fill="rgb(212 181 122 / .2)" stroke={GOLD} strokeWidth="0.8" />}
+          {on && <circle cx={g.x} cy={g.y} r="9" fill="rgb(214 188 136 / .2)" stroke={GOLD} strokeWidth="0.8" />}
           <text x={g.x} y={g.y} textAnchor="middle" dominantBaseline="central" fontSize={side === "outer" ? (on ? 13 : 11) : on ? 11.5 : 9.5} fill={on ? GOLD : INK}>
             {glyph(p.id)}
           </text>

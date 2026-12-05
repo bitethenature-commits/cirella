@@ -115,7 +115,7 @@ export default async function MyMemberships() {
                     <span className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-gold/40 px-4 text-[0.8rem] font-semibold text-gold"><Tr s={"Descubrir este portal"} /></span>
                   </>
                 )}
-                <p className="mt-3 text-xs text-[#a7a2c2]"><Tr s={note} /></p>
+                <p className="mt-3 text-xs text-[#aba6bc]"><Tr s={note} /></p>
                 </>
               }
             />

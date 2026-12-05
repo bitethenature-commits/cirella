@@ -12,11 +12,11 @@ type Live = { host: HTMLElement; theme: ResolvedTheme; starOpacity: number };
 /** El marco al pasar por encima de una pieza que se puede tocar, y el de la que se está cambiando. */
 const PICK_CSS =
   "[data-live-hover]{outline:2px dashed rgba(217,191,140,.95) !important;outline-offset:3px !important;cursor:pointer !important}" +
-  "[data-live-picked]{outline:2px solid #d9bf8c !important;outline-offset:3px !important}" +
+  "[data-live-picked]{outline:2px solid #d6bc88 !important;outline-offset:3px !important}" +
   // Los textos que se escriben encima (Mi página): una raya suave, más fuerte al pasar y al escribir.
   "[data-edit][contenteditable]{outline:1px dashed rgba(217,191,140,.6);outline-offset:3px;border-radius:3px;cursor:text}" +
   "[data-edit][contenteditable]:hover{outline-color:rgba(217,191,140,.95)}" +
-  "[data-edit][contenteditable]:focus{outline:2px solid #d9bf8c;background:rgba(217,191,140,.1)}";
+  "[data-edit][contenteditable]:focus{outline:2px solid #d6bc88;background:rgba(217,191,140,.1)}";
 
 /** Lo escrito en un texto: en una línea, o en varias sin huecos de más. */
 function typed(el: HTMLElement): string {

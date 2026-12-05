@@ -63,9 +63,9 @@ export function IntakeConfigEditor({ initial, customPrivacy }: { initial: Intake
             />
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={q.long} onChange={(e) => set(i, { long: e.target.checked })} className="h-4 w-4 accent-[#0E1024]" />{" "}<Tr s={"Respuesta larga"} /></label>
+                <input type="checkbox" checked={q.long} onChange={(e) => set(i, { long: e.target.checked })} className="h-4 w-4 accent-[#0A0B1C]" />{" "}<Tr s={"Respuesta larga"} /></label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={q.required} onChange={(e) => set(i, { required: e.target.checked })} className="h-4 w-4 accent-[#0E1024]" />{" "}<Tr s={"Obligatoria"} /></label>
+                <input type="checkbox" checked={q.required} onChange={(e) => set(i, { required: e.target.checked })} className="h-4 w-4 accent-[#0A0B1C]" />{" "}<Tr s={"Obligatoria"} /></label>
               <span className="ml-auto flex gap-1">
                 <button type="button" onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-sand" aria-label={t("Subir")}><ArrowUp className="h-4 w-4" /></button>
                 <button type="button" onClick={() => move(i, 1)} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-sand" aria-label={t("Bajar")}><ArrowDown className="h-4 w-4" /></button>

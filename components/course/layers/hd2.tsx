@@ -464,7 +464,7 @@ export function Hd2Diagram({ layer, selected, mine, keys, tap, ctx }: DiagramPro
     }
     case "hd-definition": {
       // Ejemplos de cartas reales de cada definición (no la propia: así se ven todas). Cada isla, en un color.
-      const COMP = ["#E9CC8E", "#E07AA0", "#7FA3D6", "#9FD08A"];
+      const COMP = ["#E8CF9C", "#E07AA0", "#7FA3D6", "#9FD08A"];
       const colours = (ex: HumanDesign) => {
         const compOf = new Map<string, string>();
         ex.components.forEach((g, i) => {

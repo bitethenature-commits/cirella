@@ -101,7 +101,7 @@ function imageTag(path: string, alt: string, o: { width: number; radius: number;
 }
 
 function hero(b: Extract<EmailBlock, { t: "hero" }>, c: Ctx): string {
-  const overlay = hexOr(b.overlay, "#0E1024");
+  const overlay = hexOr(b.overlay, "#0A0B1C");
   const fg = hexOr(b.color, "#FFFFFF");
   const path = b.image ? emailImagePath(b.image) : null;
   const img = path ? `${c.base}${path}` : null;
@@ -139,7 +139,7 @@ function hero(b: Extract<EmailBlock, { t: "hero" }>, c: Ctx): string {
 function spotlight(b: Extract<EmailBlock, { t: "spotlight" }>, c: Ctx): string {
   if (!b.title.trim() && !b.body.trim()) return "";
   const bg = hexOr(b.bg, "#F4EFFC");
-  const accent = hexOr(b.accent, "#6B58C4");
+  const accent = hexOr(b.accent, "#9C7A45");
   const fg = hexOr(b.color, c.s.text);
   const radius = RADIUS_PX[c.s.radius] ? Math.min(RADIUS_PX[c.s.radius], 14) : 0;
   const border = b.border === "left" ? `border-left:4px solid ${accent};` : b.border === "box" ? `border:1px solid ${accent};` : "";
@@ -174,7 +174,7 @@ function video(b: Extract<EmailBlock, { t: "video" }>, c: Ctx): string {
   const accent = c.s.accent;
   const picture = cover
     ? `<a href="${esc(link)}" style="display:block;text-decoration:none">${imageTag(cover, label, { width: c.inner, radius: IMG_RADIUS.l, base: c.base })}</a>`
-    : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" bgcolor="#0E1024" height="220" style="background-color:#0E1024;height:220px;border-radius:12px;text-align:center"><a href="${esc(link)}" style="display:inline-block;color:#FFFFFF;text-decoration:none;font-size:46px;line-height:1">▶</a></td></tr></table>`;
+    : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" valign="middle" bgcolor="#0A0B1C" height="220" style="background-color:#0A0B1C;height:220px;border-radius:12px;text-align:center"><a href="${esc(link)}" style="display:inline-block;color:#FFFFFF;text-decoration:none;font-size:46px;line-height:1">▶</a></td></tr></table>`;
   const caption = b.caption?.trim() ? `<br><span style="font-size:13px;color:${mixHex(c.s.text, c.s.content, 0.35)}">${esc(b.caption)}</span>` : "";
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px"><tr><td align="center">${picture}</td></tr>` +

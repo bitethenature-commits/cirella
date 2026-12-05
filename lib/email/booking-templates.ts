@@ -9,7 +9,7 @@ import { layout } from "./templates";
 import { richToEmailHtml } from "./rich-html";
 import { et } from "@/lib/i18n/email";
 
-const muted = (s: string) => `<span style="color:#A99FC2;font-size:13px">${s}</span>`;
+const muted = (s: string) => `<span style="color:#ABA6BC;font-size:13px">${s}</span>`;
 const note = (s?: string | null) => (s ? p(muted(esc(s))) : "");
 
 /** Tabla sencilla etiqueta / valor (datos para la lectura). */
@@ -18,7 +18,7 @@ export function detailsTable(lines: { label: string; value: string }[]) {
   return `<table role="presentation" style="width:100%;border-collapse:collapse;margin:4px 0 14px;font-size:14px">${lines
     .map(
       (l) =>
-        `<tr><td style="padding:6px 10px 6px 0;color:#A99FC2;vertical-align:top;white-space:nowrap">${esc(et(l.label))}</td><td style="padding:6px 0;color:#F4EBD8;white-space:pre-line">${esc(l.value)}</td></tr>`,
+        `<tr><td style="padding:6px 10px 6px 0;color:#ABA6BC;vertical-align:top;white-space:nowrap">${esc(et(l.label))}</td><td style="padding:6px 0;color:#F4EBD8;white-space:pre-line">${esc(l.value)}</td></tr>`,
     )
     .join("")}</table>`;
 }
@@ -118,7 +118,7 @@ export function manualSessionEmail(o: {
     (o.when && o.meetingUrl ? p(`${esc(o.meetingLabel ?? et("Enlace de la videollamada"))}: <a href="${esc(o.meetingUrl)}">${esc(o.meetingUrl)}</a>`) : "") +
     (o.intakeUrl ? p(et("<strong>Completa tus datos para la lectura.</strong> <a href=\"{intakeUrl}\">Enviar mis datos</a>", { intakeUrl: esc(o.intakeUrl) })) : "") +
     (o.when ? p(muted(et("Si no te viene bien, puedes elegir otra fecha desde el enlace (hasta 24 horas antes)."))) : "") +
-    (o.icsUrl ? p(et("<a href=\"{icsUrl}\" style=\"color:#D9BF8C\">Añadir a mi calendario</a>", { icsUrl: esc(o.icsUrl) })) : "");
+    (o.icsUrl ? p(et("<a href=\"{icsUrl}\" style=\"color:#d6bc88\">Añadir a mi calendario</a>", { icsUrl: esc(o.icsUrl) })) : "");
   return {
     subject,
     html: layout({ brand: o.creatorName, title: o.when ? et("Tienes una sesión reservada") : et("Elige fecha para tu sesión"), body, cta: { label: o.when ? et("Ver mi sesión") : et("Elegir fecha"), url: o.url }, afterCta: note(o.linkNote) }),

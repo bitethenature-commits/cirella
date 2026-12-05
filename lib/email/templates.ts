@@ -11,6 +11,8 @@ import { legalTextToPlain } from "../legal-templates";
 import { orderRef } from "../order-ref";
 import { siteMode, type SiteMode } from "../site-mode";
 import { esc, MAIL, p } from "./html";
+import { webFontsLink } from "./design-layout";
+import { EMAIL_FONTS } from "../email-blocks";
 import { richToEmailHtml } from "./rich-html";
 import { et, mailLocale } from "@/lib/i18n/email";
 import type { Locale } from "@/lib/i18n/config";
@@ -28,7 +30,7 @@ export const AREA_LINK_TOKEN = "{{tu-area}}";
 /** Pie «Tu área: …/area» de la web personal (lo pone enqueueEmail en lugar de AREA_LINK_TOKEN). */
 export function areaLinkFooter(appUrl: string, locale: Locale = "es") {
   const url = `${appUrl}/area`;
-  return `<p style="font-size:13px;color:#A99FC2;margin:20px 4px 0;line-height:1.6">${tr(locale, "Tu área:")} <a href="${esc(url)}" style="color:#E8DFCB">${esc(url.replace(/^https?:\/\//, ""))}</a></p>`;
+  return `<p style="font-size:13px;color:#ABA6BC;margin:20px 4px 0;line-height:1.6">${tr(locale, "Tu área:")} <a href="${esc(url)}" style="color:#E4DAC6">${esc(url.replace(/^https?:\/\//, ""))}</a></p>`;
 }
 
 /** Nombre de la marca y pie por defecto de los emails según el modo del sitio. Puro. */
@@ -63,8 +65,11 @@ export function layout(opts: {
   const branding = emailBranding(siteMode());
   const brand = esc(opts.brand ?? branding.name);
   const footer = opts.footer ?? branding.footer;
-  const serif = "Georgia,'Times New Roman',serif";
-  const sans = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
+  // Las letras de la web: Cormorant Garamond para los títulos y Manrope para el texto (Apple Mail, el iPhone y
+  // Thunderbird las enseñan; Gmail y Outlook, Georgia y la del sistema).
+  const serif = EMAIL_FONTS.cormorant.stack;
+  const sans = EMAIL_FONTS.manrope.stack;
+  const fonts = webFontsLink(["cormorant", "manrope"]);
   // El botón: oro con letras de noche, en mayúsculas espaciadas (con su tabla para Outlook).
   const cta = opts.cta
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:30px auto 8px"><tr><td align="center" bgcolor="${MAIL.gold}" style="border-radius:999px;background:${MAIL.gold}"><a href="${esc(opts.cta.url)}" style="display:inline-block;padding:14px 30px;border-radius:999px;font-family:${sans};font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${MAIL.btnText};text-decoration:none">${esc(opts.cta.label)}</a></td></tr></table>`
@@ -78,7 +83,8 @@ export function layout(opts: {
     : "";
   return `<!doctype html><html lang="${mailLocale()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light">
-<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{color:${MAIL.gold}}strong{color:${MAIL.strong}}@media (max-width:560px){.mail-card{padding:30px 20px!important}.mail-outer{padding:28px 10px!important}}</style>
+${fonts ? `<!--[if !mso]><!-->${fonts}<!--<![endif]-->
+` : ""}<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{color:${MAIL.gold}}strong{color:${MAIL.strong}}@media (max-width:560px){.mail-card{padding:30px 20px!important}.mail-outer{padding:28px 10px!important}}</style>
 </head><body style="margin:0;padding:0;background:${MAIL.bg};font-family:${sans};color:${MAIL.text}" bgcolor="${MAIL.bg}">
 ${pre}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.bg}" style="background:${MAIL.bg}"><tr><td class="mail-outer" align="center" style="padding:44px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin:0 auto">
@@ -102,7 +108,7 @@ ${siteMode() === "personal" && opts.areaLink !== false ? `<tr><td align="center"
 
 
 /** Nota en gris bajo el botón (p. ej. «Este enlace es personal…» de los enlaces personales). */
-const note = (s?: string | null) => (s ? p(`<span style="color:#A99FC2;font-size:13px">${esc(s)}</span>`) : "");
+const note = (s?: string | null) => (s ? p(`<span style="color:#ABA6BC;font-size:13px">${esc(s)}</span>`) : "");
 
 export function magicLinkEmail(o: { url: string; creatorName?: string; purpose?: "LOGIN" | "VERIFY_SIGNUP" | "REGISTER"; name?: string | null; via?: "portal" | "carta" }) {
   // Desde el candado del Portal de Noticias: confirma la newsletter, crea (o abre) su cuenta y entra.
@@ -241,7 +247,7 @@ export function purchaseReceiptEmail(o: {
   introHtml?: string | null;
 }) {
   const row = (label: string, value: string) =>
-    `<tr><td style="padding:8px 0;color:#A99FC2;border-top:1px solid #3A3354;vertical-align:top">${label}</td><td style="padding:8px 0;text-align:right;border-top:1px solid #3A3354">${value}</td></tr>`;
+    `<tr><td style="padding:8px 0;color:#ABA6BC;border-top:1px solid #2C2D48;vertical-align:top">${label}</td><td style="padding:8px 0;text-align:right;border-top:1px solid #2C2D48">${value}</td></tr>`;
   const legal =
     (o.waiver
       ? p(
@@ -258,10 +264,10 @@ export function purchaseReceiptEmail(o: {
       : "") +
     (o.changePolicy ? p(`<span style="font-size:13px">${esc(o.changePolicy)}</span>`) : "") +
     (o.legalUrl
-      ? p(et("<span style=\"font-size:13px\">Condiciones aceptadas: <a href=\"{legalUrl}\" style=\"color:#E8DFCB\">ver la versión que aceptaste</a></span>", { legalUrl: esc(o.legalUrl) }))
+      ? p(et("<span style=\"font-size:13px\">Condiciones aceptadas: <a href=\"{legalUrl}\" style=\"color:#E4DAC6\">ver la versión que aceptaste</a></span>", { legalUrl: esc(o.legalUrl) }))
       : "");
   const appendix = o.conditions
-    ? `<div style="font-size:11px;line-height:1.5;color:#A99FC2;white-space:pre-wrap;border-top:1px solid #3A3354;margin-top:24px;padding-top:12px">${esc(
+    ? `<div style="font-size:11px;line-height:1.5;color:#ABA6BC;white-space:pre-wrap;border-top:1px solid #2C2D48;margin-top:24px;padding-top:12px">${esc(
         `CONDICIONES DE VENTA\n\n${legalTextToPlain(o.conditions.terms)}\n\nCAMBIOS Y REEMBOLSOS\n\n${legalTextToPlain(o.conditions.refunds)}`,
       )}</div>`
     : "";
@@ -273,9 +279,9 @@ export function purchaseReceiptEmail(o: {
       body:
         (o.introHtml || p(et("Hola{name}, gracias por tu compra.", { name: o.name ? ` ${esc(o.name)}` : "" }))) +
         `<table style="width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:14px">
-          <tr><td style="padding:8px 0;color:#A99FC2">Producto</td><td style="padding:8px 0;text-align:right">${esc(o.productTitle)}</td></tr>
-          <tr><td style="padding:8px 0;color:#A99FC2;border-top:1px solid #3A3354">Total</td><td style="padding:8px 0;text-align:right;border-top:1px solid #3A3354"><strong>${esc(o.amount)}</strong></td></tr>
-          <tr><td style="padding:8px 0;color:#A99FC2;border-top:1px solid #3A3354">${et("Pedido")}</td><td style="padding:8px 0;text-align:right;border-top:1px solid #3A3354;font-family:monospace;font-size:12px">${esc(orderRef(o.orderId))}</td></tr>
+          <tr><td style="padding:8px 0;color:#ABA6BC">Producto</td><td style="padding:8px 0;text-align:right">${esc(o.productTitle)}</td></tr>
+          <tr><td style="padding:8px 0;color:#ABA6BC;border-top:1px solid #2C2D48">Total</td><td style="padding:8px 0;text-align:right;border-top:1px solid #2C2D48"><strong>${esc(o.amount)}</strong></td></tr>
+          <tr><td style="padding:8px 0;color:#ABA6BC;border-top:1px solid #2C2D48">${et("Pedido")}</td><td style="padding:8px 0;text-align:right;border-top:1px solid #2C2D48;font-family:monospace;font-size:12px">${esc(orderRef(o.orderId))}</td></tr>
 
           ${o.seller ? row(et("Vende"), [o.seller.line, o.seller.address, o.seller.email].filter(Boolean).map(esc).join("<br>")) : ""}
         </table>` +
@@ -285,7 +291,7 @@ export function purchaseReceiptEmail(o: {
       cta: { label: o.course ? et("Empezar el curso") : et("Acceder a mi contenido"), url: o.accountUrl },
       afterCta:
         note(o.linkNote) +
-        (o.receiptUrl ? p(`<a href="${esc(o.receiptUrl)}" style="color:#E8DFCB;font-size:14px">${et("Ver el detalle de tu compra")}</a>`) : "") +
+        (o.receiptUrl ? p(`<a href="${esc(o.receiptUrl)}" style="color:#E4DAC6;font-size:14px">${et("Ver el detalle de tu compra")}</a>`) : "") +
         legal +
         appendix,
     }),
@@ -338,7 +344,7 @@ export function accessGrantedEmail(o: {
         note(o.linkNote) +
         (o.newsletterUrl
           ? p(et("Marcaste que quieres recibir las novedades de {creatorName} por email. Confírmalo aquí (si no lo pediste tú, no hagas nada y no recibirás ninguna):", { creatorName: esc(o.creatorName) })) +
-            p(et("<a href=\"{newsletterUrl}\" style=\"color:#D9BF8C;font-weight:600\">Confirmar que quiero recibir novedades</a>", { newsletterUrl: esc(o.newsletterUrl) }))
+            p(et("<a href=\"{newsletterUrl}\" style=\"color:#d6bc88;font-weight:600\">Confirmar que quiero recibir novedades</a>", { newsletterUrl: esc(o.newsletterUrl) }))
           : ""),
     }),
   };
@@ -371,7 +377,7 @@ export function bookingConfirmedEmail(o: {
 }) {
   const extra =
     (o.intakeUrl ? p(et("<strong>Completa tus datos para la lectura.</strong> <a href=\"{intakeUrl}\">Enviar mis datos</a>", { intakeUrl: esc(o.intakeUrl) })) : "") +
-    (o.icsUrl ? p(et("<a href=\"{icsUrl}\" style=\"color:#D9BF8C\">Añadir a mi calendario</a>", { icsUrl: esc(o.icsUrl) })) : "");
+    (o.icsUrl ? p(et("<a href=\"{icsUrl}\" style=\"color:#d6bc88\">Añadir a mi calendario</a>", { icsUrl: esc(o.icsUrl) })) : "");
   return {
     subject:
       o.variant === "moved" && o.when
@@ -427,7 +433,7 @@ export function sessionReminderEmail(o: {
 export function newSaleCreatorEmail(o: { productTitle: string; amount: string; buyer: string; url: string; details?: { label: string; value: string }[] }) {
   const rows = o.details?.length
     ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin:4px 0 14px;font-size:14px">${o.details
-        .map((l) => `<tr><td style="padding:6px 10px 6px 0;color:#A99FC2;vertical-align:top">${esc(l.label)}</td><td style="padding:6px 0;white-space:pre-line">${esc(l.value)}</td></tr>`)
+        .map((l) => `<tr><td style="padding:6px 10px 6px 0;color:#ABA6BC;vertical-align:top">${esc(l.label)}</td><td style="padding:6px 0;white-space:pre-line">${esc(l.value)}</td></tr>`)
         .join("")}</table>`
     : "";
   return {
@@ -476,7 +482,7 @@ export function abandonedCheckoutEmail(o: { creatorName: string; productTitle: s
         ? richToEmailHtml(o.message, o.messageFormat)
         : p(esc(et("Vimos que empezaste a comprar {productTitle} pero no terminaste. Si tuviste alguna duda, responde a este email.", { productTitle: o.productTitle }))),
       cta: { label: et("Completar mi compra"), url: o.url },
-      footer: et("Te escribimos porque empezaste una compra con {creatorName}. ¿No quieres más recordatorios así? <a href=\"{optOutUrl}\" style=\"color:#A99FC2\">Darme de baja</a>.", { creatorName: esc(o.creatorName), optOutUrl: esc(o.optOutUrl) }),
+      footer: et("Te escribimos porque empezaste una compra con {creatorName}. ¿No quieres más recordatorios así? <a href=\"{optOutUrl}\" style=\"color:#ABA6BC\">Darme de baja</a>.", { creatorName: esc(o.creatorName), optOutUrl: esc(o.optOutUrl) }),
     }),
   };
 }
@@ -490,7 +496,7 @@ export function payoutActiveEmail(o: { name: string; panelUrl: string }) {
       title: et("Todo listo, {name}", { name: o.name }),
       body:
         p(et("Stripe ha verificado tu cuenta de cobro: desde ahora tus clientas ya pueden comprar y el dinero de cada venta llega a tu banco automáticamente.")) +
-        p(et("<span style=\"color:#A99FC2;font-size:13px\">El primer ingreso suele tardar unos 7 días; después, Stripe te transfiere a diario.</span>")),
+        p(et("<span style=\"color:#ABA6BC;font-size:13px\">El primer ingreso suele tardar unos 7 días; después, Stripe te transfiere a diario.</span>")),
       cta: { label: et("Ver mis cobros"), url: o.panelUrl },
     }),
   };
@@ -572,7 +578,7 @@ export function disputeOpenedEmail(o: { productTitle: string; amount: string; bu
 
 /** Pie de los avisos de la comunidad: por qué le llega y cómo dejar de recibirlos (un clic). */
 function communityFooter(membershipTitle: string, optOutUrl: string) {
-  return et("Recibes este aviso porque eres miembro de «{membershipTitle}». ¿No quieres más avisos de publicaciones? <a href=\"{optOutUrl}\" style=\"color:#A99FC2\">Darme de baja</a>.", { membershipTitle: esc(membershipTitle), optOutUrl: esc(optOutUrl) });
+  return et("Recibes este aviso porque eres miembro de «{membershipTitle}». ¿No quieres más avisos de publicaciones? <a href=\"{optOutUrl}\" style=\"color:#ABA6BC\">Darme de baja</a>.", { membershipTitle: esc(membershipTitle), optOutUrl: esc(optOutUrl) });
 }
 
 /**
@@ -596,7 +602,7 @@ export function memberPostEmail(o: {
       brand: o.creatorName,
       title: o.postTitle,
       body:
-        p(`<span style="color:#A99FC2;font-size:13px">${esc(o.kindLabel ? `${o.kindLabel} · ` : "")}${esc(o.creatorName)} ha publicado en «${esc(o.membershipTitle)}»</span>`) +
+        p(`<span style="color:#ABA6BC;font-size:13px">${esc(o.kindLabel ? `${o.kindLabel} · ` : "")}${esc(o.creatorName)} ha publicado en «${esc(o.membershipTitle)}»</span>`) +
         (o.excerpt ? p(esc(o.excerpt)) : "") +
         (o.attachments ? p(`<strong>${esc(o.attachments)}</strong>`) : ""),
       cta: { label: et("Leer la publicación"), url: o.url },
@@ -862,8 +868,8 @@ export function moonCircleReminderEmail(o: {
   const moon = o.sky
     ? `<div style="margin:22px 0;padding:22px 18px;border:1px solid ${MAIL.goldLine};border-radius:18px;background:${MAIL.box};text-align:center">` +
       `<p style="margin:0;font-size:34px;line-height:1">${esc(o.sky.glyph)}</p>` +
-      `<p style="margin:10px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:21px;color:${MAIL.head}">${esc(o.sky.title)}</p>` +
-      `<p style="margin:8px 0 0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;line-height:1.6;color:${MAIL.gold}">${esc(o.sky.phrase)}</p></div>`
+      `<p style="margin:10px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;color:${MAIL.head}">${esc(o.sky.title)}</p>` +
+      `<p style="margin:8px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;line-height:1.6;color:${MAIL.gold}">${esc(o.sky.phrase)}</p></div>`
     : "";
   return {
     subject: o.sky ? et("Mañana nos vemos bajo la {title} ✦", { title: o.sky.title }) : `Recordatorio: ${o.productTitle}`,
@@ -893,7 +899,7 @@ export function sessionThanksEmail(o: { name?: string | null; creatorName: strin
         o.introHtml ||
         p(et("Ha sido un regalo compartir <strong>{productTitle}</strong> contigo. Tómate unos días para dejar que se asiente todo lo que vimos.", { productTitle: esc(o.productTitle) })) +
           p(et("Si te apetece, respóndeme a este email y cuéntame cómo te has quedado: lo leo yo, con calma.")) +
-          `<p style="margin:22px 0 0;font-family:Georgia,serif;font-style:italic;font-size:18px;color:${MAIL.gold}">Un abrazo, ${esc(o.creatorName.split(" ")[0])}</p>`,
+          `<p style="margin:22px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:18px;color:${MAIL.gold}">Un abrazo, ${esc(o.creatorName.split(" ")[0])}</p>`,
       cta: { label: et("Ver lo mío"), url: o.url },
     }),
   };

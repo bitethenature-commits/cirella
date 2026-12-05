@@ -41,6 +41,7 @@ export const EMAIL_FONTS = {
   system: { label: "La del móvil", stack: "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif", web: null },
   trebuchet: { label: "Trebuchet", stack: "'Trebuchet MS',Helvetica,Arial,sans-serif", web: null },
   playfair: { label: "Playfair Display", stack: "'Playfair Display',Georgia,serif", web: "Playfair+Display:ital,wght@0,400;0,700;1,400" },
+  manrope: { label: "Manrope", stack: "Manrope,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif", web: "Manrope:wght@400;600" },
   cormorant: { label: "Cormorant", stack: "'Cormorant Garamond',Georgia,serif", web: "Cormorant+Garamond:ital,wght@0,500;0,700;1,500" },
   lora: { label: "Lora", stack: "Lora,Georgia,serif", web: "Lora:ital,wght@0,400;0,700;1,400" },
   montserrat: { label: "Montserrat", stack: "Montserrat,Helvetica,Arial,sans-serif", web: "Montserrat:wght@400;600;700" },
@@ -85,20 +86,20 @@ export type EmailStyle = {
 
 /** El estilo de siempre: los emails guardados antes de existir el estilo salen igual. */
 export const DEFAULT_EMAIL_STYLE: EmailStyle = {
-  bg: "#0D0B24",
-  content: "#17143A",
-  text: "#E8DFCB",
-  heading: "#F3E3BF",
-  link: "#D9BF8C",
-  accent: "#D9BF8C",
-  headingFont: "georgia",
-  bodyFont: "system",
+  bg: "#0a0b1c",
+  content: "#12132a",
+  text: "#E4DAC6",
+  heading: "#EDD7A6",
+  link: "#d6bc88",
+  accent: "#d6bc88",
+  headingFont: "cormorant",
+  bodyFont: "manrope",
   radius: "l",
   width: 600,
   pattern: "none",
-  patternColor: "#D9BF8C",
+  patternColor: "#d6bc88",
   patternStrength: "m",
-  bubble: "#211D49",
+  bubble: "#1C1D3A",
   bubblePattern: "none",
   cornerPattern: "none",
   cornerPos: "tr",
@@ -289,7 +290,7 @@ const blockSchema = z.discriminatedUnion("t", [
     t: z.literal("hero"),
     image: imagePath("Sube la foto de fondo desde aquí").catch(""),
     alt: z.string().trim().max(200).catch(""),
-    overlay: color("#0E1024"),
+    overlay: color("#0A0B1C"),
     opacity: z.number().int().min(0).max(90).catch(40),
     title: shortText(120, "El título de la portada admite 120 caracteres"),
     subtitle: shortText(240, "El subtítulo admite 240 caracteres"),
@@ -310,7 +311,7 @@ const blockSchema = z.discriminatedUnion("t", [
     title: shortText(120, "El título del destacado admite 120 caracteres"),
     body: z.string().max(2000, "El texto del destacado admite 2000 caracteres"),
     bg: color("#F4EFFC"),
-    accent: color("#6B58C4"),
+    accent: color("#9C7A45"),
     border: z.enum(["left", "box", "none"]).catch("left"),
     color: optColor,
   }),
@@ -555,7 +556,7 @@ export function blockContrastPairs(b: EmailBlock, s: EmailStyle): { what: string
 export function buttonColors(b: { style?: "pill" | "filled" | "outline"; bg?: string; color?: string }, s: EmailStyle) {
   const bg = hexOr(b.bg, s.accent);
   const outline = (b.style ?? "pill") === "outline";
-  const fg = outline ? hexOr(b.color, bg) : hexOr(b.color, textOn(bg, "#0E1024", "#F6F1E7"));
+  const fg = outline ? hexOr(b.color, bg) : hexOr(b.color, textOn(bg, "#0A0B1C", "#F2ECDF"));
   return { bg, fg, outline };
 }
 

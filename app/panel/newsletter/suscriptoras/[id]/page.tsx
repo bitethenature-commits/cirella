@@ -69,7 +69,7 @@ export default async function SubscriberCard({ params }: { params: Promise<{ id:
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-serif text-xl"><UserRound className="h-5 w-5 text-[#d9bf8c]" strokeWidth={1.5} />{" "}<Tr s={"Datos"} /></h2>
+          <h2 className="mb-4 flex items-center gap-2 font-serif text-xl"><UserRound className="h-5 w-5 text-[#d6bc88]" strokeWidth={1.5} />{" "}<Tr s={"Datos"} /></h2>
           <div className="mb-4 flex items-center gap-3">
             <PersonDot name={s.name} email={s.email} />
             <div className="min-w-0 text-sm">
@@ -89,7 +89,7 @@ export default async function SubscriberCard({ params }: { params: Promise<{ id:
         </section>
 
         <section className="card p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-serif text-xl"><ShieldCheck className="h-5 w-5 text-[#d9bf8c]" strokeWidth={1.5} />{" "}<Tr s={"Consentimiento"} /></h2>
+          <h2 className="mb-4 flex items-center gap-2 font-serif text-xl"><ShieldCheck className="h-5 w-5 text-[#d6bc88]" strokeWidth={1.5} />{" "}<Tr s={"Consentimiento"} /></h2>
           <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[9rem_1fr]">
             <dt className="text-muted"><Tr s={"Estado"} /></dt>
             <dd><Tr s={STATUS_LABEL[status] ?? s.status} /></dd>
@@ -126,7 +126,7 @@ export default async function SubscriberCard({ params }: { params: Promise<{ id:
       </div>
 
       <section className="card mt-5 p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-serif text-xl"><Activity className="h-5 w-5 text-[#d9bf8c]" strokeWidth={1.5} />{" "}<Tr s={"Actividad"} /></h2>
+        <h2 className="mb-1 flex items-center gap-2 font-serif text-xl"><Activity className="h-5 w-5 text-[#d6bc88]" strokeWidth={1.5} />{" "}<Tr s={"Actividad"} /></h2>
         <p className="mb-4 text-sm text-muted">
           {received.length}{" "}<Tr s={"newsletter"} /><Tr s={received.length === 1 ? "" : "s"} /> · {delivered}{" "}<Tr s={"enviada"} /><Tr s={delivered === 1 ? "" : "s"} /> · {clicks}{" "}<Tr s={"con clic"} /><span className="text-faint">{" "}<Tr s={"(los clics solo se miden si los activas en Resend)"} /></span>
         </p>

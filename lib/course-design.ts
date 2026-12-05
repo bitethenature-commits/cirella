@@ -149,12 +149,12 @@ const T = (key: string, name: string, look: Partial<CourseLook>): CourseTemplate
 
 export const COURSE_TEMPLATES: CourseTemplate[] = [
   T("area", "Como su área", {}),
-  T("noche", "Noche dorada", { page: "#0D0C22", page2: "#1E1340", accent: "#D4B57A", decor: "stars", fontTitle: "cormorant" }),
+  T("noche", "Noche dorada", { page: "#0D0C22", page2: "#1E1340", accent: "#d6bc88", decor: "stars", fontTitle: "cormorant" }),
   T("aurora", "Aurora violeta", { page: "#1E1340", page2: "#0B1A33", accent: "#B8A5F0", decor: "aurora", fontTitle: "cinzel" }),
   T("luna", "Luna de plata", { page: "#0B1A33", accent: "#C8CCD6", decor: "moon", fontTitle: "italiana" }),
   T("bosque", "Bosque sagrado", { page: "#0F2420", page2: "#0D0C22", accent: "#9CC3A0", decor: "fireflies", fontTitle: "marcellus" }),
   T("velas", "Vino y velas", { page: "#2A0F1E", accent: "#E2A99B", decor: "candles", fontTitle: "playfair" }),
-  T("polvo", "Polvo de oro", { page: "#18181B", accent: "#D4B57A", decor: "golddust", geo: "flower", geoPos: "center", geoOpacity: 10, geoSpin: true, fontTitle: "cinzeldeco" }),
+  T("polvo", "Polvo de oro", { page: "#18181B", accent: "#d6bc88", decor: "golddust", geo: "flower", geoPos: "center", geoOpacity: 10, geoSpin: true, fontTitle: "cinzeldeco" }),
   T("crema", "Crema y oro", { page: "#F6EFE3", accent: "#B8653F", decor: "grain", fontTitle: "cormorant", fontText: "lora" }),
   T("rosa", "Rosa empolvado", { page: "#F8E8EA", page2: "#F6EFE3", accent: "#8E4A7E", decor: "petals", fontTitle: "dmserif" }),
   T("salvia", "Salvia", { page: "#E7EFE6", accent: "#6F8766", decor: "leaves", fontTitle: "marcellus", fontText: "nunito" }),

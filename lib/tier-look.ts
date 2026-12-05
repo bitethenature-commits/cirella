@@ -45,8 +45,8 @@ export const TIER_FRAME_INFO: Record<TierFrame, { label: string; hint: string }>
 };
 
 /** Los colores que no dependen del paisaje (los de siempre). */
-export const TIER_GOLD = "#D4B57A";
-export const TIER_TEXT = "#F1EBDF";
+export const TIER_GOLD = "#d6bc88";
+export const TIER_TEXT = "#f2ecdf";
 
 export type TierLook = {
   scene: TierScene;

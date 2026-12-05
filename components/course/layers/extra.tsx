@@ -175,7 +175,7 @@ export function Stone({ p, x, y, w, h, glyph, on, label }: { p: string; x: numbe
       <path d={`M${x + rx * 0.2} ${y - ry * 0.88}q${rx * 0.25} ${ry * 0.3} ${rx * 0.55} ${ry * 0.42}`} fill="none" stroke="#9C8058" strokeOpacity="0.28" strokeWidth="0.6" strokeLinecap="round" pointerEvents="none" />
       <path d={d} fill={`url(#${p}boneEdge)`} pointerEvents="none" />
       <ellipse cx={x - rx * 0.3} cy={y - ry * 0.48} rx={rx * 0.42} ry={ry * 0.2} fill={`url(#${p}boneGloss)`} opacity="0.8" transform={`rotate(-14 ${x - rx * 0.3} ${y - ry * 0.48})`} pointerEvents="none" />
-      <path d={d} fill="none" stroke={on ? "#D4B57A" : "#7A6142"} strokeOpacity={on ? 1 : 0.45} strokeWidth={on ? 1.6 : 0.6} pointerEvents="none" />
+      <path d={d} fill="none" stroke={on ? "#d6bc88" : "#7A6142"} strokeOpacity={on ? 1 : 0.45} strokeWidth={on ? 1.6 : 0.6} pointerEvents="none" />
       {/* La runa grabada: la luz en el labio de abajo, la sombra arriba y la tinta (u oro) en el surco. */}
       <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight="700" fill="#FFFFFF" opacity="0.75" pointerEvents="none" transform="translate(0.5 0.9)">
         <Tr s={glyph} />

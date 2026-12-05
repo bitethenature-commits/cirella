@@ -256,7 +256,7 @@ export function ProductForm({
                     key={m}
                     className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm transition ${access === m ? "border-ink bg-white ring-1 ring-ink" : "border-line bg-white hover:border-ink/30"}`}
                   >
-                    <input type="radio" name="accessModeChoice" value={m} checked={access === m} onChange={() => setAccess(m)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0E1024]" />
+                    <input type="radio" name="accessModeChoice" value={m} checked={access === m} onChange={() => setAccess(m)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0A0B1C]" />
                     <span>
                       <span className="block font-semibold"><Tr s={optionLabel(m)} /></span>
                       <span className="mt-1 block text-xs text-muted"><Tr s={optionHint(m)} /></span>
@@ -318,7 +318,7 @@ export function ProductForm({
             {isMembership && (
               <label className="flex items-start gap-2.5 rounded-2xl border border-line bg-paper p-3 text-sm sm:col-span-2">
                 <input type="hidden" name="pagedReadingField" value="1" />
-                <input type="checkbox" name="pagedReading" defaultChecked={product.pagedReading} className="mt-0.5 h-4 w-4 accent-[#0E1024]" />
+                <input type="checkbox" name="pagedReading" defaultChecked={product.pagedReading} className="mt-0.5 h-4 w-4 accent-[#0A0B1C]" />
                 <span>
                   <span className="font-semibold"><Tr s={"Lectura a página entera"} /></span>
                   <span className="block text-xs text-muted"><Tr s={"Para textos largos con fotos: cada publicación se lee como una página, con «Anterior» y «Siguiente», un calendario para ir a una fecha y «Guardar» (sale en sus Favoritos, la estrella del menú)."} /></span>
@@ -344,7 +344,7 @@ export function ProductForm({
           <div className="rounded-2xl border border-line bg-paper p-4" id="oferta">
             <input type="hidden" name="saleForm" value="1" />
             <label className="flex items-center gap-2.5 text-sm font-semibold">
-              <input type="checkbox" name="saleOn" checked={saleOn} onChange={(e) => setSaleOn(e.target.checked)} className="h-4 w-4 accent-[#0E1024]" /><Tr s={"Poner en oferta"} /></label>
+              <input type="checkbox" name="saleOn" checked={saleOn} onChange={(e) => setSaleOn(e.target.checked)} className="h-4 w-4 accent-[#0A0B1C]" /><Tr s={"Poner en oferta"} /></label>
             {saleOn && (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -479,7 +479,7 @@ export function ProductForm({
                 <input type="hidden" name="bufferMin" value={product.bufferMin ?? 15} />
                 <input type="hidden" name="minNoticeHours" value={0} />
                 <label className="flex items-center gap-2.5 text-sm sm:col-span-2">
-                  <input type="checkbox" name="moonCircle" defaultChecked={product.moonCircle} className="h-4 w-4 accent-[#0E1024]" /><Tr s={"Es un círculo de la luna (sale en tu portada para apuntarse sin ser miembro)"} /></label>
+                  <input type="checkbox" name="moonCircle" defaultChecked={product.moonCircle} className="h-4 w-4 accent-[#0A0B1C]" /><Tr s={"Es un círculo de la luna (sale en tu portada para apuntarse sin ser miembro)"} /></label>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">

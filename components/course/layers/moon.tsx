@@ -157,11 +157,11 @@ function GlassSector({ i, r1, r2, on, mine, hue, children, ...rest }: { i: numbe
     <g {...rest}>
       <path
         d={sector(i * 30, i * 30 + 30, r1, r2)}
-        fill={on ? "rgb(212 181 122 / .24)" : mine ? "rgb(212 181 122 / .12)" : hue ? `${hue}${i % 2 ? "1c" : "2a"}` : i % 2 ? "rgb(255 255 255 / .03)" : "rgb(255 255 255 / .06)"}
-        stroke={on ? "#D4B57A" : "rgb(255 255 255 / .14)"}
+        fill={on ? "rgb(214 188 136 / .24)" : mine ? "rgb(214 188 136 / .12)" : hue ? `${hue}${i % 2 ? "1c" : "2a"}` : i % 2 ? "rgb(255 255 255 / .03)" : "rgb(255 255 255 / .06)"}
+        stroke={on ? "#d6bc88" : "rgb(255 255 255 / .14)"}
         strokeWidth={on ? 1 : 0.8}
       />
-      {on && <path d={sector(i * 30 + 1, i * 30 + 29, r2 - 2, r2)} fill="#D4B57A" />}
+      {on && <path d={sector(i * 30 + 1, i * 30 + 29, r2 - 2, r2)} fill="#d6bc88" />}
       {children}
     </g>
   );
@@ -233,7 +233,7 @@ export function MoonDiagram({ layer, selected, mine, tap, ctx }: DiagramProps & 
           <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label={layer === "moon-nodes" ? t("Los nodos lunares") : t("La Luna en los 12 signos")}>
             <MoonDefs p={p} />
             <Stars w={340} h={340} n={40} />
-            <circle cx={C} cy={C} r="157" fill="rgb(212 181 122 / .04)" stroke="#D4B57A" strokeOpacity="0.6" strokeWidth="0.8" />
+            <circle cx={C} cy={C} r="157" fill="rgb(214 188 136 / .04)" stroke="#d6bc88" strokeOpacity="0.6" strokeWidth="0.8" />
             {SIGNS.map((s, i) => {
               const k = String(i);
               const on = sel === i;
@@ -299,7 +299,7 @@ export function MoonDiagram({ layer, selected, mine, tap, ctx }: DiagramProps & 
           <svg viewBox="0 0 340 340" className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label={t("La Luna en las 12 casas")}>
             <MoonDefs p={p} />
             <Stars w={340} h={340} n={40} />
-            <circle cx={C} cy={C} r="157" fill="rgb(212 181 122 / .04)" stroke="#D4B57A" strokeOpacity="0.6" strokeWidth="0.8" />
+            <circle cx={C} cy={C} r="157" fill="rgb(214 188 136 / .04)" stroke="#d6bc88" strokeOpacity="0.6" strokeWidth="0.8" />
             {HOUSES.map((h, i) => {
               const k = String(h.n);
               const on = selected === k;

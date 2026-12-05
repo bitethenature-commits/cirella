@@ -207,7 +207,7 @@ export default async function MembershipFeed({
                 aria-current={on ? "page" : undefined}
                 data-area-kind={k ? kindBase(k) : undefined}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur transition"
-                style={on ? { background: st ? `linear-gradient(135deg, ${st.color}, ${ka(st.color, "aa")})` : "linear-gradient(135deg, #F0D9A4, #C8A86E)", borderColor: st?.light ?? "#F0D9A4", color: st ? "#fff" : "#15122a", boxShadow: `0 0 24px -6px ${st?.color ?? "#D4B57A"}` } : { borderColor: st ? `${ka(st.light, "40")}` : "rgb(233 204 142 / .35)", color: st?.light ?? "#F0D9A4", background: "rgb(24 21 52 / .55)" }}
+                style={on ? { background: st ? `linear-gradient(135deg, ${st.color}, ${ka(st.color, "aa")})` : "linear-gradient(135deg, #F0D9A4, #C8A86E)", borderColor: st?.light ?? "#F0D9A4", color: st ? "#fff" : "#15122a", boxShadow: `0 0 24px -6px ${st?.color ?? "#d6bc88"}` } : { borderColor: st ? `${ka(st.light, "40")}` : "rgb(233 204 142 / .35)", color: st?.light ?? "#F0D9A4", background: "rgb(20 21 44 / .55)" }}
               >
                 {st ? <st.Icon className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />} {st ? st.plural : <AreaText k="feed.all" />}
               </FilterLink>

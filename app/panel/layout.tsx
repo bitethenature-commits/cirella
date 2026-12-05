@@ -36,7 +36,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const pretty = owner ? appHost() : `${appHost()}/${creator.username}`;
   const publicHref = owner ? "/" : `/${creator.username}`;
   const mark = brand.personal ? (
-    <span className="inline-flex" style={{ ["--c-accent" as string]: "#0E1024", ["--c-accent-text" as string]: "#F6F1E7" }}>
+    <span className="inline-flex" style={{ ["--c-accent" as string]: "#D6BC88", ["--c-accent-text" as string]: "#0A0B1C" }}>
       <Avatar src={brand.avatarUrl} name={brand.name} className="h-10 w-10 text-xs" sizes="40px" />
     </span>
   ) : (

@@ -257,7 +257,7 @@ export function PageCanva(props: Props) {
       notice={
         !published && (
           <p>
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e9cc8e] align-middle" aria-hidden /><Tr s={"Esta página aún no está publicada: con tu primer cambio se publica y ya se ve en tu web."} /></p>
+            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Esta página aún no está publicada: con tu primer cambio se publica y ya se ve en tu web."} /></p>
         )
       }
     >

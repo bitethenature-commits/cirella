@@ -53,7 +53,7 @@ export const CODON_RINGS: { id: string; name: string; keys: number[]; theme: str
 ];
 const RING_BY_ID = new Map(CODON_RINGS.map((r) => [r.id, r]));
 const ringOf = (n: number) => CODON_RINGS.find((r) => r.keys.includes(n))!;
-const RING_HUE = ["#E9CC8E", "#E07AA0", "#7FA3D6", "#9FD08A", "#C49BE8", "#E9A65B", "#7FD0C8"];
+const RING_HUE = ["#E8CF9C", "#E07AA0", "#7FA3D6", "#9FD08A", "#C49BE8", "#E9A65B", "#7FD0C8"];
 const ringHue = (id: string) => RING_HUE[CODON_RINGS.findIndex((r) => r.id === id) % RING_HUE.length];
 
 const SHADOW_FACES = {
@@ -449,7 +449,7 @@ function KeyWheel({
     // Con planetas (la llave de hoy), la rueda deja sitio fuera para que no toquen el zodiaco.
     <svg viewBox={bodies.length ? "-26 -26 392 392" : "0 0 340 340"} className="mx-auto block h-auto w-full max-w-[46rem] select-none" role="group" aria-label={t("La rueda de las 64 llaves")}>
       <NightDefs p={p} />
-      <circle cx={C} cy={C} r="160" fill="rgb(212 181 122 / .04)" stroke="#D4B57A" strokeOpacity="0.6" strokeWidth="0.8" />
+      <circle cx={C} cy={C} r="160" fill="rgb(214 188 136 / .04)" stroke="#d6bc88" strokeOpacity="0.6" strokeWidth="0.8" />
       {zodiac &&
         SIGNS.map((s, i) => {
           const g = pt(i * 30 + 15, 151);

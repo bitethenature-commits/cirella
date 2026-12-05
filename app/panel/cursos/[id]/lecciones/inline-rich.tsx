@@ -294,16 +294,16 @@ export function htmlToMd(root: HTMLElement): string {
 // ───────────── El texto que se escribe encima y su barra ─────────────
 
 const SIZES: PieceSize[] = ["s", "m", "l", "xl"];
-const TEXT_COLORS = ["#D4B57A", "#E2A99B", "#B8A5F0", "#9CC3A0", "#8FB8DE", "#F3EEE4", "#B8653F", "#2A2238"];
+const TEXT_COLORS = ["#d6bc88", "#E2A99B", "#B8A5F0", "#9CC3A0", "#8FB8DE", "#F3EEE4", "#B8653F", "#2A2238"];
 
 type Fmt = { b: boolean; i: boolean; block: string; ul: boolean; ol: boolean; link: string | null };
 const NO_FMT: Fmt = { b: false, i: false, block: "p", ul: false, ol: false, link: null };
 
 const tb =
-  "inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.75rem] font-semibold transition hover:bg-white/10 disabled:opacity-35 aria-pressed:bg-[#e9cc8e]/20 aria-pressed:text-[#f7e7bd]";
+  "inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.75rem] font-semibold transition hover:bg-white/10 disabled:opacity-35 aria-pressed:bg-[#E8CF9C]/20 aria-pressed:text-[#f7e7bd]";
 
 function Sep() {
-  return <span className="mx-0.5 h-5 w-px shrink-0 bg-[#e9cc8e]/25" aria-hidden />;
+  return <span className="mx-0.5 h-5 w-px shrink-0 bg-[#E8CF9C]/25" aria-hidden />;
 }
 
 /** Un botón de la barra: no se lleva el cursor del texto (así lo que está seleccionado sigue seleccionado). */
@@ -512,7 +512,7 @@ export function InlineRich({
             <div
               role="toolbar"
               aria-label={t("Formato del texto")}
-              className="flex flex-wrap items-center gap-0.5 rounded-2xl border border-[#e9cc8e]/45 bg-[#0e0e10]/95 p-1 text-[#f3e2b3] shadow-[0_12px_30px_-10px_rgb(0_0_0/.7)] backdrop-blur"
+              className="flex flex-wrap items-center gap-0.5 rounded-2xl border border-[#E8CF9C]/45 bg-[#0e0e10]/95 p-1 text-[#f3e2b3] shadow-[0_12px_30px_-10px_rgb(0_0_0/.7)] backdrop-blur"
             >
               <Tb on={fmt.block === "h3"} onClick={() => block("h3")} title={t("Título")}><Tr s={"Título"} /></Tb>
               <Tb on={fmt.block === "h4"} onClick={() => block("h4")} title={t("Subtítulo")}><Tr s={"Subtítulo"} /></Tb>
@@ -564,7 +564,7 @@ export function InlineRich({
             </div>
 
             {pop === "color" && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#e9cc8e]/45 bg-[#0e0e10]/95 p-2 shadow-lg">
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E8CF9C]/45 bg-[#0e0e10]/95 p-2 shadow-lg">
                 {TEXT_COLORS.map((c) => (
                   <button
                     key={c}
@@ -589,7 +589,7 @@ export function InlineRich({
 
             {pop === "link" && (
               <form
-                className="mt-1.5 flex w-[min(24rem,100%)] flex-wrap items-center gap-1.5 rounded-2xl border border-[#e9cc8e]/45 bg-[#0e0e10]/95 p-2 shadow-lg"
+                className="mt-1.5 flex w-[min(24rem,100%)] flex-wrap items-center gap-1.5 rounded-2xl border border-[#E8CF9C]/45 bg-[#0e0e10]/95 p-2 shadow-lg"
                 onSubmit={(e) => {
                   e.preventDefault();
                   applyLink();
@@ -614,7 +614,7 @@ export function InlineRich({
                   spellCheck={false}
                   placeholder="https://… o /mi-pagina"
                   aria-label={t("Adónde lleva el enlace")}
-                  className="h-8 min-w-0 flex-1 rounded-lg border border-[#e9cc8e]/35 bg-black/30 px-2.5 text-sm text-[#f3ecdd] outline-none placeholder:text-[#f3ecdd]/40 focus:border-[#e9cc8e]"
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-[#E8CF9C]/35 bg-black/30 px-2.5 text-sm text-[#f2ecdf] outline-none placeholder:text-[#f2ecdf]/40 focus:border-[#E8CF9C]"
                 />
                 <button type="submit" className={tb} title={t("Poner el enlace")} aria-label={t("Poner el enlace")}>
                   <Check className="h-4 w-4" />

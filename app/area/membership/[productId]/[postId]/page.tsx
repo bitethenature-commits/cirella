@@ -153,11 +153,11 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={cover.src} alt="" className="block aspect-[4/3] w-full object-cover" />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d0c22]" />
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0a0b1c]" />
             </>
           )}
         </div>
-        <header className="vip-hero relative isolate mx-3 -mt-16 overflow-hidden rounded-[2rem] px-6 py-9 text-center sm:mx-8 sm:-mt-24 sm:px-10 sm:py-12" style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(kindStyle(post.kind).color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(13 12 34 / .92))` }}>
+        <header className="vip-hero relative isolate mx-3 -mt-16 overflow-hidden rounded-[2rem] px-6 py-9 text-center sm:mx-8 sm:-mt-24 sm:px-10 sm:py-12" style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(kindStyle(post.kind).color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(10 11 28 / .92))` }}>
           <SacredFlower className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 opacity-25" />
           <div className="flex justify-center">
             <KindBadge kind={post.kind} big post={post} />

@@ -374,8 +374,8 @@ export function PortalForm({ item, linkTargets, moonDates, theme = null }: { ite
             <Star className={`h-4 w-4 ${featured ? "fill-current" : ""}`} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-[color:var(--n-ivory,#f1ebdf)]"><Tr s={"Principal"} /></span>
-            <span className="block text-xs text-[color:var(--n-muted,#a7a2c2)]"><Tr s={"Sale en grande arriba, en tu portada y en el panel."} /></span>
+            <span className="block font-semibold text-[color:var(--n-ivory,#f2ecdf)]"><Tr s={"Principal"} /></span>
+            <span className="block text-xs text-[color:var(--n-muted,#aba6bc)]"><Tr s={"Sale en grande arriba, en tu portada y en el panel."} /></span>
           </span>
           <span className={`h-6 w-11 shrink-0 rounded-full p-0.5 transition ${featured ? "bg-gold" : "bg-white/15"}`}>
             <span className={`block h-5 w-5 rounded-full bg-white transition ${featured ? "translate-x-5" : ""}`} />
@@ -396,16 +396,16 @@ export function PortalForm({ item, linkTargets, moonDates, theme = null }: { ite
                 role="radio"
                 aria-checked={on}
                 onClick={() => setStatus(value)}
-                className={`flex flex-col items-center gap-2 rounded-[1.4rem] border px-4 py-5 text-center transition ${on ? "border-[color:var(--n-gold,#e9cc8e)] bg-gold/[.12] shadow-[0_0_30px_-10px_rgb(212_181_122/.6)]" : "border-gold/25 hover:border-gold/50"}`}
+                className={`flex flex-col items-center gap-2 rounded-[1.4rem] border px-4 py-5 text-center transition ${on ? "border-[color:var(--n-gold,#E8CF9C)] bg-gold/[.12] shadow-[0_0_30px_-10px_rgb(212_181_122/.6)]" : "border-gold/25 hover:border-gold/50"}`}
               >
-                <SIcon className={`h-6 w-6 ${on ? "text-gold" : "text-[color:var(--n-muted,#a7a2c2)]"}`} />
-                <span className={`display text-[1.35rem] leading-none ${on ? "text-[color:var(--n-gold-pale,#f7e5b8)]" : "text-[color:var(--n-ivory,#f1ebdf)]"}`}><Tr s={label} /></span>
-                <span className="text-xs text-[color:var(--n-muted,#a7a2c2)]"><Tr s={hint} /></span>
+                <SIcon className={`h-6 w-6 ${on ? "text-gold" : "text-[color:var(--n-muted,#aba6bc)]"}`} />
+                <span className={`display text-[1.35rem] leading-none ${on ? "text-[color:var(--n-gold-pale,#f7e5b8)]" : "text-[color:var(--n-ivory,#f2ecdf)]"}`}><Tr s={label} /></span>
+                <span className="text-xs text-[color:var(--n-muted,#aba6bc)]"><Tr s={hint} /></span>
               </button>
             );
           })}
         </div>
-        <button type="submit" className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#c9a35f] via-[#e9cc8e] to-[#c9a35f] text-base font-semibold text-[#14112e] shadow-[0_10px_40px_-10px_rgb(212_181_122/.7)] disabled:opacity-60" disabled={pending || !!upload || coverPct != null}>
+        <button type="submit" className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#c9a35f] via-[#E8CF9C] to-[#c9a35f] text-base font-semibold text-[#14112e] shadow-[0_10px_40px_-10px_rgb(212_181_122/.7)] disabled:opacity-60" disabled={pending || !!upload || coverPct != null}>
           {pending && <Loader2 className="h-4 w-4 animate-spin" />} {item.id ? t("Guardar cambios") : status === "PUBLISHED" ? t("Publicar") : t("Guardar borrador")}
         </button>
       </section>

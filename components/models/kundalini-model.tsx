@@ -17,7 +17,7 @@ import { Tr, useT } from "@/lib/i18n/client-models";
  * entera; al tocar algo, eso; al tocarlo otra vez (o «Volver a la explicación»), otra vez la parte entera.
  */
 
-const GOLD = "#E9CC8E";
+const GOLD = "#E8CF9C";
 const STAR = "#FBF6EC";
 const EXAMPLE_DATE = "1990-07-14";
 
@@ -220,7 +220,7 @@ function BodiesWheel({ have, selected, onPick }: { have: Map<number, string[]>; 
       <defs>
         <radialGradient id={`${p}g`} cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#F7E2AE" />
-          <stop offset="60%" stopColor="#D4B57A" />
+          <stop offset="60%" stopColor="#d6bc88" />
           <stop offset="100%" stopColor="#8E6D35" />
         </radialGradient>
         <radialGradient id={`${p}h`} cx="50%" cy="50%" r="50%">

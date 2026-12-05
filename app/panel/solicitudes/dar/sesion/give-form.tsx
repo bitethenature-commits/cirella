@@ -14,7 +14,7 @@ type P = { id: string; title: string; kind: "session" | "workshop" | "reading"; 
 function Radio({ name, value, checked, onChange, title, hint }: { name: string; value: string; checked: boolean; onChange: () => void; title: string; hint?: string }) {
   return (
     <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border bg-white p-4 text-sm transition ${checked ? "border-ink ring-1 ring-ink" : "border-line"}`}>
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="mt-0.5 h-4 w-4 accent-[#0E1024]" />
+      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="mt-0.5 h-4 w-4 accent-[#0A0B1C]" />
       <span>
         <span className="block font-semibold">{title}</span>
         {hint && <span className="mt-0.5 block text-xs text-muted"><Tr s={hint} /></span>}

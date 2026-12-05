@@ -467,7 +467,7 @@ export function Astro2Diagram({ layer, selected, mine, keys, tap, ctx }: Diagram
                 const mid = pt(i * 30 + 15, 128);
                 return (
                   <g key={house.n} pointerEvents="none">
-                    <path d={sector(i * 30, i * 30 + 30, 70, 157)} fill={lit ? "rgb(212 181 122 / .25)" : i % 2 ? "rgb(255 255 255 / .04)" : "rgb(255 255 255 / .04)"} stroke="rgb(255 255 255 / .14)" strokeWidth="1.4" />
+                    <path d={sector(i * 30, i * 30 + 30, 70, 157)} fill={lit ? "rgb(214 188 136 / .25)" : i % 2 ? "rgb(255 255 255 / .04)" : "rgb(255 255 255 / .04)"} stroke="rgb(255 255 255 / .14)" strokeWidth="1.4" />
                     <text x={mid.x} y={mid.y} textAnchor="middle" dominantBaseline="central" fontSize="14" fontFamily="Georgia, serif" fill={lit ? GOLD : INK}>
                       <Tr s={ROMAN[i]} />
                     </text>
@@ -701,7 +701,7 @@ function CycleLine({ selected, tap, age, own }: { selected: string; tap: Tap; ag
         const on = k === selected;
         return (
           <g key={k} {...tap(k, cy.name)}>
-            <rect x="8" y={y - 15} width="324" height="30" rx="10" fill={on ? "rgb(212 181 122 / .25)" : "transparent"} />
+            <rect x="8" y={y - 15} width="324" height="30" rx="10" fill={on ? "rgb(214 188 136 / .25)" : "transparent"} />
             <line x1={x(0)} y1={y} x2={x(90)} y2={y} stroke={on ? GOLD : "rgb(255 255 255 / .2)"} strokeWidth={on ? 1.6 : 0.8} />
             {cy.ages.map((a) => (
               <g key={a}>
@@ -771,7 +771,7 @@ function BalanceBars({ selected, tap, ps, own }: { selected: string; tap: Tap; p
         const w = (n / max) * 200;
         return (
           <g key={r.key} {...tap(r.key, r.label)}>
-            <rect x="12" y={y - 13} width="316" height="28" rx="9" fill={on ? "rgb(212 181 122 / .25)" : "transparent"} />
+            <rect x="12" y={y - 13} width="316" height="28" rx="9" fill={on ? "rgb(214 188 136 / .25)" : "transparent"} />
             <text x="22" y={y + 1} dominantBaseline="central" fontSize="11" fontWeight={on || own.has(r.key) ? 700 : 500} fill={INK}>
               <Tr s={own.has(r.key) ? "★ " : ""} />
               <Tr s={r.label} />

@@ -216,7 +216,7 @@ function CanvaTools({ parts, selected, picked, onClose }: { parts: AreaParts; se
 
       {sel && (def || kind) && (
         <div className="pointer-events-auto absolute flex flex-col items-start gap-1" style={{ ...toolsStyle, width: TOOLS_W, alignItems: outside ? "flex-start" : "flex-end" }}>
-          <span className="max-w-full truncate rounded-full border border-[#e9cc8e]/45 bg-[#0e0e10]/90 px-2.5 py-1 text-[0.66rem] font-semibold text-[#f3e2b3] shadow">
+          <span className="max-w-full truncate rounded-full border border-[#E8CF9C]/45 bg-[#0e0e10]/90 px-2.5 py-1 text-[0.66rem] font-semibold text-[#f3e2b3] shadow">
             {kind ? `Color · ${KIND_STYLE[kind].label}` : def!.label}
           </span>
           {def && <PieceTools k={def.key} figure={!!def.figure} p={parts.pieces[def.key] ?? EMPTY_PIECE} onClose={onClose} />}
@@ -248,7 +248,7 @@ function PieceTools({ k, figure, p, onClose }: { k: string; figure: boolean; p: 
         </Dot>
       </div>
       <ToolPill icon={Palette} label={t("Diseño")} title={t("Su fondo, su luz, sus letras, sus detalles y su borde")} onClick={() => sendEdit({ what: "design", k })} />
-      <span aria-hidden className="my-0.5 h-px w-full bg-[#e9cc8e]/40" />
+      <span aria-hidden className="my-0.5 h-px w-full bg-[#E8CF9C]/40" />
       {figure && <ToolPill label={t("Sin dibujo")} on={p.noFigure} onClick={() => patch({ noFigure: !p.noFigure })} />}
       <ToolPill label={t("Que brille")} on={p.shadow === "glow"} onClick={() => patch({ shadow: p.shadow === "glow" ? null : "glow" })} />
       <ToolPill label={t("Sin sombra")} on={p.shadow === "none"} onClick={() => patch({ shadow: p.shadow === "none" ? null : "none" })} />
@@ -275,7 +275,7 @@ function KindTools({ k, hex, onClose }: { k: string; hex: string | null; onClose
           <X className="h-3.5 w-3.5" />
         </Dot>
       </div>
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#e9cc8e]/45 bg-[#0e0e10]/90 p-2 shadow">
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#E8CF9C]/45 bg-[#0e0e10]/90 p-2 shadow">
         {KIND_PALETTE.map((c) => (
           <button
             key={c.hex}
@@ -284,7 +284,7 @@ function KindTools({ k, hex, onClose }: { k: string; hex: string | null; onClose
             aria-label={c.name}
             aria-pressed={shown === c.hex}
             onClick={() => set(c.hex === KIND_STYLE[k].hex ? null : c.hex)}
-            className={`h-6 w-6 rounded-full border border-white/20 transition hover:scale-110 ${shown === c.hex ? "ring-2 ring-[#e9cc8e] ring-offset-1 ring-offset-[#0e0e10]" : ""}`}
+            className={`h-6 w-6 rounded-full border border-white/20 transition hover:scale-110 ${shown === c.hex ? "ring-2 ring-[#E8CF9C] ring-offset-1 ring-offset-[#0e0e10]" : ""}`}
             style={{ background: c.hex }}
           />
         ))}

@@ -224,7 +224,7 @@ export function LinksFields({ cfg, set, linkTargets }: WithLinks) {
             </div>
             <div className="mt-2 flex items-center gap-2 text-xs">
               <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={!!l.highlight} onChange={(e) => set("links", cfg.links.map((x) => (x.id === l.id ? { ...x, highlight: e.target.checked } : x)))} className="accent-[#0E1024]" />{" "}<Tr s={"Destacado"} /></label>
+                <input type="checkbox" checked={!!l.highlight} onChange={(e) => set("links", cfg.links.map((x) => (x.id === l.id ? { ...x, highlight: e.target.checked } : x)))} className="accent-[#0A0B1C]" />{" "}<Tr s={"Destacado"} /></label>
               <span className="flex-1" />
               <RowTools list={cfg.links} i={i} onChange={(next) => set("links", next)} label={t("Quitar botón")} />
             </div>
@@ -297,7 +297,7 @@ export function NewsletterFields({ cfg, set }: Props) {
         <input className="input text-base sm:text-sm" maxLength={30} value={nl.button} onChange={(e) => set("newsletter", { ...nl, button: e.target.value })} />
       </Field>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="h-4 w-4 accent-[#0E1024]" checked={!!cfg.newsletter?.footer} onChange={(e) => set("newsletter", { ...nl, footer: e.target.checked })} /><Tr s={"También en el pie de todas mis páginas"} /></label>
+        <input type="checkbox" className="h-4 w-4 accent-[#0A0B1C]" checked={!!cfg.newsletter?.footer} onChange={(e) => set("newsletter", { ...nl, footer: e.target.checked })} /><Tr s={"También en el pie de todas mis páginas"} /></label>
       <TextsFields cfg={cfg} set={set} keys={["nl.footerTitle", "nl.name", "nl.email", "nl.consent", "nl.privacy", "nl.portal", "nl.doneTitle"]} />
     </section>
   );

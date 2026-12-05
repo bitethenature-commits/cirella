@@ -103,7 +103,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           // eslint-disable-next-line @next/next/no-img-element
           <img src={order.product.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
         )}
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0d0c22] via-[#0d0c22]/75 to-[#0d0c22]/10" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0a0b1c] via-[#0a0b1c]/75 to-[#0a0b1c]/10" />
         <div className="relative px-6 pb-8 pt-28 text-center sm:pt-36">
           <p className="text-[0.66rem] font-semibold uppercase tracking-[0.28em] text-gold">✦ {kind === "Lectura" ? t("Tu lectura") : kind || t("Tu compra")} ✦</p>
           <h1 className="display mt-2 text-[2.4rem] leading-none text-[#f6f1e7] sm:text-[3.2rem]"><Tr s={order.productTitle} /></h1>

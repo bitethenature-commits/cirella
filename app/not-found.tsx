@@ -23,7 +23,7 @@ export default async function NotFound() {
     mark = owner ? <img src={`/${owner}/icon`} alt="" className="h-10 w-10 rounded-full" /> : <LogoMark className="h-10 w-10" />;
   }
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-paper px-6 text-center">
+    <main className="site-night flex min-h-dvh flex-col items-center justify-center px-6 text-center">
       {mark}
       <h1 className="display mt-6 text-4xl"><Tr s={"No encontramos esta página"} /></h1>
       <p className="mt-3 max-w-sm text-sm text-muted"><Tr s={"Puede que el enlace esté mal escrito o que ya no exista."} /></p>

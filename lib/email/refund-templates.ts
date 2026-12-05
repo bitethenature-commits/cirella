@@ -6,7 +6,7 @@ import { et } from "@/lib/i18n/email";
  * Todo lo que escribe una persona (mensaje, motivo, nombres) se escapa.
  */
 
-const muted = (s: string) => `<span style="color:#A99FC2;font-size:13px">${s}</span>`;
+const muted = (s: string) => `<span style="color:#ABA6BC;font-size:13px">${s}</span>`;
 const quote = (who: string, text: string) => p(et("Mensaje de {who}: <em>«{text}»</em>", { who: esc(who), text: esc(text) }));
 const arrives = () => et("Lo verás en tu tarjeta en 5-10 días hábiles.");
 

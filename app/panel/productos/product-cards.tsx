@@ -89,10 +89,10 @@ export async function ProductCard({
     <li className="card flex flex-col overflow-hidden">
       {/* Ya pasado: la foto apagada (lo de debajo, como lo que falta subir, se sigue leyendo bien). */}
       <div className={`p-3 pb-0 ${past ? "opacity-60" : ""}`}>
-        <Link href={`/panel/productos/${p.id}`} className="cp-photo-bubble block aspect-[4/3]" style={{ ["--c-accent" as string]: "#C9BBF2", ["--c-gold" as string]: "#D9BF8C", ["--c-bg2" as string]: "#1A1D3D" }}>
+        <Link href={`/panel/productos/${p.id}`} className="cp-photo-bubble block aspect-[4/3]" style={{ ["--c-accent" as string]: "#D6BC88", ["--c-gold" as string]: "#d6bc88", ["--c-bg2" as string]: "#1A1D3D" }}>
           {sky ? <MoonCircleArt sky={sky} compact /> : <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} />}
           {showDate && p.eventStartAt && (
-            <span className="absolute left-3 top-3 grid min-w-[3.6rem] place-items-center rounded-xl border border-gold/60 bg-[#0E1024]/85 px-2 py-1.5 text-center leading-none text-gold backdrop-blur">
+            <span className="absolute left-3 top-3 grid min-w-[3.6rem] place-items-center rounded-xl border border-gold/60 bg-[#0A0B1C]/85 px-2 py-1.5 text-center leading-none text-gold backdrop-blur">
               <span className="font-serif text-[1.7rem]">{formatDate(p.eventStartAt, { day: "numeric" }, timeZone)}</span>
               <span className="mt-1 text-[0.62rem] font-semibold uppercase tracking-[0.16em]">{formatDate(p.eventStartAt, { month: "short" }, timeZone).replace(".", "")}</span>
             </span>

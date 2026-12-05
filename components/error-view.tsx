@@ -39,10 +39,10 @@ export function ErrorView({
   return (
     <Root
       className={`flex flex-col items-center justify-center px-6 text-center ${fullScreen ? "min-h-dvh" : "py-20"} ${
-        dark ? "bg-ink text-cream" : fullScreen ? "bg-paper" : ""
+        dark ? "bg-ink text-cream" : fullScreen ? "site-night" : ""
       }`}
     >
-      {mark === undefined ? <SiteMark className="h-10 w-10" dark={dark} /> : mark}
+      {mark === undefined ? <SiteMark className="h-10 w-10" dark={dark || fullScreen} /> : mark}
       <h1 className="display mt-6 text-balance text-3xl sm:text-4xl">{title}</h1>
       <p className={`mt-3 max-w-sm text-sm ${dark ? "text-cream/70" : "text-muted"}`}><Tr s={text} /></p>
       {extra && <div className={`mt-3 max-w-sm text-sm ${dark ? "text-cream/70" : "text-muted"}`}>{extra}</div>}

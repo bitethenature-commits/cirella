@@ -280,7 +280,7 @@ export function SitePageEditor(props: Props) {
                 )}
                 {status === "PUBLISHED" && <CopyButton text={`${props.origin}${sitePagePath(props.username, publishedSlug ?? slug, props.personal)}`} className="btn btn-outline btn-sm" />}
                 <label className="flex items-start gap-2.5 pt-2 text-sm">
-                  <input type="checkbox" checked={showInNav} onChange={(e) => setShowInNav(e.target.checked)} className="mt-0.5 accent-[#0E1024]" />
+                  <input type="checkbox" checked={showInNav} onChange={(e) => setShowInNav(e.target.checked)} className="mt-0.5 accent-[#0A0B1C]" />
                   <span><Tr s={"Mostrar en el pie de mi web"} /><span className="block text-xs text-muted"><Tr s={"Un enlace a esta página al final de tu portada y de las demás páginas, mientras esté publicada."} /></span>
                   </span>
                 </label>

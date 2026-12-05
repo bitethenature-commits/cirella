@@ -168,7 +168,7 @@ export default async function MySessions() {
 
 const TONE = {
   reading: { badge: "bg-gold/15 text-gold ring-1 ring-gold/35", border: "border-l-gold" },
-  session: { badge: "bg-[#8f7cc8]/20 text-[#cdbff5] ring-1 ring-[#8f7cc8]/45", border: "border-l-[#a08fe0]" },
+  session: { badge: "bg-[#8f7cc8]/20 text-[#e6cf9e] ring-1 ring-[#8f7cc8]/45", border: "border-l-[#a08fe0]" },
 } as const;
 
 function Block({

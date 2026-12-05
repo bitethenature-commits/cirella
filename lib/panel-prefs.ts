@@ -71,7 +71,7 @@ export function panelSideVars(sidebar: string | null): Record<string, string> {
   const side = sidebar.toUpperCase();
   // El azul noche o la crema de la marca; en los colores medios (p. ej. terracota) ninguno llega a 4,5:1
   // y se pasa al blanco o al negro puros, que siempre lo consiguen con uno de los dos.
-  const brandText = textOn(side, "#0E1024", "#F6F1E7");
+  const brandText = textOn(side, "#0A0B1C", "#F2ECDF");
   const sideText = contrastRatio(brandText, side) >= 4.5 ? brandText : textOn(side, "#000000", "#FFFFFF");
   return { "--panel-side-bg": side, "--panel-side-text": sideText, "--panel-side-hover": mixHex(side, sideText, 0.1) };
 }

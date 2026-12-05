@@ -17,7 +17,7 @@ export function newsletterConfirmEmail(o: { creatorName: string; url: string; na
       title: et("Hola{name}", { name: o.name ? `, ${o.name}` : "" }),
       body:
         p(et("Para empezar a recibir la newsletter de {creatorName}, confirma que este email es tuyo.", { creatorName: esc(o.creatorName) })) +
-        p(et("<span style=\"color:#A99FC2;font-size:13px\">Si no lo has pedido tú, ignora este email: no te escribiremos.</span>")),
+        p(et("<span style=\"color:#ABA6BC;font-size:13px\">Si no lo has pedido tú, ignora este email: no te escribiremos.</span>")),
       cta: { label: et("Sí, quiero recibirla"), url: o.url },
       areaLink: false,
     }),

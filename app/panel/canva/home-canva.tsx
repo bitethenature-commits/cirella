@@ -590,7 +590,7 @@ export function HomeCanva({
       notice={
         pendingDraft && (
           <p>
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e9cc8e] align-middle" aria-hidden /><Tr s={"Aquí ves también lo que cambiaste sin publicar: se publica con tu primer cambio."} /></p>
+            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Aquí ves también lo que cambiaste sin publicar: se publica con tu primer cambio."} /></p>
         )
       }
     >

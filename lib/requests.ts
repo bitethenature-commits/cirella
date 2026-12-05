@@ -197,9 +197,9 @@ export async function createRequest(input: {
  */
 export function receivedEmailHtml(o: { brand: string; buyer: string | null; productTitle: string; when: string | null; price: string | null; message: string | null; introHtml?: string | null }) {
   const first = o.brand.split(" ")[0];
-  const gold = "#D9BF8C";
-  const muted = "#A99FC2";
-  const box = (inner: string) => `<div style="margin:18px 0;padding:16px 18px;border:1px solid #6E5B3A;border-radius:14px;background:#211D49">${inner}</div>`;
+  const gold = "#d6bc88";
+  const muted = "#ABA6BC";
+  const box = (inner: string) => `<div style="margin:18px 0;padding:16px 18px;border:1px solid #6E5B3A;border-radius:14px;background:#1C1D3A">${inner}</div>`;
   const steps = [
     ["1", et("Me has escrito"), et("Ya tengo tu mensaje.")],
     ["2", et("Te respondo"), et("En persona, desde este mismo correo.")],

@@ -49,7 +49,7 @@ export const EMPTY_ACCOUNT_LOOK: AccountLook = {
 
 /** La noche dorada de siempre (globals.css, «El área de alumna, de noche»). */
 const NIGHT = "#0D0C22";
-const GOLD = "#D4B57A";
+const GOLD = "#d6bc88";
 
 /** Los colores que se ofrecen (y, además, cualquier otro con el selector). */
 export const ACC_PAGE_COLORS: { hex: string; name: string }[] = [

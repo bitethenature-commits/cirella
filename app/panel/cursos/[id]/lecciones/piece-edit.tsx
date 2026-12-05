@@ -53,7 +53,7 @@ const miniBtn = "grid h-7 w-7 shrink-0 place-items-center rounded-full text-mute
 
 // ───────────── La barrita de encima ─────────────
 
-const barInput = "h-8 rounded-xl border border-[#e9cc8e]/30 bg-[#0e0e10] px-2 text-xs text-[#f3e2b3] outline-none transition focus:border-[#e9cc8e]";
+const barInput = "h-8 rounded-xl border border-[#E8CF9C]/30 bg-[#0e0e10] px-2 text-xs text-[#f3e2b3] outline-none transition focus:border-[#E8CF9C]";
 const opt = "bg-[#0e0e10] text-[#f3e2b3]";
 
 /** Pegada encima de la pieza elegida y, al bajar, arriba mientras la pieza se ve (como la barra del texto). */
@@ -64,7 +64,7 @@ export function PieceBar({ label, children }: { label: string; children: ReactNo
         <div
           role="toolbar"
           aria-label={label}
-          className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#e9cc8e]/45 bg-[#0e0e10]/95 p-1.5 text-[#f3e2b3] shadow-[0_12px_30px_-10px_rgb(0_0_0/.7)] backdrop-blur"
+          className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E8CF9C]/45 bg-[#0e0e10]/95 p-1.5 text-[#f3e2b3] shadow-[0_12px_30px_-10px_rgb(0_0_0/.7)] backdrop-blur"
         >
           {children}
         </div>
@@ -75,7 +75,7 @@ export function PieceBar({ label, children }: { label: string; children: ReactNo
 
 function BarLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="pl-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#e9cc8e]/75">
+    <label htmlFor={htmlFor} className="pl-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#E8CF9C]/75">
       {children}
     </label>
   );

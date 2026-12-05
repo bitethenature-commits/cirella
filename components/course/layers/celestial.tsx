@@ -37,8 +37,8 @@ export function CelestialDefs({ p }: { p: string }) {
         <stop offset="100%" stopColor="#0C0B17" />
       </radialGradient>
       <radialGradient id={`${p}moonhalo`} cx="50%" cy="50%" r="50%">
-        <stop offset="40%" stopColor="#F3ECDD" stopOpacity="0.35" />
-        <stop offset="100%" stopColor="#F3ECDD" stopOpacity="0" />
+        <stop offset="40%" stopColor="#f2ecdf" stopOpacity="0.35" />
+        <stop offset="100%" stopColor="#f2ecdf" stopOpacity="0" />
       </radialGradient>
       <radialGradient id={`${p}copper`} cx="38%" cy="36%" r="72%">
         <stop offset="0%" stopColor="#E89A5E" />

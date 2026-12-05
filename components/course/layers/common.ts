@@ -43,8 +43,8 @@ export type DiagramProps = { selected: string; mine: string[]; keys: string[]; t
 
 export const INK = "#1E1A2E";
 export const GOLD = "#B08D4F";
-export const CREAM = "#F6F1E7";
-export const SAND = "#F3ECDD";
+export const CREAM = "#F2ECDF";
+export const SAND = "#f2ecdf";
 export const LINE = "#E5DDCD";
 export const MUTED = "#8A8698";
 /** El diseño (inconsciente) en rojo, como en las cartas de Human Design. */

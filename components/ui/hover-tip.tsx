@@ -49,11 +49,11 @@ export function useHoverTip() {
       ? createPortal(
           <div
             role="tooltip"
-            className="pointer-events-none fixed z-[100] w-max max-w-64 -translate-y-1/2 rounded-2xl border border-[#e9cc8e]/30 bg-[#0b0b0d] px-3.5 py-2.5 text-[#f3ecdd] shadow-[0_18px_40px_-12px_rgb(0_0_0/.7)] animate-fade-in"
+            className="pointer-events-none fixed z-[100] w-max max-w-64 -translate-y-1/2 rounded-2xl border border-[#E8CF9C]/30 bg-[#0b0b0d] px-3.5 py-2.5 text-[#f2ecdf] shadow-[0_18px_40px_-12px_rgb(0_0_0/.7)] animate-fade-in"
             style={{ top: tip.top, left: Math.min(tip.left, window.innerWidth - 270) }}
           >
-            <span aria-hidden className="absolute -left-[5px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 border-b border-l border-[#e9cc8e]/30 bg-[#0b0b0d]" />
-            {tip.sub && <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#e9cc8e]"><Tr s={tip.sub} /></p>}
+            <span aria-hidden className="absolute -left-[5px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 border-b border-l border-[#E8CF9C]/30 bg-[#0b0b0d]" />
+            {tip.sub && <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#E8CF9C]"><Tr s={tip.sub} /></p>}
             <p className="mt-0.5 font-serif text-[1.05rem] leading-snug">{tip.title}</p>
           </div>,
           document.body,

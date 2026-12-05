@@ -348,7 +348,7 @@ export function OnboardingWizard({ init }: { init: WizardInit }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {([["background", "Fondo"], ["accent", "Color principal"]] as const).map(([k, label]) => (
                     <label key={k} className="flex items-center gap-3 rounded-xl border border-line bg-white p-3">
-                      <input type="color" value={designValue(cfg.theme, k)} onChange={(e) => setCfg((c) => ({ ...c, theme: { ...c.theme, [k]: e.target.value, ...(k === "background" ? { bg2: e.target.value, text: isDark(e.target.value) ? "#F3ECDD" : "#1E1B2E" } : { accentText: null }) } }))} className="h-10 w-10 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                      <input type="color" value={designValue(cfg.theme, k)} onChange={(e) => setCfg((c) => ({ ...c, theme: { ...c.theme, [k]: e.target.value, ...(k === "background" ? { bg2: e.target.value, text: isDark(e.target.value) ? "#f2ecdf" : "#1E1B2E" } : { accentText: null }) } }))} className="h-10 w-10 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
                       <span className="text-sm font-semibold">{label}</span>
                     </label>
                   ))}

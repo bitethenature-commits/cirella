@@ -365,7 +365,7 @@ export function StructureBoard({
   const editBase = `/panel/cursos/${productId}/lecciones`;
   const lift = (id: string) => (drag?.id === id ? { transform: `translateY(${drag.y - drag.startY}px)`, zIndex: 30, position: "relative" as const } : undefined);
   // Lo que se resalta en el editor: la lección abierta y su capítulo.
-  const here = "bg-[rgb(217_191_140/.14)] shadow-[inset_2px_0_0_#d9bf8c]";
+  const here = "bg-[rgb(217_191_140/.14)] shadow-[inset_2px_0_0_#d6bc88]";
 
   return (
     <section aria-labelledby={headingId}>
@@ -688,7 +688,7 @@ export function StructureBoard({
                     // Estrecho (ordenador): un «+» redondo, a la altura de los números de las lecciones.
                     className={
                       compact
-                        ? "inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted transition hover:bg-sand/60 hover:text-ink lg:ml-1 lg:h-6 lg:min-h-0 lg:w-6 lg:justify-center lg:border lg:border-dashed lg:border-[#d9bf8c]/50 lg:px-0 lg:hover:border-[#d9bf8c]"
+                        ? "inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted transition hover:bg-sand/60 hover:text-ink lg:ml-1 lg:h-6 lg:min-h-0 lg:w-6 lg:justify-center lg:border lg:border-dashed lg:border-[#d6bc88]/50 lg:px-0 lg:hover:border-[#d6bc88]"
                         : "btn btn-ghost btn-sm"
                     }
                     disabled={busy === `add-${m.id}`}
@@ -727,7 +727,7 @@ function AddModuleButton({ productId, count, onSaved, tipOn }: { productId: stri
   return (
     <button
       type="button"
-      className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted transition hover:bg-sand/60 hover:text-ink lg:h-[2.1rem] lg:min-h-0 lg:w-[2.1rem] lg:justify-center lg:border lg:border-dashed lg:border-[#d9bf8c]/50 lg:px-0 lg:hover:border-[#d9bf8c]"
+      className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted transition hover:bg-sand/60 hover:text-ink lg:h-[2.1rem] lg:min-h-0 lg:w-[2.1rem] lg:justify-center lg:border lg:border-dashed lg:border-[#d6bc88]/50 lg:px-0 lg:hover:border-[#d6bc88]"
       disabled={saving}
       aria-label={t("Añadir el módulo {n}", { n: count + 1 })}
       onClick={() => start(async () => onSaved(await addStudioModule(productId, "")))}

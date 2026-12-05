@@ -10,11 +10,11 @@ export type LookKey = "noche" | "flor" | "marfil" | "lavanda" | "bosque" | "rosa
 const look = (s: Partial<EmailStyle>): EmailStyle => ({ ...DEFAULT_EMAIL_STYLE, ...s });
 
 export const NEWSLETTER_LOOKS: { key: LookKey; name: string; style: EmailStyle }[] = [
-  { key: "noche", name: "Noche y oro", style: look({ pattern: "estrellas", patternColor: "#D9BF8C", patternStrength: "m", headingFont: "cormorant" }) },
+  { key: "noche", name: "Noche y oro", style: look({ pattern: "estrellas", patternColor: "#d6bc88", patternStrength: "m", headingFont: "cormorant" }) },
   {
     key: "flor",
     name: "Negra · Flor de la vida",
-    style: look({ bg: "#050507", content: "#0E0D12", text: "#E6DCC6", heading: "#F0D9A4", link: "#D4B57A", accent: "#D4B57A", bubble: "#17151C", pattern: "flor", patternColor: "#D4B57A", patternStrength: "s", headingFont: "cormorant", bodyFont: "georgia" }),
+    style: look({ bg: "#050507", content: "#0E0D12", text: "#E6DCC6", heading: "#F0D9A4", link: "#d6bc88", accent: "#d6bc88", bubble: "#17151C", pattern: "flor", patternColor: "#d6bc88", patternStrength: "s", headingFont: "cormorant", bodyFont: "georgia" }),
   },
   {
     key: "marfil",
@@ -24,7 +24,7 @@ export const NEWSLETTER_LOOKS: { key: LookKey; name: string; style: EmailStyle }
   {
     key: "lavanda",
     name: "Lavanda en ondas",
-    style: look({ bg: "#E6E0F3", content: "#FFFFFF", text: "#3A3350", heading: "#54468A", link: "#6B58C4", accent: "#7A63B8", bubble: "#F1ECFA", pattern: "ondas", patternColor: "#7A63B8", patternStrength: "m", headingFont: "lora", bodyFont: "helvetica" }),
+    style: look({ bg: "#E6E0F3", content: "#FFFFFF", text: "#3A3350", heading: "#54468A", link: "#9C7A45", accent: "#7A63B8", bubble: "#F1ECFA", pattern: "ondas", patternColor: "#7A63B8", patternStrength: "m", headingFont: "lora", bodyFont: "helvetica" }),
   },
   {
     key: "bosque",

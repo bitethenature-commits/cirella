@@ -60,7 +60,7 @@ export function SacredFlower({ className = "" }: { className?: string }) {
   const circ = (x: number, y: number, rr: number) => `M${(x - rr).toFixed(1)} ${y.toFixed(1)}a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0`;
   return (
     <svg viewBox="0 0 240 240" className={className} aria-hidden>
-      <g fill="none" stroke="#E9CC8E" strokeWidth="0.7" strokeLinecap="round">
+      <g fill="none" stroke="#E8CF9C" strokeWidth="0.7" strokeLinecap="round">
         {centres.map(([x, y], i) => (
           <path key={i} d={circ(x, y, r)} pathLength={1} className="vip-draw" style={{ animationDelay: `${0.15 * i}s` }} />
         ))}
@@ -115,7 +115,7 @@ export function MemberHero({
       {/* La luz (lila de siempre) y la sombra de abajo: las cambia la creadora en Mi página (--ap-glow, --ap-shade). */}
       <div
         className="absolute inset-0 -z-10"
-        style={{ backgroundImage: "radial-gradient(90% 80% at 80% 10%, var(--ap-glow, rgb(132 98 204 / .45)), transparent 60%), linear-gradient(180deg, var(--ap-shade1, rgb(13 12 34 / .35)), var(--ap-shade2, rgb(13 12 34 / .92)))" }}
+        style={{ backgroundImage: "radial-gradient(90% 80% at 80% 10%, var(--ap-glow, rgb(46 62 140 / .45)), transparent 60%), linear-gradient(180deg, var(--ap-shade1, rgb(10 11 28 / .35)), var(--ap-shade2, rgb(10 11 28 / .92)))" }}
       />
       <span data-ap-figure className="contents">
         <SacredFlower className="pointer-events-none absolute -right-16 -top-16 -z-10 h-[22rem] w-[22rem] opacity-40 sm:-right-8 sm:h-[26rem] sm:w-[26rem]" />

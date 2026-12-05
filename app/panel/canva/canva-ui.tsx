@@ -154,7 +154,7 @@ export function CanvaShell({
 
   return (
     <div data-canva>
-      <div className="fixed inset-0 z-30 bg-[radial-gradient(ellipse_at_center,#141414_0%,#000_72%)] text-[#f3ecdd]">
+      <div className="fixed inset-0 z-30 bg-[radial-gradient(ellipse_at_center,#141414_0%,#000_72%)] text-[#f2ecdf]">
         <div className={`h-full transition-[padding] duration-300 ${frameClassName}`}>
           {live ? (
             <DeviceBox device={device}>{live}</DeviceBox>
@@ -280,7 +280,7 @@ export function EditLink({ url, onChange, suggestions }: { url: string; onChange
         const next = await askText("¿Adónde lleva?", url, { from: e.currentTarget, placeholder: "/aboutme o https://…", suggestions });
         if (next !== null && next !== url) onChange(next);
       }}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#e9cc8e]/60 bg-[#0e0e10]/85 px-2.5 py-1 text-[0.7rem] font-semibold text-[#f3e2b3] shadow"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E8CF9C]/60 bg-[#0e0e10]/85 px-2.5 py-1 text-[0.7rem] font-semibold text-[#f3e2b3] shadow"
       title={t(url || t("Sin enlace"))}
     >
       <Link2 className="h-3 w-3" />{" "}<Tr s={"Enlace"} /></button>
@@ -311,7 +311,7 @@ export function PartFrame({ label, onOpen, className, children }: { label: strin
           e.stopPropagation();
           onOpen();
         }}
-        className="canva-part-chip absolute right-0 top-0 z-30 inline-flex -translate-y-1/2 items-center gap-1 rounded-full border border-[#e9cc8e]/50 bg-[#0e0e10]/90 px-2.5 py-1 text-[0.7rem] font-semibold text-[#f3e2b3] shadow"
+        className="canva-part-chip absolute right-0 top-0 z-30 inline-flex -translate-y-1/2 items-center gap-1 rounded-full border border-[#E8CF9C]/50 bg-[#0e0e10]/90 px-2.5 py-1 text-[0.7rem] font-semibold text-[#f3e2b3] shadow"
       >
         <Pencil className="h-3 w-3" /> <Tr s={label} />
       </button>

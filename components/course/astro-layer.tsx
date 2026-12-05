@@ -509,7 +509,7 @@ function ModeStrip({
                   {both.length > 0 && (
                     <p className="flex flex-wrap items-center gap-2">
                       <span><Tr s={"En común:"} /></span>
-                      {chips(both, "#E9CC8E")}
+                      {chips(both, "#E8CF9C")}
                     </p>
                   )}
                   {onlyMine.length > 0 && (
@@ -698,7 +698,7 @@ function Wheel({
             const mid = pt(i * 30 + 15, 128);
             const kw = pt(i * 30 + 15, 102);
             return (
-              <RingSector key={h.n} i={i} r1={78} r2={157} fill={angular ? "rgb(212 181 122 / .12)" : i % 2 ? "rgb(255 255 255 / .04)" : "rgb(255 255 255 / .07)"} on={on} ids={ids} {...tap(k, h.name)}>
+              <RingSector key={h.n} i={i} r1={78} r2={157} fill={angular ? "rgb(214 188 136 / .12)" : i % 2 ? "rgb(255 255 255 / .04)" : "rgb(255 255 255 / .07)"} on={on} ids={ids} {...tap(k, h.name)}>
                 <text x={mid.x} y={mid.y} textAnchor="middle" dominantBaseline="central" fontSize="17" fontFamily="Georgia, serif" fill={on || own ? GOLD : INK} pointerEvents="none">
                   <Tr s={ROMAN[i]} />
                 </text>
@@ -747,7 +747,7 @@ function Wheel({
                 <path
                   d={`M${C - r2} ${C}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0ZM${C - r1} ${C}a${r1} ${r1} 0 1 1 ${2 * r1} 0a${r1} ${r1} 0 1 1 ${-2 * r1} 0Z`}
                   fillRule="evenodd"
-                  fill={on ? "rgb(212 181 122 / .2)" : i % 2 ? "rgb(255 255 255 / .02)" : "rgb(255 255 255 / .045)"}
+                  fill={on ? "rgb(214 188 136 / .2)" : i % 2 ? "rgb(255 255 255 / .02)" : "rgb(255 255 255 / .045)"}
                   fillOpacity={on ? 0.9 : 0.85}
                 />
                 <circle cx={C} cy={C} r={(r1 + r2) / 2} fill="none" stroke={GOLD} strokeOpacity={on ? 0.9 : 0.28} strokeWidth={on ? 0.9 : 0.4} pointerEvents="none" />

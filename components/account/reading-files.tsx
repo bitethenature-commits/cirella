@@ -48,7 +48,7 @@ export async function ReadingFiles({ files, title, artwork, back, linkHref }: { 
         step++;
         const m = META[f.kind];
         return (
-          <article key={f.id} className="overflow-hidden rounded-[1.5rem] ring-1 ring-gold/30" style={{ background: "radial-gradient(circle at 20% 0%, #2a2552 0%, #17153a 55%, #100e26 100%)" }}>
+          <article key={f.id} className="overflow-hidden rounded-[1.5rem] ring-1 ring-gold/30" style={{ background: "radial-gradient(circle at 20% 0%, #1f2040 0%, #17153a 55%, #100e26 100%)" }}>
             <div className="flex items-start gap-3.5 px-5 pt-5 sm:px-6">
               <Step n={step} />
               <div className="min-w-0 flex-1">

@@ -33,16 +33,16 @@ function PlanForm({ plan, count }: { plan?: PlanRow; count?: number }) {
       <fieldset>
         <legend className="mb-2 text-xs font-semibold"><Tr s={"Tipos de producto"} /></legend>
         <div className="flex flex-wrap gap-3 text-sm">
-          {PRODUCT_TYPES.map((t) => <label key={t} className="flex items-center gap-1.5"><input type="checkbox" name={`type_${t}`} defaultChecked={f.productTypes.includes(t)} className="accent-[#0E1024]" /> <Tr s={PRODUCT_TYPE_LABEL[t]} /></label>)}
+          {PRODUCT_TYPES.map((t) => <label key={t} className="flex items-center gap-1.5"><input type="checkbox" name={`type_${t}`} defaultChecked={f.productTypes.includes(t)} className="accent-[#0A0B1C]" /> <Tr s={PRODUCT_TYPE_LABEL[t]} /></label>)}
         </div>
       </fieldset>
       <fieldset>
         <legend className="mb-2 text-xs font-semibold"><Tr s={"Funcionalidades"} /></legend>
         <div className="flex flex-wrap gap-3 text-sm">
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="customDesign" defaultChecked={f.customDesign} className="accent-[#0E1024]" />{" "}<Tr s={"Personalización visual"} /></label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="removeBranding" defaultChecked={f.removeBranding} className="accent-[#0E1024]" />{" "}<Tr s={"Quitar «Powered by»"} /></label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="customerArea" defaultChecked={f.customerArea} className="accent-[#0E1024]" />{" "}<Tr s={"Área de clientes"} /></label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="automations" defaultChecked={f.automations} className="accent-[#0E1024]" />{" "}<Tr s={"Automatizaciones"} /></label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="customDesign" defaultChecked={f.customDesign} className="accent-[#0A0B1C]" />{" "}<Tr s={"Personalización visual"} /></label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="removeBranding" defaultChecked={f.removeBranding} className="accent-[#0A0B1C]" />{" "}<Tr s={"Quitar «Powered by»"} /></label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="customerArea" defaultChecked={f.customerArea} className="accent-[#0A0B1C]" />{" "}<Tr s={"Área de clientes"} /></label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="automations" defaultChecked={f.automations} className="accent-[#0A0B1C]" />{" "}<Tr s={"Automatizaciones"} /></label>
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm"><Tr s={"Estadísticas"} /><select name="analytics" defaultValue={f.analytics} className="input h-9 w-48 text-sm">
             <option value="basic"><Tr s={"Básicas"} /></option><option value="full"><Tr s={"Estadísticas"} /></option><option value="advanced"><Tr s={"Avanzadas"} /></option>
@@ -50,9 +50,9 @@ function PlanForm({ plan, count }: { plan?: PlanRow; count?: number }) {
         </label>
       </fieldset>
       <div className="flex flex-wrap gap-4 text-sm">
-        <label className="flex items-center gap-1.5"><input type="checkbox" name="active" defaultChecked={plan?.active ?? true} className="accent-[#0E1024]" />{" "}<Tr s={"Activo (visible)"} /></label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" name="highlighted" defaultChecked={plan?.highlighted} className="accent-[#0E1024]" />{" "}<Tr s={"Destacado"} /></label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" name="isDefault" defaultChecked={plan?.isDefault} className="accent-[#0E1024]" />{" "}<Tr s={"Plan por defecto al registrarse"} /></label>
+        <label className="flex items-center gap-1.5"><input type="checkbox" name="active" defaultChecked={plan?.active ?? true} className="accent-[#0A0B1C]" />{" "}<Tr s={"Activo (visible)"} /></label>
+        <label className="flex items-center gap-1.5"><input type="checkbox" name="highlighted" defaultChecked={plan?.highlighted} className="accent-[#0A0B1C]" />{" "}<Tr s={"Destacado"} /></label>
+        <label className="flex items-center gap-1.5"><input type="checkbox" name="isDefault" defaultChecked={plan?.isDefault} className="accent-[#0A0B1C]" />{" "}<Tr s={"Plan por defecto al registrarse"} /></label>
       </div>
       <SubmitButton className="btn btn-primary btn-sm"><Tr s={"Guardar plan"} /></SubmitButton>
     </form>

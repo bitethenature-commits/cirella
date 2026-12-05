@@ -28,7 +28,7 @@ export async function StatsView({ lessons, totals }: { lessons: StatsLesson[]; t
           <h2 id="por-leccion" className="font-semibold"><Tr s={"Por lección"} /></h2>
           <p className="flex items-center gap-4 text-xs text-muted" aria-hidden>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#c9bbf2]" />{" "}<Tr s={"La han abierto"} /></span>
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#D6BC88]" />{" "}<Tr s={"La han abierto"} /></span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-lavender-deep" />{" "}<Tr s={"La han completado"} /></span>
           </p>
@@ -53,7 +53,7 @@ export async function StatsView({ lessons, totals }: { lessons: StatsLesson[]; t
                   </div>
                   <div className="mt-1.5 space-y-1" aria-hidden>
                     <span className="block h-2 overflow-hidden rounded-full bg-sand">
-                      <span className="block h-full rounded-full bg-[#c9bbf2]" style={{ width: `${(l.viewers / scale) * 100}%` }} />
+                      <span className="block h-full rounded-full bg-[#D6BC88]" style={{ width: `${(l.viewers / scale) * 100}%` }} />
                     </span>
                     <span className="block h-2 overflow-hidden rounded-full bg-sand">
                       <span className="block h-full rounded-full bg-lavender-deep" style={{ width: `${(l.completions / scale) * 100}%` }} />

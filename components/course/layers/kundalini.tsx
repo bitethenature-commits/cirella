@@ -251,7 +251,7 @@ function ClassView({ keys, selected, tap }: { keys: string[]; selected: string; 
         const on = k === selected;
         return (
           <g key={k} {...tap(k, CLASS_PARTS[k].name)}>
-            <rect x={x1 + 1} y="50" width={w - 2} height="44" rx="8" fill={on ? "#E9CC8E" : `rgb(233 204 142 / ${0.08 + i * 0.03})`} stroke={on ? "#FFF1C8" : "rgb(233 204 142 / .4)"} />
+            <rect x={x1 + 1} y="50" width={w - 2} height="44" rx="8" fill={on ? "#E8CF9C" : `rgb(233 204 142 / ${0.08 + i * 0.03})`} stroke={on ? "#FFF1C8" : "rgb(233 204 142 / .4)"} />
             <text x={x1 + w / 2} y="72" textAnchor="middle" dominantBaseline="central" fontSize={w > 40 ? 9 : 7} fontWeight={700} fill={on ? "#0B0B0D" : STAR}>
               {i + 1}
             </text>
@@ -328,7 +328,7 @@ function NumbersView({ c, selected, tap }: { c: LayerCtx["c"]; selected: string;
         const v = n?.[k as keyof typeof n];
         return (
           <g key={k} {...tap(k, POSITIONS[k].name)}>
-            {on && <rect x={x - 33} y="25" width="66" height="106" rx="16" fill="#E9CC8E" opacity="0.18" />}
+            {on && <rect x={x - 33} y="25" width="66" height="106" rx="16" fill="#E8CF9C" opacity="0.18" />}
             <rect x={x - 28} y="30" width="56" height="96" rx="14" fill={on ? "url(#kunTile)" : "rgb(255 255 255 / .03)"} stroke={on ? "#FFF1C8" : "rgb(233 204 142 / .35)"} strokeWidth="0.9" />
             <rect x={x - 24} y="34" width="48" height="88" rx="11" fill="none" stroke={on ? "#0B0B0D" : "rgb(233 204 142 / .12)"} strokeOpacity={on ? 0.25 : 1} strokeWidth="0.6" />
             <text x={x} y="50" textAnchor="middle" fontSize="7" letterSpacing="1.4" fill={on ? "#0B0B0D" : NIGHT_GOLD}>

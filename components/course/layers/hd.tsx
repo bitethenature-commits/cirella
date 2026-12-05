@@ -230,7 +230,7 @@ export function hdPiece(layer: HdLayer, key: string, ctx: LayerCtx): SystemPiece
 
 const PATHS = [...CHANNEL_PATHS].sort((p, q) => (p.z ?? 0) - (q.z ?? 0));
 /** En el cielo, la personalidad (negro en las cartas impresas) se pinta en crema para que se vea. */
-export const PERS = "#F3ECDD";
+export const PERS = "#f2ecdf";
 export const sideColorOf = (hd: HumanDesign | null, n: number) => {
   const s = hd?.gateSides.get(n);
   if (!s) return null;
@@ -546,7 +546,7 @@ export function HdDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
             tapCentre={(id) => (CENTRE_AUTHORITY[id] ? tap(CENTRE_AUTHORITY[id]!, HD_AUTHORITIES[CENTRE_AUTHORITY[id]!].name) : null)}
           >
             {CENTRE_SHAPES.filter((s) => (AUTHORITY_CENTRES[selected as HdAuthorityKey] ?? []).includes(s.id)).map((s) => (
-              <polygon key={`g${s.id}`} points={s.points} fill="#E9CC8E" stroke="#FFF3D4" strokeWidth="3" strokeLinejoin="round" pointerEvents="none" />
+              <polygon key={`g${s.id}`} points={s.points} fill="#E8CF9C" stroke="#FFF3D4" strokeWidth="3" strokeLinejoin="round" pointerEvents="none" />
             ))}
             {AUTHORITY_IN_CENTRE.map((l) => {
               const on = selected === l.key;
@@ -571,7 +571,7 @@ export function HdDiagram({ layer, selected, mine, keys, tap, ctx }: DiagramProp
                 <g {...tap("lunar", HD_AUTHORITIES.lunar.name)}>
                   {on && <circle cx="425" cy="70" r="40" fill={NIGHT_GOLD} opacity="0.35" />}
                   <circle cx="425" cy="70" r="28" fill="#26262A" stroke={on ? "#FFF3D4" : "rgb(255 255 255 / .4)"} strokeWidth={on ? 3 : 1.4} />
-                  <path d="M425 42A28 28 0 0 1 425 98A15 28 0 0 0 425 42Z" fill={on ? "#E9CC8E" : "#F3ECDD"} />
+                  <path d="M425 42A28 28 0 0 1 425 98A15 28 0 0 0 425 42Z" fill={on ? "#E8CF9C" : "#f2ecdf"} />
                   <text x="425" y="122" textAnchor="middle" dominantBaseline="central" fontSize="21" fontWeight="700" fill={on ? NIGHT_GOLD : STAR}>
                     <Tr s={m ? "★ " : ""} /><Tr s={"Lunar"} /></text>
                 </g>
@@ -650,7 +650,7 @@ function TypesDiagram({ selected, own, tap }: { selected: string; own: Set<strin
       <defs>
         <radialGradient id={`${p}core`} cx="40%" cy="35%" r="70%">
           <stop offset="0%" stopColor="#FFF3D4" />
-          <stop offset="60%" stopColor="#E9CC8E" />
+          <stop offset="60%" stopColor="#E8CF9C" />
           <stop offset="100%" stopColor="#A9823F" />
         </radialGradient>
         <radialGradient id={`${p}field`} cx="50%" cy="50%" r="50%">
@@ -699,7 +699,7 @@ function TypesDiagram({ selected, own, tap }: { selected: string; own: Set<strin
               <>
                 <circle cx={x} cy={y} r="34" fill="none" stroke={ring} strokeWidth="1.2" strokeDasharray="3 4" />
                 <circle cx={x} cy={y} r="15" fill="#26262A" stroke="rgb(255 255 255 / .3)" />
-                <path d={`M${x} ${y - 15}A15 15 0 0 1 ${x} ${y + 15}A8 15 0 0 0 ${x} ${y - 15}Z`} fill="#F3ECDD" />
+                <path d={`M${x} ${y - 15}A15 15 0 0 1 ${x} ${y + 15}A8 15 0 0 0 ${x} ${y - 15}Z`} fill="#f2ecdf" />
               </>
             )}
             <text x={x} y={y + 58} textAnchor="middle" fontSize="12" fontWeight={on || m ? 700 : 500} fill={on || m ? NIGHT_GOLD : STAR}>

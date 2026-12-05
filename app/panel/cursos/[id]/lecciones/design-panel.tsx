@@ -145,7 +145,7 @@ function Amount({ value, onChange, min, max, label }: { value: number; onChange:
 
 /** La miniatura de un diseño listo: su fondo, «Aa» con su letra y el punto de sus detalles. */
 function TemplateCard({ name, look, on, onClick }: { name: string; look: CourseLook; on: boolean; onClick: () => void }) {
-  const bg = look.page ? (look.page2 ? `linear-gradient(160deg, ${look.page}, ${look.page2})` : look.page) : "radial-gradient(120% 90% at 70% 0%, #3b2a6e, #0d0c22 70%)";
+  const bg = look.page ? (look.page2 ? `linear-gradient(160deg, ${look.page}, ${look.page2})` : look.page) : "radial-gradient(120% 90% at 70% 0%, #3b2a6e, #0a0b1c 70%)";
   const light = !!look.page && /^#(?:F|E)/i.test(look.page);
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className="group text-left">
@@ -154,7 +154,7 @@ function TemplateCard({ name, look, on, onClick }: { name: string; look: CourseL
         style={{ background: bg }}
       >
         <span className="text-[1.35rem] leading-none" style={{ fontFamily: look.fontTitle ? FONTS[look.fontTitle].css : "var(--font-display)", color: light ? "#2a2238" : "#f3eee4" }}><Tr s={"Aa"} /></span>
-        <span className="h-3 w-3 rounded-full" style={{ background: look.accent ?? "#D4B57A" }} aria-hidden />
+        <span className="h-3 w-3 rounded-full" style={{ background: look.accent ?? "#d6bc88" }} aria-hidden />
       </span>
       <span className={`mt-1 block truncate text-[0.75rem] ${on ? "font-semibold text-gold" : "text-muted"}`}>{name}</span>
     </button>

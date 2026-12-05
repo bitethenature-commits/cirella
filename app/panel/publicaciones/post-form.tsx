@@ -164,7 +164,7 @@ export function PostForm({
             ] as const
           ).map(([value, label, hint]) => (
             <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${status === value ? "border-ink bg-white ring-1 ring-ink" : "border-line bg-white"}`}>
-              <input type="radio" name="status" value={value} checked={status === value} onChange={() => setStatus(value)} className="mt-1 accent-[#0E1024]" />
+              <input type="radio" name="status" value={value} checked={status === value} onChange={() => setStatus(value)} className="mt-1 accent-[#0A0B1C]" />
               <span>
                 <span className="block text-sm font-semibold"><Tr s={label} /></span>
                 <span className="block text-xs text-muted"><Tr s={hint} /></span>

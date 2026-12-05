@@ -12,7 +12,7 @@ import { useT, Tr } from "@/lib/i18n/client-models";
  */
 
 const CX = 170;
-const GOLD = "#E9CC8E";
+const GOLD = "#E8CF9C";
 const STAR = "#FBF6EC";
 export const SPINE_TOP = 40;
 export const SPINE_BOTTOM = 262;

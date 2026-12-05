@@ -41,7 +41,7 @@ export function IncludesManager({ productId, options, selected }: { productId: s
             {options.map((o) => (
               <li key={o.id}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2.5 text-sm">
-                  <input type="checkbox" name="included" value={o.id} defaultChecked={chosen.has(o.id)} className="h-5 w-5 accent-[#0E1024]" />
+                  <input type="checkbox" name="included" value={o.id} defaultChecked={chosen.has(o.id)} className="h-5 w-5 accent-[#0A0B1C]" />
                   {o.type === "MEMBERSHIP" ? <UsersRound className="h-4 w-4 shrink-0 text-muted" /> : <BookOpen className="h-4 w-4 shrink-0 text-muted" />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium"><Tr s={o.emoji} /> {o.title}</span>

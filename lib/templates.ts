@@ -274,21 +274,21 @@ export type Design = {
 };
 export type DesignKey = keyof Design;
 
-/** El diseño de base: noche azul, crema, lavanda y oro. */
+/** El diseño de base: la noche dorada (azul noche, marfil y un solo oro champán), la misma del área y del panel. */
 export const BASE = {
-  background: "#0B0E1F",
-  bg2: "#1A1D3D",
-  text: "#F3ECDD",
-  accent: "#C9BBF2",
-  accentText: "#0B0E1F",
-  gold: "#D9BF8C",
+  background: "#0A0B1C",
+  bg2: "#12132A",
+  text: "#F2ECDF",
+  accent: "#D6BC88",
+  accentText: "#0A0B1C",
+  gold: "#D6BC88",
   bgType: "solid" as BgType,
   bgAngle: 160,
   bgImageOpacity: 30,
   decor: "stars" as Decor,
   decorOpacity: 100,
   fontDisplay: "cormorant" as FontKey,
-  fontBody: "inter" as FontKey,
+  fontBody: "manrope" as FontKey,
   displayWeight: 500,
   displaySpacing: -1,
   displaySize: 100,

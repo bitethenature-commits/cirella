@@ -47,7 +47,7 @@ const INTRO: Record<AreaPageKey, string> = {
 /** Los colores para letras, bordes, luces y detalles: los del área y los básicos claros y oscuros. */
 const PIECE_COLORS = [
   ...ACC_ACCENT_COLORS,
-  { hex: "#F1EBDF", name: "Crema" },
+  { hex: "#f2ecdf", name: "Crema" },
   { hex: "#FFFFFF", name: "Blanco" },
   { hex: "#1D1838", name: "Tinta" },
   { hex: "#0B0B0D", name: "Negro" },
@@ -222,7 +222,7 @@ export function AreaCanva({
         frameSrc ? (
           <iframe key={frameSrc} ref={frame} src={frameSrc} title={label} onLoad={send} className="h-full w-full border-0 bg-[#0b0b0d]" />
         ) : (
-          <div className="grid h-full place-items-center p-8 text-center text-sm text-[#cfc4ae]"><Tr s={empty} /></div>
+          <div className="grid h-full place-items-center p-8 text-center text-sm text-[#cfc3ab]"><Tr s={empty} /></div>
         )
       }
       side={
@@ -279,7 +279,7 @@ export function AreaCanva({
             value={areaSrc ?? ""}
             onChange={(e) => setAreaSrc(e.target.value)}
             aria-label={t("Qué página del área ver")}
-            className="h-9 w-full max-w-[24rem] rounded-full border border-[#e9cc8e]/50 bg-[#141414] px-3 text-xs font-semibold text-[#f3ecdd] outline-none focus:border-[#e9cc8e]"
+            className="h-9 w-full max-w-[24rem] rounded-full border border-[#E8CF9C]/50 bg-[#141414] px-3 text-xs font-semibold text-[#f2ecdf] outline-none focus:border-[#E8CF9C]"
           >
             {views.map((v) => (
               <option key={v.src} value={v.src}>
@@ -295,7 +295,7 @@ export function AreaCanva({
                 type="button"
                 onClick={() => setTier(t.id)}
                 aria-pressed={(tier || tiers[0].id) === t.id}
-                className={`rounded-full border px-2.5 py-1 font-semibold transition ${(tier || tiers[0].id) === t.id ? "border-[#e9cc8e] bg-[#e9cc8e] text-[#0e0e10]" : "border-[#e9cc8e]/40 hover:border-[#e9cc8e]"}`}
+                className={`rounded-full border px-2.5 py-1 font-semibold transition ${(tier || tiers[0].id) === t.id ? "border-[#E8CF9C] bg-[#E8CF9C] text-[#0e0e10]" : "border-[#E8CF9C]/40 hover:border-[#E8CF9C]"}`}
               >
                 {t.title}
               </button>

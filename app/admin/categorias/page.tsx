@@ -19,7 +19,7 @@ export default async function AdminCategories({ searchParams }: { searchParams: 
       <input name="emoji" defaultValue={c?.emoji ?? ""} placeholder="✨" className="input h-9 text-center text-sm" />
       <input name="name" defaultValue={c?.name ?? ""} placeholder={t("Nueva categoría")} className="input h-9 text-sm" required />
       <input name="sortOrder" defaultValue={c?.sortOrder ?? cats.length} className="input h-9 text-sm" inputMode="numeric" />
-      <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} className="accent-[#0E1024]" />{" "}<Tr s={"Activa"} /></label>
+      <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} className="accent-[#0A0B1C]" />{" "}<Tr s={"Activa"} /></label>
       <div className="flex items-center gap-2"><button className="btn btn-outline btn-sm">{c ? t("Guardar") : t("Añadir")}</button>{c && <span className="text-xs text-muted">{c._count.creators}</span>}</div>
     </form>
   );

@@ -26,7 +26,7 @@ const R_SIGN = 162;
 const R_NUM = 151;
 const R_MAX = 140;
 const R_IN = 66;
-const GOLD = "#D4B57A";
+const GOLD = "#d6bc88";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 /** Como en la carta natal: Aries empieza a la izquierda y los signos van en contra de las agujas del reloj. */

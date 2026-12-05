@@ -8,7 +8,7 @@ import { readPageConfig } from "./page-config";
 import { resolveTheme } from "./templates";
 
 /** Colores neutros que siempre están a mano además de los de la marca. */
-const NEUTRALS = ["#FFFFFF", "#F6F1E7", "#0E1024", "#3B3950", "#8A8698"];
+const NEUTRALS = ["#FFFFFF", "#F2ECDF", "#0A0B1C", "#3B3950", "#8A8698"];
 
 /**
  * Paleta de la marca: los colores de su página (plantilla y personalización de «Mi página») y los

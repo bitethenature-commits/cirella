@@ -435,7 +435,7 @@ function SpotlightFields({ block: b, style, palette, onChange }: FieldProps<"spo
       />
       <More label={t("Colores")}>
         <ColorField label={t("Fondo del destacado")} value={b.bg} fallback="#F4EFFC" palette={palette} onChange={(bg) => onChange({ bg: bg ?? "#F4EFFC" })} />
-        <ColorField label={t("Color del borde y del título")} value={b.accent} fallback="#6B58C4" palette={palette} against={b.bg} large onChange={(accent) => onChange({ accent: accent ?? "#6B58C4" })} />
+        <ColorField label={t("Color del borde y del título")} value={b.accent} fallback="#9C7A45" palette={palette} against={b.bg} large onChange={(accent) => onChange({ accent: accent ?? "#9C7A45" })} />
         <ColorField label={t("Color del texto del destacado")} value={b.color} fallback={style.text} palette={palette} against={b.bg} clearable onChange={(color) => onChange({ color })} />
       </More>
     </div>

@@ -101,7 +101,7 @@ export function CodeForm({ code, onSaved }: { code: EditableCode; /** En el Canv
               <p className="field-hint"><Tr s={"Al día siguiente deja de verse en tu página. Vacío = no caduca."} /></p>
             </div>
             <label className="flex items-center gap-2.5 text-sm">
-              <input type="checkbox" name="active" defaultChecked={code.active} className="h-4 w-4 accent-[#0E1024]" /><Tr s={"Visible en mi página"} /></label>
+              <input type="checkbox" name="active" defaultChecked={code.active} className="h-4 w-4 accent-[#0A0B1C]" /><Tr s={"Visible en mi página"} /></label>
           </div>
         </div>
       </section>

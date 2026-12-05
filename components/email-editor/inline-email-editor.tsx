@@ -60,7 +60,7 @@ const ADD: EmailBlockType[] = ["title", "text", "button", "image", "spotlight", 
 
 /** Lo que se escribe encima del email: sin caja, con una línea dorada suave al pasar o escribir. */
 const inline =
-  "rounded-lg bg-transparent outline-none ring-1 ring-[rgb(217_191_140/.16)] transition placeholder:text-[#A99FC2]/50 hover:ring-[rgb(217_191_140/.45)] focus:ring-[rgb(217_191_140/.8)]";
+  "rounded-lg bg-transparent outline-none ring-1 ring-[rgb(217_191_140/.16)] transition placeholder:text-[#ABA6BC]/50 hover:ring-[rgb(217_191_140/.45)] focus:ring-[rgb(217_191_140/.8)]";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -101,7 +101,7 @@ function Photo({ url, onChange, className = "", label = "Añadir foto" }: { url:
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#D9BF8C]/50 bg-[#D9BF8C]/5 text-sm text-[#D9BF8C]"
+          className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#d6bc88]/50 bg-[#d6bc88]/5 text-sm text-[#d6bc88]"
         >
           <ImagePlus className="h-7 w-7" strokeWidth={1.3} />
           <Tr s={label} />
@@ -209,7 +209,7 @@ function useWide() {
 const DRAG_TYPE = "text/x-email-block";
 
 /** Línea dorada donde caerá el bloque que se arrastra. */
-const DropLine = () => <div className="my-1 h-0.5 rounded-full bg-[#D9BF8C] shadow-[0_0_10px_#D9BF8C]" aria-hidden />;
+const DropLine = () => <div className="my-1 h-0.5 rounded-full bg-[#d6bc88] shadow-[0_0_10px_#d6bc88]" aria-hidden />;
 
 /**
  * El email escrito encima, en 3 zonas (en pantallas anchas):
@@ -413,7 +413,7 @@ export function InlineEmailEditor(p: {
         <button
           type="button"
           onClick={() => setAdding(adding === at ? null : at)}
-          className="inline-flex items-center gap-1 rounded-full border border-[#D9BF8C]/30 px-3 py-1 text-[0.72rem] text-[#D9BF8C]/80 opacity-60 transition hover:opacity-100"
+          className="inline-flex items-center gap-1 rounded-full border border-[#d6bc88]/30 px-3 py-1 text-[0.72rem] text-[#d6bc88]/80 opacity-60 transition hover:opacity-100"
         >
           <Plus className="h-3.5 w-3.5" />{" "}<Tr s={"Añadir aquí"} /></button>
         {adding === at && (
@@ -540,11 +540,11 @@ export function InlineEmailEditor(p: {
             }}
           >
             {/* Como en el buzón: de quién y el asunto. */}
-            <div className="border-b border-[#3A3354] bg-[#120F30] px-4 py-3 text-sm sm:px-6">
-              <p className="text-xs text-[#A99FC2]"><Tr s={"De:"} />{" "}<span className="text-[#E8DFCB]"><Tr s={p.brand} /></span>
+            <div className="border-b border-[#2C2D48] bg-[#120F30] px-4 py-3 text-sm sm:px-6">
+              <p className="text-xs text-[#ABA6BC]"><Tr s={"De:"} />{" "}<span className="text-[#E4DAC6]"><Tr s={p.brand} /></span>
               </p>
               <label className="mt-1 flex items-center gap-2">
-                <span className="shrink-0 text-xs text-[#A99FC2]"><Tr s={"Asunto:"} /></span>
+                <span className="shrink-0 text-xs text-[#ABA6BC]"><Tr s={"Asunto:"} /></span>
                 <input
                   type="text"
                   value={p.subject}
@@ -567,12 +567,12 @@ export function InlineEmailEditor(p: {
             >
               <div className="mx-auto max-w-[560px]">
                 <div className="mb-6 text-center font-serif">
-                  <p className="text-[0.62rem] tracking-[0.6em] text-[#D9BF8C]">✦ ✦ ✦</p>
-                  <p className="mt-2 text-[1.5rem] tracking-[0.08em] text-[#F3E3BF]"><Tr s={p.brand} /></p>
+                  <p className="text-[0.62rem] tracking-[0.6em] text-[#d6bc88]">✦ ✦ ✦</p>
+                  <p className="mt-2 text-[1.5rem] tracking-[0.08em] text-[#EDD7A6]"><Tr s={p.brand} /></p>
                 </div>
                 <div className="rounded-[24px] border border-[#6E5B3A] p-[5px]">
                   <div
-                    className="rounded-[19px] border border-[#3A3354] bg-[#17143A] px-4 py-8 sm:px-8 min-[1280px]:px-5"
+                    className="rounded-[19px] border border-[#2C2D48] bg-[#12132A] px-4 py-8 sm:px-8 min-[1280px]:px-5"
                     style={p.value.style ? { backgroundColor: style.content, ...cornerCss({ bg: style.content, pattern: style.cornerPattern, patternColor: style.patternColor, patternStrength: style.patternStrength, pos: style.cornerPos }) } : undefined}
                     onDragOver={(e) => {
                       if (!dragging.current) return;
@@ -582,10 +582,10 @@ export function InlineEmailEditor(p: {
                     onDrop={drop}
                   >
                     {p.mode === "intro" && blocks.length === 0 && (
-                      <p className="mb-2 text-center text-xs text-[#A99FC2]"><Tr s={"Tu texto va aquí arriba, antes de lo que el email pone solo. Añade un bloque si quieres escribir algo."} /></p>
+                      <p className="mb-2 text-center text-xs text-[#ABA6BC]"><Tr s={"Tu texto va aquí arriba, antes de lo que el email pone solo. Añade un bloque si quieres escribir algo."} /></p>
                     )}
                     {wide && blocks.length === 0 && (
-                      <div className="rounded-2xl border border-dashed border-[#D9BF8C]/40 px-4 py-10 text-center text-sm text-[#A99FC2]"><Tr s={"Arrastra aquí un bloque de la izquierda, o tócalo."} /></div>
+                      <div className="rounded-2xl border border-dashed border-[#d6bc88]/40 px-4 py-10 text-center text-sm text-[#ABA6BC]"><Tr s={"Arrastra aquí un bloque de la izquierda, o tócalo."} /></div>
                     )}
                     <AddHere at={0} />
                     {blocks.map((b, i) => (
@@ -596,7 +596,7 @@ export function InlineEmailEditor(p: {
                             if (el) blockEls.current.set(b.id, el);
                             else blockEls.current.delete(b.id);
                           }}
-                          className={`group/block relative rounded-xl py-2 transition hover:bg-white/[0.02] ${selected === b.id ? "ring-1 ring-[#D9BF8C]/70 ring-offset-4 ring-offset-transparent" : ""}`}
+                          className={`group/block relative rounded-xl py-2 transition hover:bg-white/[0.02] ${selected === b.id ? "ring-1 ring-[#d6bc88]/70 ring-offset-4 ring-offset-transparent" : ""}`}
                           data-email-block={b.t}
                           onMouseDownCapture={() => setSelected(b.id)}
                           onFocusCapture={() => setSelected(b.id)}
@@ -644,9 +644,9 @@ export function InlineEmailEditor(p: {
 
                     {/* Lo que el email pone solo */}
                     {p.fixed && (
-                      <div className="mt-4 rounded-2xl border border-dashed border-[#D9BF8C]/35 px-4 py-4 text-center">
-                        <p className="text-[0.62rem] uppercase tracking-[0.3em] text-[#D9BF8C]"><Tr s={"Esto lo pone el email solo"} /></p>
-                        <p className="mt-1.5 text-[0.82rem] leading-relaxed text-[#A99FC2]"><Tr s={p.fixed} /></p>
+                      <div className="mt-4 rounded-2xl border border-dashed border-[#d6bc88]/35 px-4 py-4 text-center">
+                        <p className="text-[0.62rem] uppercase tracking-[0.3em] text-[#d6bc88]"><Tr s={"Esto lo pone el email solo"} /></p>
+                        <p className="mt-1.5 text-[0.82rem] leading-relaxed text-[#ABA6BC]"><Tr s={p.fixed} /></p>
                       </div>
                     )}
                   </div>
@@ -711,7 +711,7 @@ function BlockOnMail({ block: b, look, patch, onSettings }: { block: EmailBlock;
           placeholder={t("Un título")}
           label={t("Título")}
           maxLength={200}
-          className={`font-serif text-[1.75rem] leading-tight text-[#F3E3BF] ${alignClass(b.align)}`}
+          className={`font-serif text-[1.75rem] leading-tight text-[#EDD7A6] ${alignClass(b.align)}`}
         />
       );
     case "text":
@@ -719,7 +719,7 @@ function BlockOnMail({ block: b, look, patch, onSettings }: { block: EmailBlock;
     case "button":
       return (
         <div className={alignClass(b.align)}>
-          <span className="inline-block rounded-full bg-[#D9BF8C] px-1.5 py-1">
+          <span className="inline-block rounded-full bg-[#d6bc88] px-1.5 py-1">
             <input
               type="text"
               value={b.label}
@@ -737,14 +737,14 @@ function BlockOnMail({ block: b, look, patch, onSettings }: { block: EmailBlock;
             onChange={(e) => patch({ href: e.target.value })}
             placeholder={t("Enlace del botón: https://…")}
             aria-label={t("Enlace del botón")}
-            className={`mx-auto mt-2 block w-full max-w-sm px-2 py-1 text-center text-xs text-[#A99FC2] ${inline}`}
+            className={`mx-auto mt-2 block w-full max-w-sm px-2 py-1 text-center text-xs text-[#ABA6BC] ${inline}`}
           />
         </div>
       );
     case "image":
       return <Photo url={b.url} onChange={(url) => patch({ url })} className={b.width === "narrow" ? "mx-auto max-w-[70%]" : ""} />;
     case "divider":
-      return <p className="py-2 text-center text-[0.7rem] tracking-[0.5em] text-[#D9BF8C]"><Tr s={b.style === "stars" ? "✦ ✦ ✦" : "— ✦ —"} /></p>;
+      return <p className="py-2 text-center text-[0.7rem] tracking-[0.5em] text-[#d6bc88]"><Tr s={b.style === "stars" ? "✦ ✦ ✦" : "— ✦ —"} /></p>;
     case "spacer":
       return <div className={b.size === "s" ? "h-3" : b.size === "l" ? "h-12" : "h-6"} aria-label={t("Espacio")} />;
     case "spotlight":
@@ -760,7 +760,7 @@ function BlockOnMail({ block: b, look, patch, onSettings }: { block: EmailBlock;
               className={`w-10 px-1 py-0.5 text-center text-lg ${inline}`}
             />
             <div className="min-w-0 flex-1">
-              <Grow value={b.title} onChange={(title) => patch({ title })} placeholder={t("Título del destacado")} label={t("Título del destacado")} maxLength={120} className="font-serif text-[1.25rem] text-[#F3E3BF]" />
+              <Grow value={b.title} onChange={(title) => patch({ title })} placeholder={t("Título del destacado")} label={t("Título del destacado")} maxLength={120} className="font-serif text-[1.25rem] text-[#EDD7A6]" />
               <Body value={b.body} onChange={(body) => patch({ body })} label={t("Texto del destacado")} placeholder={t("Lo que no se tiene que perder…")} />
             </div>
           </div>
@@ -787,12 +787,12 @@ function Summary({ block: b, onSettings }: { block: EmailBlock; onSettings: () =
   const text =
     b.t === "video" ? b.title || (b.url || b.src ? "Vídeo listo" : "Falta el vídeo") : b.t === "columns" ? b.title || "Foto y texto, una al lado de la otra" : b.t === "social" ? `${Object.values(b.links).filter(Boolean).length} redes` : "";
   return (
-    <button type="button" onClick={onSettings} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#D9BF8C]/30 px-4 py-4 text-left text-sm text-[#E8DFCB] hover:border-[#D9BF8C]/60">
+    <button type="button" onClick={onSettings} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#d6bc88]/30 px-4 py-4 text-left text-sm text-[#E4DAC6] hover:border-[#d6bc88]/60">
       <span>
-        <span className="block text-[0.62rem] uppercase tracking-[0.3em] text-[#D9BF8C]"><Tr s={BLOCK_LABEL[b.t]} /></span>
+        <span className="block text-[0.62rem] uppercase tracking-[0.3em] text-[#d6bc88]"><Tr s={BLOCK_LABEL[b.t]} /></span>
         <Tr s={text} />
       </span>
-      <Settings2 className="h-4 w-4 text-[#D9BF8C]" />
+      <Settings2 className="h-4 w-4 text-[#d6bc88]" />
     </button>
   );
 }

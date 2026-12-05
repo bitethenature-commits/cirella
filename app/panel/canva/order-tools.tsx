@@ -16,7 +16,7 @@ import { Tr, useT } from "@/lib/i18n/client";
  */
 
 const dot =
-  "grid h-7 w-7 place-items-center rounded-full border border-[#e9cc8e]/45 bg-[#0e0e10]/90 text-[#f3e2b3] shadow transition hover:bg-[#26262b] disabled:pointer-events-none disabled:opacity-30";
+  "grid h-7 w-7 place-items-center rounded-full border border-[#E8CF9C]/45 bg-[#0e0e10]/90 text-[#f3e2b3] shadow transition hover:bg-[#26262b] disabled:pointer-events-none disabled:opacity-30";
 
 export function Dot({ label, onClick, disabled, children, className = "" }: { label: string; onClick?: (() => void) | null; disabled?: boolean; children: ReactNode; className?: string }) {
   return (
@@ -37,11 +37,11 @@ export function ArrowPair({ axis, prevLabel, nextLabel, onPrev, onNext }: { axis
   const row = axis === "x";
   const [Prev, Next] = row ? [ArrowLeft, ArrowRight] : [ArrowUp, ArrowDown];
   return (
-    <span className={`flex items-center overflow-hidden rounded-full border border-[#e9cc8e]/45 bg-[#0e0e10]/90 shadow ${row ? "flex-row" : "flex-col"}`}>
+    <span className={`flex items-center overflow-hidden rounded-full border border-[#E8CF9C]/45 bg-[#0e0e10]/90 shadow ${row ? "flex-row" : "flex-col"}`}>
       <button type="button" className={arrowBtn} aria-label={prevLabel} title={prevLabel} disabled={!onPrev} onClick={() => onPrev?.()}>
         <Prev className="h-3.5 w-3.5" />
       </button>
-      <span aria-hidden className={row ? "h-4 w-px bg-[#e9cc8e]/30" : "h-px w-4 bg-[#e9cc8e]/30"} />
+      <span aria-hidden className={row ? "h-4 w-px bg-[#E8CF9C]/30" : "h-px w-4 bg-[#E8CF9C]/30"} />
       <button type="button" className={arrowBtn} aria-label={nextLabel} title={nextLabel} disabled={!onNext} onClick={() => onNext?.()}>
         <Next className="h-3.5 w-3.5" />
       </button>
@@ -58,7 +58,7 @@ export function ToolPill({ label, on = false, icon: Icon, onClick, title }: { la
       title={title ?? label}
       onClick={onClick}
       className={`inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[0.7rem] font-semibold shadow transition ${
-        on ? "border-[#e9cc8e] bg-[#e9cc8e] text-[#0e0e10]" : "border-[#e9cc8e]/45 bg-[#0e0e10]/90 text-[#f3e2b3] hover:bg-[#26262b]"
+        on ? "border-[#E8CF9C] bg-[#E8CF9C] text-[#0e0e10]" : "border-[#E8CF9C]/45 bg-[#0e0e10]/90 text-[#f3e2b3] hover:bg-[#26262b]"
       }`}
     >
       {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -165,7 +165,7 @@ export function SectionTools({
           {(extra || onDesign) && (
             <div className="hidden flex-col items-start gap-1 md:flex">
               {onDesign && <ToolPill icon={Palette} label={t("Diseño")} title={t("Diseño de «{name}»: letras, colores, tarjetas…", { name: t(label) })} onClick={onDesign} />}
-              {onDesign && extra && <span aria-hidden className="my-1 h-px self-stretch bg-[#e9cc8e]/40" />}
+              {onDesign && extra && <span aria-hidden className="my-1 h-px self-stretch bg-[#E8CF9C]/40" />}
               {extra}
             </div>
           )}
@@ -224,14 +224,14 @@ export function AddSection({ options, onAdd, style }: { options: AddChoice[]; on
         aria-expanded={open}
         aria-label={t("Añadir una sección aquí")}
         title={t("Añadir una sección aquí")}
-        className="grid h-8 w-8 place-items-center rounded-full border border-[#e9cc8e]/70 bg-[#0e0e10]/90 text-[#e9cc8e] shadow-lg transition hover:scale-105 hover:bg-[#26262b]"
+        className="grid h-8 w-8 place-items-center rounded-full border border-[#E8CF9C]/70 bg-[#0e0e10]/90 text-[#E8CF9C] shadow-lg transition hover:scale-105 hover:bg-[#26262b]"
       >
         <Plus className="h-4 w-4" />
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full mt-2 max-h-[26rem] w-[min(34rem,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#e9cc8e]/35 bg-[#0b0b0d] p-3 text-left text-[#f1ebdf] shadow-2xl"
+          className="absolute left-0 top-full mt-2 max-h-[26rem] w-[min(34rem,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#E8CF9C]/35 bg-[#0b0b0d] p-3 text-left text-[#f2ecdf] shadow-2xl"
         >
           <div className="mb-2 flex items-center justify-between">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#d9b46a]"><Tr s={"¿Qué añades?"} /></p>

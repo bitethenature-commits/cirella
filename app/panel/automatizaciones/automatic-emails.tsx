@@ -124,7 +124,7 @@ export async function AutomaticEmails({ creator }: { creator: { id: string; plan
                             <div className="mt-3 space-y-3">
                               {!meta.essential && (
                                 <label className="flex items-center gap-2 text-sm">
-                                  <input type="checkbox" name="enabled" defaultChecked={enabled} className="accent-[#D9BF8C]" />{" "}<Tr s={"Encendida"} /></label>
+                                  <input type="checkbox" name="enabled" defaultChecked={enabled} className="accent-[#d6bc88]" />{" "}<Tr s={"Encendida"} /></label>
                               )}
                               {meta.essential && <input type="hidden" name="enabled" value="on" />}
                               {delay && (

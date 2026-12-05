@@ -298,14 +298,14 @@ export function Composer({
     ) : (
       <div className="group/add relative flex h-6 items-center justify-center">
         <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-transparent via-gold/0 to-transparent transition group-hover/add:via-gold/40" />
-        <button type="button" onClick={() => setAddAt(i)} className="relative grid h-7 w-7 place-items-center rounded-full border border-gold/25 bg-[color:var(--n-deep,#0d0c22)] text-gold/70 opacity-40 transition hover:opacity-100 group-hover/add:opacity-100" aria-label="Añadir algo aquí">
+        <button type="button" onClick={() => setAddAt(i)} className="relative grid h-7 w-7 place-items-center rounded-full border border-gold/25 bg-[color:var(--n-deep,#0a0b1c)] text-gold/70 opacity-40 transition hover:opacity-100 group-hover/add:opacity-100" aria-label="Añadir algo aquí">
           <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
     );
 
   const tools = (i: number, label: string) => (
-    <span className="absolute right-2 top-2 z-10 flex gap-1 rounded-full bg-[color:var(--n-deep,#0d0c22)]/85 p-1 opacity-0 shadow-lg ring-1 ring-gold/25 backdrop-blur transition group-hover/block:opacity-100 group-focus-within/block:opacity-100">
+    <span className="absolute right-2 top-2 z-10 flex gap-1 rounded-full bg-[color:var(--n-deep,#0a0b1c)]/85 p-1 opacity-0 shadow-lg ring-1 ring-gold/25 backdrop-blur transition group-hover/block:opacity-100 group-focus-within/block:opacity-100">
       <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="grid h-8 w-8 place-items-center rounded-full text-[color:var(--n-gold-hi,#f0d9a4)] hover:bg-white/10 disabled:opacity-25" aria-label={`Subir ${label}`}>
         <ArrowUp className="h-4 w-4" />
       </button>
@@ -492,7 +492,7 @@ export function Composer({
               <button type="button" onClick={pickCover} className="group/cover relative block w-full" aria-label={cover ? "Cambiar la foto" : "Poner tu foto"}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={shownCover.src} alt="" className="block aspect-[4/3] w-full object-cover" />
-                <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[color:var(--n-deep,#0d0c22)]" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[color:var(--n-deep,#0a0b1c)]" />
                 {coverHover}
                 {coverBusy}
               </button>
@@ -503,7 +503,7 @@ export function Composer({
             )}
           </div>
           {sky && <p className="mt-2 text-center text-xs text-muted"><Tr s={"El círculo de la luna lleva su luna y su signo en lugar de foto (según su fecha)."} /></p>}
-          <header className="vip-hero relative isolate mx-3 -mt-16 rounded-[2rem] px-6 py-9 text-center sm:mx-8 sm:-mt-24 sm:px-10 sm:py-12" style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(s.color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(13 12 34 / .92))` }}>
+          <header className="vip-hero relative isolate mx-3 -mt-16 rounded-[2rem] px-6 py-9 text-center sm:mx-8 sm:-mt-24 sm:px-10 sm:py-12" style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(s.color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(10 11 28 / .92))` }}>
             <div className="flex justify-center"><KindBadge kind={kind} big /></div>
             <p className="mt-3 text-[0.7rem] uppercase tracking-[0.24em] text-muted">{fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <textarea value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} maxLength={TITLE_MAX} rows={1} placeholder="El título" aria-label="Título" className={`vip-gold display mx-auto mt-3 block w-full max-w-2xl resize-none px-2 text-center text-[2.3rem] leading-[1.05] [field-sizing:content] sm:text-[3rem] ${inline}`} />
@@ -637,12 +637,12 @@ export function Composer({
                 aria-checked={on}
                 onClick={() => setWhen(w)}
                 className={`flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-[1.4rem] border px-4 py-4 text-center transition ${
-                  on ? "border-[color:var(--n-gold,#e9cc8e)] bg-[radial-gradient(90%_90%_at_50%_0%,rgb(233_204_142/.2),transparent_70%)] text-[color:var(--n-gold-pale,#f7e5b8)] shadow-[inset_0_0_0_4px_#0d0b22,inset_0_0_0_5px_rgb(233_204_142/.45),0_0_40px_-12px_rgb(233_204_142/.7)]" : "border-gold/20 text-[color:var(--n-lilac,#cfc8e4)] hover:border-gold/50"
+                  on ? "border-[color:var(--n-gold,#E8CF9C)] bg-[radial-gradient(90%_90%_at_50%_0%,rgb(233_204_142/.2),transparent_70%)] text-[color:var(--n-gold-pale,#f7e5b8)] shadow-[inset_0_0_0_4px_#0d0b22,inset_0_0_0_5px_rgb(233_204_142/.45),0_0_40px_-12px_rgb(233_204_142/.7)]" : "border-gold/20 text-[color:var(--n-lilac,#d0cad6)] hover:border-gold/50"
                 }`}
               >
                 <Icon className={`h-5 w-5 ${on ? "text-[color:var(--n-gold-hi,#f0d9a4)]" : "text-gold/70"}`} />
                 <span className={`display text-[1.3rem] leading-none ${on ? "italic" : ""}`}><Tr s={label} /></span>
-                <span className="text-xs text-[color:var(--n-muted,#a7a2c2)]"><Tr s={hint} /></span>
+                <span className="text-xs text-[color:var(--n-muted,#aba6bc)]"><Tr s={hint} /></span>
               </button>
             );
           })}
@@ -663,7 +663,7 @@ export function Composer({
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />} {uploading ? <Tr s={"Esperando a la subida…"} /> : submitLabel}
           </button>
-          <p className="text-center text-xs text-[color:var(--n-muted,#a7a2c2)]">{tier ? `En ${tier.title}` : ""}</p>
+          <p className="text-center text-xs text-[color:var(--n-muted,#aba6bc)]">{tier ? `En ${tier.title}` : ""}</p>
         </div>
       </section>
     </form>
@@ -676,11 +676,11 @@ function GoldToggle({ name, defaultChecked, disabled, title, hint, icon }: { nam
     <label className={`group flex min-h-16 cursor-pointer items-center gap-3 rounded-[1.3rem] border border-gold/25 bg-white/[.02] px-4 py-3 transition hover:border-gold/50 has-[:checked]:border-gold/70 has-[:checked]:bg-gold/[.07] ${disabled ? "opacity-60" : ""}`}>
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/40 text-[color:var(--n-gold-hi,#f0d9a4)]">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-[color:var(--n-ivory,#f1ebdf)]">{title}</span>
-        <span className="block text-xs text-[color:var(--n-muted,#a7a2c2)]"><Tr s={hint} /></span>
+        <span className="block font-semibold text-[color:var(--n-ivory,#f2ecdf)]">{title}</span>
+        <span className="block text-xs text-[color:var(--n-muted,#aba6bc)]"><Tr s={hint} /></span>
       </span>
       <input type="checkbox" name={name} defaultChecked={defaultChecked} disabled={disabled} className="peer sr-only" />
-      <span aria-hidden className="relative h-6 w-11 shrink-0 rounded-full bg-white/10 ring-1 ring-gold/30 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-[color:var(--n-muted,#a7a2c2)] after:transition peer-checked:bg-gradient-to-r peer-checked:from-[#c9a45f] peer-checked:to-[#f0d9a4] peer-checked:after:translate-x-5 peer-checked:after:bg-[#2a1e0c]" />
+      <span aria-hidden className="relative h-6 w-11 shrink-0 rounded-full bg-white/10 ring-1 ring-gold/30 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-[color:var(--n-muted,#aba6bc)] after:transition peer-checked:bg-gradient-to-r peer-checked:from-[#c9a45f] peer-checked:to-[#f0d9a4] peer-checked:after:translate-x-5 peer-checked:after:bg-[#2a1e0c]" />
     </label>
   );
 }

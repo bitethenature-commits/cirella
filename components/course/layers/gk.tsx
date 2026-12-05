@@ -230,8 +230,8 @@ function GkDefs({ p }: { p: string }) {
         <stop offset="100%" stopColor={NIGHT} />
       </radialGradient>
       <radialGradient id={`${p}goldglow`} cx="50%" cy="50%" r="50%">
-        <stop offset="35%" stopColor="#E9CC8E" stopOpacity="0.55" />
-        <stop offset="100%" stopColor="#E9CC8E" stopOpacity="0" />
+        <stop offset="35%" stopColor="#E8CF9C" stopOpacity="0.55" />
+        <stop offset="100%" stopColor="#E8CF9C" stopOpacity="0" />
       </radialGradient>
       <linearGradient id={`${p}gold`} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#F0D9A4" />
@@ -461,7 +461,7 @@ function KeysGrid({ selected, keys, tap, c }: { selected: string; keys: string[]
               ) : (
                 <circle cx={cx} cy={cy} r={r} fill={on ? `url(#${p}gold)` : "rgb(255 255 255 / .05)"} stroke={on ? "#F0D9A4" : "rgb(255 255 255 / .2)"} strokeWidth={on ? 1.6 : 0.7} />
               )}
-              {n === partner && !on && <circle cx={cx} cy={cy} r={r + 3.5} fill="none" stroke="#E9CC8E" strokeWidth="1.2" strokeDasharray="2 2.5" />}
+              {n === partner && !on && <circle cx={cx} cy={cy} r={r + 3.5} fill="none" stroke="#E8CF9C" strokeWidth="1.2" strokeDasharray="2 2.5" />}
               <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={on ? 15 : 12.5} fontFamily="Georgia, serif" fill={on && !seq ? NIGHT : STAR} fillOpacity={seq || on ? 1 : 0.75} pointerEvents="none">
                 {n}
               </text>
@@ -472,7 +472,7 @@ function KeysGrid({ selected, keys, tap, c }: { selected: string; keys: string[]
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pb-1 text-[0.68rem]" style={{ color: "rgb(251 246 236 / .7)" }}>
         {c && <SequenceLegend active={null} />}
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full border border-dashed" style={{ borderColor: "#E9CC8E" }} />{" "}<Tr s={"compañera de programación"} /></span>
+          <span className="h-3 w-3 rounded-full border border-dashed" style={{ borderColor: "#E8CF9C" }} />{" "}<Tr s={"compañera de programación"} /></span>
       </div>
     </NightPanel>
   );
@@ -497,7 +497,7 @@ function SpectrumLadder({ n, selected, tap }: { n: number; selected: Freq; tap: 
           <stop offset="100%" stopColor="#F0DDB0" />
         </linearGradient>
         <linearGradient id={`${p}lgift`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#E9CC8E" />
+          <stop offset="0%" stopColor="#E8CF9C" />
           <stop offset="100%" stopColor="#B8914F" />
         </linearGradient>
         <linearGradient id={`${p}lshadow`} x1="0" y1="0" x2="0" y2="1">
@@ -506,7 +506,7 @@ function SpectrumLadder({ n, selected, tap }: { n: number; selected: Freq; tap: 
         </linearGradient>
       </defs>
       <ellipse cx="250" cy="44" rx="80" ry="30" fill={`url(#${p}goldglow)`} />
-      <text x="20" y="30" fontSize="11" fontWeight="700" letterSpacing="1.4" fill="#E9CC8E"><Tr s={"LLAVE"} />{" "}{n}
+      <text x="20" y="30" fontSize="11" fontWeight="700" letterSpacing="1.4" fill="#E8CF9C"><Tr s={"LLAVE"} />{" "}{n}
       </text>
       {/* La escalera: cada peldaño, más arriba y más a la derecha. */}
       {STEPS.map((st) => {
@@ -515,7 +515,7 @@ function SpectrumLadder({ n, selected, tap }: { n: number; selected: Freq; tap: 
         const h = 74;
         return (
           <g key={st.f} {...tap(st.f, SPECTRUM[st.f].name)}>
-            {on && <rect x={st.x - 3} y={st.y - 3} width={w + 6} height={h + 6} rx="16" fill="#E9CC8E" opacity="0.45" filter={`url(#${p}blur)`} />}
+            {on && <rect x={st.x - 3} y={st.y - 3} width={w + 6} height={h + 6} rx="16" fill="#E8CF9C" opacity="0.45" filter={`url(#${p}blur)`} />}
             <rect x={st.x} y={st.y} width={w} height={h} rx="14" fill={st.fill} stroke={on ? "#F0D9A4" : "rgb(255 255 255 / .18)"} strokeWidth={on ? 2.2 : 0.8} />
             <FrequencyMark f={st.f} x={st.x + 20} y={st.y + h / 2} s={7} color={st.sub} />
             <text x={st.x + 38} y={st.y + 24} fontSize="9" letterSpacing="1.4" fontWeight="700" fill={st.sub}>
@@ -554,7 +554,7 @@ function SpectrumPyramid({ selected, tap, c, option }: { selected: string; tap: 
             <stop offset="100%" stopColor="#F0DDB0" />
           </linearGradient>
           <linearGradient id={`${p}gift`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#E9CC8E" />
+            <stop offset="0%" stopColor="#E8CF9C" />
             <stop offset="100%" stopColor="#B8914F" />
           </linearGradient>
           <linearGradient id={`${p}shadow`} x1="0" y1="0" x2="0" y2="1">
@@ -575,7 +575,7 @@ function SpectrumPyramid({ selected, tap, c, option }: { selected: string; tap: 
           const d = `M${160 - b.top} ${b.y}H${160 + b.top}L${160 + b.bottom} ${b.y + b.h}H${160 - b.bottom}Z`;
           return (
             <g key={b.key} {...tap(b.key, SPECTRUM[b.key].name)}>
-              {on && <path d={d} fill="#E9CC8E" opacity="0.5" filter={`url(#${p}blur)`} />}
+              {on && <path d={d} fill="#E8CF9C" opacity="0.5" filter={`url(#${p}blur)`} />}
               <path d={d} fill={b.fill} stroke={on ? "#F0D9A4" : "rgb(255 255 255 / .18)"} strokeWidth={on ? 2.2 : 0.8} strokeLinejoin="round" />
               <FrequencyMark f={b.key} x={160 - (b.top + b.bottom) / 2 + 22} y={b.y + b.h / 2} s={7} color={b.mark} />
               <text x="164" y={word ? b.y + b.h / 2 - 9 : b.y + b.h / 2} textAnchor="middle" dominantBaseline="central" fontSize="19" fontFamily="Georgia, serif" fill={b.text}>
@@ -613,8 +613,8 @@ function LinesHexagram({ selected, own, tap, c }: { selected: string; own: Set<s
           return (
             <g key={n} {...tap(k, tt("Línea {n}", { n }))}>
               <rect x="20" y={y - 4} width="280" height="42" rx="12" fill={on ? "rgb(233 204 142 / .12)" : "transparent"} />
-              {on && <rect x="62" y={y + 6} width="134" height="22" rx="6" fill="#E9CC8E" opacity="0.45" filter={`url(#${p}blur)`} />}
-              <text x="40" y={y + 17} textAnchor="middle" dominantBaseline="central" fontSize="22" fontFamily="Georgia, serif" fill={on || m ? "#E9CC8E" : STAR} fillOpacity={on || m ? 1 : 0.7}>
+              {on && <rect x="62" y={y + 6} width="134" height="22" rx="6" fill="#E8CF9C" opacity="0.45" filter={`url(#${p}blur)`} />}
+              <text x="40" y={y + 17} textAnchor="middle" dominantBaseline="central" fontSize="22" fontFamily="Georgia, serif" fill={on || m ? "#E8CF9C" : STAR} fillOpacity={on || m ? 1 : 0.7}>
                 {n}
               </text>
               {/* La barra del hexagrama, entera (yang). */}

@@ -97,7 +97,7 @@ export function BuiltinCanva({
         shown ? (
           <DesignLive panel={panel} cfg={design} src={shown} allowCustom={allowCustom} onText={onText} underTabs={device === "pc"} />
         ) : (
-          <div className="grid h-full place-items-center px-6 text-center text-sm text-[#f3ecdd]/70">
+          <div className="grid h-full place-items-center px-6 text-center text-sm text-[#f2ecdf]/70">
             <p className="max-w-sm"><Tr s={empty ?? "Aún no hay nada que enseñar aquí."} /></p>
           </div>
         )
@@ -145,7 +145,7 @@ function ViewPicker({ views, value, onChange }: { views: CanvaView[]; value: str
             type="button"
             onClick={() => onChange(v.src)}
             aria-pressed={value === v.src}
-            className={`rounded-full border px-2.5 py-1 font-semibold transition ${value === v.src ? "border-[#e9cc8e] bg-[#e9cc8e] text-[#0e0e10]" : "border-[#e9cc8e]/40 hover:border-[#e9cc8e]"}`}
+            className={`rounded-full border px-2.5 py-1 font-semibold transition ${value === v.src ? "border-[#E8CF9C] bg-[#E8CF9C] text-[#0e0e10]" : "border-[#E8CF9C]/40 hover:border-[#E8CF9C]"}`}
           >
             <Tr s={v.label} />
           </button>
@@ -157,7 +157,7 @@ function ViewPicker({ views, value, onChange }: { views: CanvaView[]; value: str
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value)}
       aria-label={t("Qué ver")}
-      className="h-9 w-full max-w-[24rem] rounded-full border border-[#e9cc8e]/50 bg-[#141414] px-3 text-xs font-semibold text-[#f3ecdd] outline-none focus:border-[#e9cc8e]"
+      className="h-9 w-full max-w-[24rem] rounded-full border border-[#E8CF9C]/50 bg-[#141414] px-3 text-xs font-semibold text-[#f2ecdf] outline-none focus:border-[#E8CF9C]"
     >
       {views.map((v) => (
         <option key={v.src} value={v.src}>
