@@ -6,10 +6,11 @@ import type { PageConfig } from "@/lib/page-config";
 import { isSiteTextKey, unfillText, withSiteText, type SiteTexts } from "@/lib/site-texts";
 import { savePageText, saveSiteTexts } from "./actions";
 import { BarButton, CanvaBar, CanvaShell, oneAtATime, type SaveState } from "./canva-ui";
-import { DesignLive, DesignSheet, useDesignPanel, useSavedDesign } from "./design-side";
+import { DesignLive, DesignSheet, useDesignPanel, useSavedDesign, designNote } from "./design-side";
 import { PagesMenu } from "./pages-menu";
+import { useProductMedia } from "./media-sheet";
 import { useDevice } from "./web-frame";
-import type { PanelPage } from "./web-pages";
+import type { PanelPage, CanvaMenu } from "./web-pages";
 import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Una forma de ver la página (qué producto, «Entrar» o «Crear mi cuenta»…) y su dirección. */
@@ -48,7 +49,7 @@ export function BuiltinCanva({
   viewHref: string;
   /** Dónde se cambia lo que enseña. */
   manage: { href: string; label: string } | null;
-  menu: { pages: PanelPage[]; initialOpen: boolean };
+  menu: CanvaMenu;
   personal: boolean;
   design: PageConfig;
   designPages: { title: string; slug: string }[];
@@ -68,6 +69,10 @@ export function BuiltinCanva({
   const [design, setDesign] = useSavedDesign(initialDesign, setState);
   const [texts, setTexts] = useState<SiteTexts>(initialTexts);
   const [shown, setShown] = useState(src);
+  // Tocar la foto o el icono de un producto (p. ej. la tarjeta de la solicitud): su ventanita; al guardar, se recarga.
+  const [reload, setReload] = useState(0);
+  const media = useProductMedia(() => setReload((n) => n + 1));
+  const liveSrc = shown && reload ? (([p, h]) => `${p}${p.includes("?") ? "&" : "?"}v=${reload}${h ? `#${h}` : ""}`)(shown.split("#")) : shown;
 
   /** Lo escrito encima de la página: un texto fijo de la web o uno de la portada. Se publica al momento. */
   const onText = useCallback(
@@ -92,10 +97,10 @@ export function BuiltinCanva({
   return (
     <CanvaShell
       device={device}
-      side={panel.open && <DesignSheet panel={panel} cfg={design} setCfg={setDesign} label={t(label)} pages={designPages} allowCustom={allowCustom} canPick />}
+      side={media.sheet ?? (panel.open && <DesignSheet panel={panel} cfg={design} setCfg={setDesign} label={t(label)} pages={designPages} allowCustom={allowCustom} canPick />)}
       live={
         shown ? (
-          <DesignLive panel={panel} cfg={design} src={shown} allowCustom={allowCustom} onText={onText} underTabs={device === "pc"} />
+          <DesignLive panel={panel} cfg={design} src={liveSrc ?? shown} allowCustom={allowCustom} onText={onText} onMedia={media.open} underTabs={device === "pc"} />
         ) : (
           <div className="grid h-full place-items-center px-6 text-center text-sm text-[#f2ecdf]/70">
             <p className="max-w-sm"><Tr s={empty ?? "Aún no hay nada que enseñar aquí."} /></p>
@@ -104,13 +109,13 @@ export function BuiltinCanva({
       }
       bar={
         <CanvaBar
-          menu={<PagesMenu pages={menu.pages} current={page} personal={personal} initialOpen={menu.initialOpen} />}
+          menu={<PagesMenu pages={menu.pages} current={page} personal={personal} initialOpen={menu.initialOpen} hide={menu.hide} emails={menu.emails} />}
           state={state}
           viewHref={shown ?? viewHref}
           device={device}
           setDevice={setDevice}
-          tools={<BarButton icon={Palette} label={t("Diseño")} active={panel.open} onClick={() => panel.setOpen(!panel.open)} />}
-          idle="Escribe encima de los textos con raya: se publica al momento"
+          tools={<BarButton icon={Palette} label={t("Diseño")} note={designNote(design, designKey)} active={panel.open} onClick={() => panel.setOpen(!panel.open)} />}
+          idle="Escribe encima de los textos con raya y toca una foto o un icono para cambiarlo: se publica al momento"
         />
       }
       notice={

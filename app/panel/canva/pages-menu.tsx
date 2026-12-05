@@ -32,11 +32,20 @@ const OTHER_ICON: Record<OtherPageKey, LucideIcon> = {
 
 const tool = "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-20";
 
+/** «Otras páginas», en grupos según cuándo se ven. */
+const OTHER_GROUPS: { title: string; keys: OtherPageKey[] }[] = [
+  { title: "Al pedir algo", keys: ["_fichas", "_solicitud", "_enviado", "_apuntada"] },
+  { title: "Lo que se abre desde la portada", keys: ["_publicacion", "_aviso", "_regalo"] },
+  { title: "Entrar y errores", keys: ["_entrar", "_404", "_error"] },
+];
+
 /**
- * «Mis páginas», al principio de la barra del editor: todas las páginas de la web para editarlas aquí (la portada, las
- * que se crean solas, otras páginas como la solicitud o el 404, las suyas y las legales). Las suyas se suben, se bajan y se borran; abajo, «Nueva página».
+ * «Mis páginas», al principio de la barra del editor: todas las páginas de la web para editarlas aquí, en grupos
+ * (la portada y sus secciones, las suyas, lo que se ve al pedir algo, lo que se abre desde la portada, lo de dentro,
+ * entrar y errores, y lo legal). `hide`: las que en su web aún no existen (sin cursos, sin nada gratis…), que no salen.
+ * Las suyas se suben, se bajan y se borran; abajo, «Nueva página».
  */
-export function PagesMenu({ pages, current, personal, initialOpen = false }: { pages: PanelPage[]; current: string; personal: boolean; initialOpen?: boolean }) {
+export function PagesMenu({ pages, current, personal, initialOpen = false, hide = [], emails = [] }: { pages: PanelPage[]; current: string; personal: boolean; initialOpen?: boolean; hide?: string[]; emails?: { key: string; label: string }[] }) {
   const [open, setOpen] = useState(initialOpen);
   const box = useRef<HTMLDivElement>(null);
 
@@ -61,7 +70,9 @@ export function PagesMenu({ pages, current, personal, initialOpen = false }: { p
 
   const own = new Map(pages.map((p) => [p.slug, p]));
   const mine = pages.filter((p) => !p.fixed);
-  const web = WEB_PAGES.filter((w) => personal || !w.personalOnly);
+  const hidden = new Set(hide.filter((k) => k !== current));
+  const web = WEB_PAGES.filter((w) => (personal || !w.personalOnly) && !hidden.has(w.key));
+  const area = AREA_PAGES.filter((a) => (personal || !a.personalOnly) && !hidden.has(a.key));
 
   // La lista se coloca respecto a la barra (la pestaña de arriba), no al botón: así cabe también en el móvil.
   return (
@@ -71,12 +82,12 @@ export function PagesMenu({ pages, current, personal, initialOpen = false }: { p
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="mis-paginas"
-        aria-label={`Mis páginas: ${pageLabel(current, pages)}`}
+        aria-label={`Mis páginas: ${pageLabel(current, pages, emails)}`}
         className="panel-nav-link inline-flex h-9 max-w-full items-center gap-2 rounded-full px-2.5 text-sm sm:max-w-[20rem] sm:pl-3.5"
       >
         <Files className="h-4 w-4 shrink-0 sm:hidden" />
         <span className="panel-tab-title hidden shrink-0 font-serif text-lg leading-none sm:inline"><Tr s={"Mis páginas"} /></span>
-        <span className="hidden truncate opacity-80 sm:inline">· {pageLabel(current, pages)}</span>
+        <span className="hidden truncate opacity-80 sm:inline">· {pageLabel(current, pages, emails)}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -89,17 +100,10 @@ export function PagesMenu({ pages, current, personal, initialOpen = false }: { p
             <Item href={canvaHref()} icon={<House className="h-4 w-4" />} label="Portada" on={current === ""} />
           </ul>
 
-          <Group title="La web">
+          <Group title="Secciones de tu web">
             {web.map((w) => (
               <Item key={w.key} href={canvaHref(w.key)} icon={<Sparkles className="h-4 w-4" />} label={w.label} on={current === w.key} state={own.get(w.key)?.state} />
             ))}
-          </Group>
-
-          <Group title="Otras páginas">
-            {OTHER_PAGES.map((o) => {
-              const Icon = OTHER_ICON[o.key];
-              return <Item key={o.key} href={canvaHref(o.key)} icon={<Icon className="h-4 w-4" />} label={o.label} on={current === o.key} />;
-            })}
           </Group>
 
           <Group title="Tus páginas">
@@ -135,11 +139,50 @@ export function PagesMenu({ pages, current, personal, initialOpen = false }: { p
             </li>
           </Group>
 
-          <Group title="Lo de dentro (alumnas)">
-            {AREA_PAGES.filter((a) => personal || !a.personalOnly).map((a) => (
+          {OTHER_GROUPS.slice(0, 2).map((g) => {
+            const items = OTHER_PAGES.filter((o) => g.keys.includes(o.key) && !hidden.has(o.key));
+            if (!items.length) return null;
+            const block = (
+              <Group key={g.title} title={g.title}>
+                {items.map((o) => {
+                  const Icon = OTHER_ICON[o.key];
+                  return <Item key={o.key} href={canvaHref(o.key)} icon={<Icon className="h-4 w-4" />} label={o.label} on={current === o.key} />;
+                })}
+              </Group>
+            );
+            return block;
+          })}
+
+          {area.length > 0 && (
+          <Group title="Dentro del área (alumnas)">
+            {area.map((a) => (
               <Item key={a.key} href={canvaHref(a.key)} icon={<GraduationCap className="h-4 w-4" />} label={a.label} on={current === a.key} />
             ))}
           </Group>
+          )}
+
+          {OTHER_GROUPS.slice(2).map((g) => {
+            const items = OTHER_PAGES.filter((o) => g.keys.includes(o.key) && !hidden.has(o.key));
+            if (!items.length) return null;
+            const block = (
+              <Group key={g.title} title={g.title}>
+                {items.map((o) => {
+                  const Icon = OTHER_ICON[o.key];
+                  return <Item key={o.key} href={canvaHref(o.key)} icon={<Icon className="h-4 w-4" />} label={o.label} on={current === o.key} />;
+                })}
+              </Group>
+            );
+            return block;
+          })}
+
+
+          {emails.length > 0 && (
+            <Group title="Emails">
+              {emails.map((e) => (
+                <Item key={e.key} href={canvaHref(e.key)} icon={<Mail className="h-4 w-4" />} label={e.label} on={current === e.key} />
+              ))}
+            </Group>
+          )}
 
           <Group title="Legal">
             {LEGAL_PAGES.map((l) => (

@@ -315,3 +315,29 @@ export async function saveAreaDesign(input: unknown): Promise<Result> {
   await prisma.creator.update({ where: { id: creator.id }, data: { areaDesign: design as unknown as Prisma.InputJsonValue } });
   return { ok: true };
 }
+
+/** La foto y el icono de un producto, para su ventanita en Mi página (al tocarlos en la web). */
+export type ProductMedia = { id: string; title: string; type: string; imageUrl: string | null; emoji: string };
+export async function getProductMedia(id: string): Promise<ProductMedia | null> {
+  const { creator } = await requireCreator();
+  const p = await tenantDb(creator.id).product.findFirst({ where: { id: String(id) }, select: { id: true, title: true, type: true, imageUrl: true, emoji: true } });
+  return p ? { ...p, emoji: p.emoji ?? "" } : null;
+}
+
+/**
+ * Cambia la foto (o la quita: se ve su emoji) y el emoji de un producto desde Mi página. Sale en todas sus tarjetas:
+ * la portada, su ficha, la solicitud… (en una membresía, la foto es también la de su tarjeta en «Hacerte miembro»).
+ */
+export async function saveProductMedia(input: { id: string; imageUrl: string | null; emoji: string }): Promise<Result> {
+  const { creator } = await requireCreator();
+  const db = tenantDb(creator.id);
+  const product = await db.product.findFirst({ where: { id: String(input.id ?? "") }, select: { id: true } });
+  if (!product) return { ok: false, error: "este producto ya no existe" };
+  if (input.imageUrl && !isOwnImageSrc(input.imageUrl, creator.id)) return { ok: false, error: "esa foto no es tuya" };
+  const emoji = Array.from(String(input.emoji ?? "").trim()).slice(0, 4).join("").slice(0, 8);
+  await db.product.update({ where: { id: product.id }, data: { imageUrl: input.imageUrl || null, emoji: emoji || null } });
+  refreshTiers(creator.username);
+  revalidatePath("/panel", "layout");
+  revalidatePath("/area", "layout");
+  return { ok: true };
+}

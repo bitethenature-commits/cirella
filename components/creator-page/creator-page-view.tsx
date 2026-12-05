@@ -1148,7 +1148,7 @@ export function ProductCard({ p, large = false, username, trackCreatorId }: { p:
   return (
     <article className="cp-card cp-card-hover group flex h-full flex-col">
       <Link href={productHref} className="cp-photo-bubble cp-photo-in relative block aspect-[4/3]">
-        <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} sizes="(min-width: 768px) 360px, 85vw" />
+        <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} sizes="(min-width: 768px) 360px, 85vw" />
         <span
           className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em]"
           style={{ background: "color-mix(in oklab, var(--c-bg) 72%, transparent)", color: "var(--c-text)", backdropFilter: "blur(10px)" }}

@@ -284,6 +284,8 @@ export function DesignEditor({
       else delete all[target];
       return { ...c, pieces: all };
     });
+  // ¿La página que se está viendo tiene diseño propio? (lo dice arriba, y el botón «Diseño» de la barra).
+  const onlyOwn = !!only && (Object.values(cfg.pageThemes[only.key] ?? {}).some((v) => v !== undefined && v !== null) || Object.keys(cfg.pieces[only.key] ?? {}).length > 0);
   const apply = (d: Design) => setCfg((c) => (target === "general" ? { ...c, theme: { ...d } } : { ...c, pageThemes: { ...c.pageThemes, [target]: { ...d } } }));
 
   return (
@@ -294,11 +296,19 @@ export function DesignEditor({
       <section className="card p-5 sm:p-6">
         {only ? (
           <>
+            {/* Lo primero: si esta página sigue el general o tiene el suyo. */}
+            <p className="mb-3 rounded-xl px-3 py-2 text-sm" style={{ background: "color-mix(in oklab, var(--color-gold) 10%, transparent)" }} data-design-status={onlyOwn ? "own" : "general"}>
+              {onlyOwn ? (
+                <><strong>«{only.label}»</strong> <Tr s={"tiene su propio diseño. Lo que no le cambies sigue el general de toda la web."} /></>
+              ) : (
+                <><strong>«{only.label}»</strong> <Tr s={"usa el diseño general de toda la web. Si eliges «Solo esta página» y cambias algo, tendrá el suyo."} /></>
+              )}
+            </p>
             <p className="font-semibold"><Tr s={"Qué diseñas"} /></p>
             <div role="radiogroup" aria-label="Qué diseñas" className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-sm">
               {[
-                { key: only.key, label: `Solo «${only.label}»` },
-                { key: "general", label: "Toda la web" },
+                { key: only.key, label: "Solo esta página" },
+                { key: "general", label: "General (toda la web)" },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -344,7 +354,7 @@ export function DesignEditor({
             }}
             className="btn btn-ghost btn-sm"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> {target === "general" ? <Tr s={"Empezar de cero"} /> : <Tr s={"Como toda la web"} />}
+            <RotateCcw className="h-3.5 w-3.5" /> {target === "general" ? <Tr s={"Empezar de cero"} /> : <Tr s={"Volver al general"} />}
           </button>
         </div>
       </section>

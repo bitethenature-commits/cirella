@@ -71,7 +71,8 @@ export function ContactForm({ username, label, look, page }: { username: string;
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-px w-px opacity-0" />
             <section className="cp-letter space-y-6 px-5 py-7 sm:px-8">
               <div>
-                <label htmlFor="contact-message" className="cp-letter-greeting block"><SiteText texts={texts} k="pg.request.greeting" vars={{ nombre: first }} /></label>
+                {/* Sin «Querida…»: cada una escribe como quiere. */}
+                <label htmlFor="contact-message" className="block"><span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu mensaje"} /></span></label>
                 <textarea
                   id="contact-message"
                   name="message"
@@ -83,8 +84,7 @@ export function ContactForm({ username, label, look, page }: { username: string;
                 />
               </div>
               <div>
-                <p className="cp-letter-greeting !text-[1.2rem]"><SiteText texts={texts} k="pg.request.signoff" /></p>
-                <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
                     <span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu nombre"} /></span>
                     <input name="name" required minLength={2} maxLength={80} autoComplete="name" className="cp-letter-field" placeholder={t("Cómo te llamas")} />

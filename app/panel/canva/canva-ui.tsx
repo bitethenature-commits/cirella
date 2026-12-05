@@ -88,11 +88,12 @@ export function CanvaBar({
 }
 
 /** Un botón de la barra (Diseño). Con `href`, lleva a otra página del editor. */
-export function BarButton({ icon: Icon, label, onClick, href, active }: { icon: LucideIcon; label: string; onClick?: () => void; href?: string; active?: boolean }) {
+export function BarButton({ icon: Icon, label, onClick, href, active, note }: { icon: LucideIcon; label: string; onClick?: () => void; href?: string; active?: boolean; /** Una palabra al lado («general», «propio»). */ note?: string }) {
   const cls = "panel-nav-link inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm";
   const inner = (
     <>
       <Icon className="h-4 w-4" /> <span className="hidden lg:inline"><Tr s={label} /></span>
+      {note && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[0.65rem] font-semibold text-gold"><Tr s={note} /></span>}
     </>
   );
   return href ? (

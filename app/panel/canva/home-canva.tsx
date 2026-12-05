@@ -37,12 +37,13 @@ import {
 import { BarButton, CanvaBar, CanvaOverlay, CanvaShell, CanvaSheet, EditImage, EditLink, EditText, PartFrame, stopWebLinks, type SaveState } from "./canva-ui";
 import { swapDiscountCodes } from "./actions";
 import { cleanPageConfig } from "./clean-config";
-import { DesignLive, DesignSheet, ScopeDesign, useDesignPanel } from "./design-side";
+import { DesignLive, DesignSheet, ScopeDesign, designNote, useDesignPanel } from "./design-side";
 import { AddSection, OrderItem, SectionTools, type AddChoice } from "./order-tools";
 import { PagesMenu } from "./pages-menu";
+import { useInlineMediaClicks, useProductMedia } from "./media-sheet";
 import { setPath } from "./paths";
 import { useDevice } from "./web-frame";
-import type { PanelPage } from "./web-pages";
+import type { PanelPage, CanvaMenu } from "./web-pages";
 import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Lo que necesita la portada para pintarse y editarse. */
@@ -219,7 +220,7 @@ export function HomeCanva({
 }: {
   editor: HomeEditor;
   /** «Mis páginas»: sus páginas y si sale abierto al llegar (?ver=paginas). */
-  menu: { pages: PanelPage[]; initialOpen: boolean };
+  menu: CanvaMenu;
   /** Al llegar, la lista de códigos abierta (?ver=codigos, al volver de crear o borrar uno). */
   openCodes: boolean;
   sellerName: string | null;
@@ -227,6 +228,8 @@ export function HomeCanva({
   codes: CanvaCode[];
 }) {
   const router = useRouter();
+  // Tocar la foto o el icono de un producto en la portada: su ventanita (con Diseño cerrado).
+  const media = useProductMedia(() => router.refresh());
   const [cfg, setCfg] = useState<PageConfig>(editor.initial);
   const [state, setState] = useState<SaveState>({ kind: "idle" });
   const [device, setDevice] = useDevice();
@@ -555,11 +558,14 @@ export function HomeCanva({
     return null;
   };
 
+  useInlineMediaClicks(!design.open && !sheet, media.open);
   return (
     <CanvaShell
       device={device}
       side={
-        design.open ? (
+        media.sheet ? (
+          media.sheet
+        ) : design.open ? (
           <DesignSheet panel={design} cfg={cfg} setCfg={setCfg} label="Portada" pages={editor.pages} allowCustom={editor.allowCustom} canPick={published} backgroundsOnly />
         ) : sheet && !isPart(sheet) ? (
           scopeSheet()
@@ -579,12 +585,12 @@ export function HomeCanva({
       live={design.open && published ? <DesignLive panel={design} cfg={cfg} src={viewHref} allowCustom={editor.allowCustom} underTabs={device === "pc"} pick={false} /> : undefined}
       bar={
         <CanvaBar
-          menu={<PagesMenu pages={menu.pages} current="" personal={editor.personal} initialOpen={menu.initialOpen} />}
+          menu={<PagesMenu pages={menu.pages} current="" personal={editor.personal} initialOpen={menu.initialOpen} hide={menu.hide} emails={menu.emails} />}
           state={state}
           viewHref={viewHref}
           device={device}
           setDevice={setDevice}
-          tools={<BarButton icon={Palette} label="Diseño" active={design.open} onClick={toggleDesign} />}
+          tools={<BarButton icon={Palette} label="Diseño" note={designNote(cfg, "home")} active={design.open} onClick={toggleDesign} />}
         />
       }
       notice={

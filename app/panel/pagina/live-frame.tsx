@@ -1,7 +1,7 @@
 "use client";
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LIVE_DESIGN_PARAM, type LiveDesignMessage, type LivePick, type LivePickMessage, type LiveTextMessage } from "@/components/creator-page/live-design";
+import { LIVE_DESIGN_PARAM, type LiveDesignMessage, type LiveMediaMessage, type LivePick, type LivePickMessage, type LiveTextMessage } from "@/components/creator-page/live-design";
 import type { PagePieces } from "@/lib/pieces";
 import type { Design } from "@/lib/templates";
 
@@ -21,6 +21,7 @@ export function LiveFrame({
   editTexts = false,
   underTabs = false,
   onText,
+  onMedia,
   className = "",
 }: {
   src: string;
@@ -33,16 +34,20 @@ export function LiveFrame({
   /** Llena la pantalla bajo las pestañas del panel: la cabecera de la página baja hasta debajo de ellas. */
   underTabs?: boolean;
   onText?: (t: Omit<LiveTextMessage, "type">) => void;
+  /** Se ha tocado la foto o el icono de un producto (con `editTexts`): para cambiarlo. */
+  onMedia?: (m: Omit<LiveMediaMessage, "type">) => void;
   className?: string;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [loading, setLoading] = useState(true);
   const pick = useRef(onPick);
   const text = useRef(onText);
+  const media = useRef(onMedia);
   useEffect(() => {
     pick.current = onPick;
     text.current = onText;
-  }, [onPick, onText]);
+    media.current = onMedia;
+  }, [onPick, onText, onMedia]);
   const picking = !!onPick;
   const send = useCallback(() => {
     const msg: LiveDesignMessage = { type: "cirella:design", design, allowCustom, pieces, picking, selected, editTexts, underTabs };
@@ -59,6 +64,11 @@ export function LiveFrame({
       if (data?.type === "cirella:pick") {
         const { id, kind, label, img } = data as LivePickMessage;
         pick.current?.({ id, kind, label, img });
+        return;
+      }
+      if (data?.type === "cirella:media") {
+        const { target, label } = data as LiveMediaMessage;
+        if (typeof target === "string" && target) media.current?.({ target, label: typeof label === "string" ? label : "" });
         return;
       }
       if (data?.type === "cirella:text") {

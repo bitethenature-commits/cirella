@@ -224,7 +224,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
           <>
             <div className="mx-auto w-full max-w-[330px] md:mx-0 md:max-w-none">
               <div className="cp-show-photo">
-                {p.moonCircle && moonSky ? <MoonCircleArt sky={moonSky} /> : <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} sizes="(min-width: 768px) 330px, 90vw" />}
+                {p.moonCircle && moonSky ? <MoonCircleArt sky={moonSky} /> : <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} sizes="(min-width: 768px) 330px, 90vw" />}
               </div>
             </div>
             <section className="cp-show-panel mt-7 md:mt-0" aria-label={p.title}>
@@ -287,7 +287,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
         <>
         <div>
           <div className="cp-luxe-frame relative aspect-[4/3]">
-            <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} />
+            <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} />
           </div>
         </div>
 

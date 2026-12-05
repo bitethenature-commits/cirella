@@ -26,6 +26,8 @@ export type LiveDesignMessage = {
 /** Lo que manda la página al cambiar un texto escrito encima: su marca («t:…» o «c:…»), lo escrito y sus huecos. */
 export type LiveTextMessage = { type: "cirella:text"; target: string; value: string; vars?: Record<string, string | number> };
 /** Lo que manda la página al tocar una tarjeta, un panel o un botón: su dirección (lib/pieces.ts), qué es y su texto. */
+/** Se ha tocado la foto o el icono de un producto (Mi página): el editor abre su ventanita para cambiarlo. */
+export type LiveMediaMessage = { type: "cirella:media"; target: string; label: string };
 export type LivePick = { id: string; kind: PieceKind; label: string; /** Una foto suelta (sin caja alrededor): no lleva adornos. */ img?: boolean };
 export type LivePickMessage = LivePick & { type: "cirella:pick" };
 

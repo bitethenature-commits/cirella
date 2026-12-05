@@ -30,7 +30,7 @@ import { saveAreaDesign } from "./actions";
 import { BarButton, CanvaBar, CanvaSheet, CanvaShell, oneAtATime, type SaveState } from "./canva-ui";
 import { PagesMenu } from "./pages-menu";
 import { useDevice } from "./web-frame";
-import type { AreaPageKey, PanelPage } from "./web-pages";
+import type { AreaPageKey, PanelPage, CanvaMenu } from "./web-pages";
 import { Tr, useT } from "@/lib/i18n/client-panel";
 
 /** Una membresía (un nivel) para elegir y la página por dentro que se ve al lado. */
@@ -78,7 +78,7 @@ export function AreaCanva({
 }: {
   page: AreaPageKey;
   label: string;
-  menu: { pages: PanelPage[]; initialOpen: boolean };
+  menu: CanvaMenu;
   personal: boolean;
   initial: AreaDesign;
   /** La página del área que se ve al lado (en Membresías, la del nivel elegido); null = aún no hay ninguna. */
@@ -264,7 +264,7 @@ export function AreaCanva({
       }
       bar={
         <CanvaBar
-          menu={<PagesMenu pages={menu.pages} current={page} personal={personal} initialOpen={menu.initialOpen} />}
+          menu={<PagesMenu pages={menu.pages} current={page} personal={personal} initialOpen={menu.initialOpen} hide={menu.hide} emails={menu.emails} />}
           state={state}
           viewHref={frameSrc ?? "/area"}
           device={device}

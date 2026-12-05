@@ -23,7 +23,7 @@ export function CourseMiniCard({ p, username, href }: { p: PublicProduct; userna
   return (
     <Link href={href ?? `${productPath(username, p)}`} className="cp-card cp-card-hover group flex h-full flex-col overflow-hidden" data-course-mini={p.slug}>
       <span className="cp-photo-bubble cp-photo-in relative block aspect-[4/3]">
-        <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} sizes="(min-width: 640px) 220px, 46vw" />
+        <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} sizes="(min-width: 640px) 220px, 46vw" />
         {/* El icono (o los iconos) del tema del curso, en dorado, como en las tarjetas grandes. */}
         {topics.length > 0 && (
           <span

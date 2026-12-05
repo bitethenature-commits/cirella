@@ -2692,3 +2692,7 @@ html[data-under-tabs] .cp > header.sticky { padding-top: 4.5rem; }
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
 [data-canva] [role="dialog"] :is(.input, .bg-white, .bg-paper, .bg-sand, [class*="bg-white/"]) { background-color: rgb(10 10 14 / .38) !important; }
+
+/* Mi página: la foto o el icono de un producto se toca para cambiarlo (app/panel/canva/media-sheet.tsx). */
+html[data-live-media] .cp [data-edit-media] { outline: 1px dashed rgb(214 188 136 / .6); outline-offset: 3px; cursor: pointer; }
+html[data-live-media] .cp [data-edit-media]:hover { outline: 2px dashed rgb(214 188 136 / .95); }

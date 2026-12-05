@@ -179,7 +179,7 @@ export function RequestForm({
       {/* Lo que pide */}
       <div className="cp-card flex items-center gap-4 p-3">
         <div className="relative h-16 w-16 shrink-0 overflow-hidden" style={{ borderRadius: "calc(var(--r-card) * 0.6)" }}>
-          <ProductImage src={product.imageUrl} emoji={product.emoji} title={product.title} />
+          <ProductImage src={product.imageUrl} emoji={product.emoji} title={product.title} editId={product.id} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="cp-eyebrow !text-[0.6rem]">
@@ -199,7 +199,8 @@ export function RequestForm({
       {/* La carta */}
       <section className="cp-letter space-y-7 px-5 py-8 sm:px-9 sm:py-10">
         <div>
-          <label htmlFor="message" className="cp-letter-greeting block"><SiteText texts={texts} k="pg.request.greeting" vars={{ nombre: first }} /></label>
+          {/* Sin «Querida…»: cada una escribe como quiere. */}
+          <label htmlFor="message" className="block"><span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu mensaje"} /></span></label>
           <textarea
             id="message"
             name="message"
@@ -248,7 +249,6 @@ export function RequestForm({
         )}
 
         <div className="space-y-4">
-          <p className="cp-letter-greeting !text-[1.2rem]"><SiteText texts={texts} k="pg.request.signoff" /></p>
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <label className="block">
               <span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu nombre"} /></span>

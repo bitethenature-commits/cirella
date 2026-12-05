@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { automaticEmailProps, emailPages, EMAIL_PAGE_PREFIX } from "../canva/email-data";
+import { EmailCanva } from "../canva/email-canva";
 import { getT } from "@/lib/i18n/server";
 import { hiddenProductSlugs } from "@/components/creator-page/site-page-view";
 import { requireCreator } from "@/lib/auth";
@@ -111,7 +113,30 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     inNav: p.showInNav,
     fixed: isFixedPageSlug(p.slug),
   }));
-  const menu = { pages: panelPages, initialOpen: ver === "paginas" };
+  // Las páginas que en su web aún no existen no salen en «Mis páginas» (sin cursos, sin nada gratis, sin avisos…).
+  const live = data?.products ?? [];
+  const has = (type: string) => live.some((p) => p.type === type);
+  const hide = [
+    ...(has("COURSE") ? [] : ["cursos", "_cursos"]),
+    ...(has("MEMBERSHIP") ? [] : ["comunidad", "_membresias"]),
+    ...(has("SESSION") ? [] : ["sesiones"]),
+    ...(has("DIGITAL") ? [] : ["lecturas"]),
+    ...(live.length ? [] : ["_fichas"]),
+    ...(live.some((p) => p.accessMode === "PAID") ? [] : ["_solicitud", "_enviado"]),
+    ...(live.some((p) => p.accessMode === "FREE_EMAIL") ? [] : ["_apuntada"]),
+    ...(data?.posts.length ? [] : ["_publicacion"]),
+    ...(data?.portal.length ? [] : ["_aviso"]),
+    ...((data?.gifts?.items ?? []).some((g) => g.slug) ? [] : ["_regalo"]),
+  ];
+  const menu = { pages: panelPages, initialOpen: ver === "paginas", hide, emails: emailPages() };
+
+  // Un email automático (grupo «Emails» de «Mis páginas»): se escribe encima, aquí mismo.
+  if (pagina?.startsWith(EMAIL_PAGE_PREFIX)) {
+    const email = await automaticEmailProps(creator, pagina.slice(EMAIL_PAGE_PREFIX.length));
+    if (email && menu.emails.some((e) => e.key === pagina)) {
+      return <EmailCanva page={pagina} label={email.label} description={email.description} menu={menu} personal={personal} viewHref={personal ? "/" : `/${creator.username}`} editor={email.editor} />;
+    }
+  }
   const designPages = pages.map((p) => ({ title: p.title, slug: p.slug }));
   // El diseño de la web va en la portada (también el de cada página).
   const draft = readPageConfig(creator.pageDraft, creator.displayName);

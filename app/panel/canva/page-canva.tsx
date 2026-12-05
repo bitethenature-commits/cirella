@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Palette } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { TextEdit } from "@/components/creator-page/home-edit";
@@ -16,11 +17,12 @@ import { saveNewsletterButton, saveSiteIdentity, saveSiteTexts } from "./actions
 import { publishSitePageAction } from "../paginas/actions";
 import { SitePageEditor } from "../paginas/[id]/page-editor";
 import { BarButton, CanvaBar, CanvaShell, CanvaSheet, EditImage, EditText, oneAtATime, stopWebLinks, type SaveState } from "./canva-ui";
-import { DesignLive, DesignSheet, ScopeDesign, useDesignPanel, useSavedDesign } from "./design-side";
+import { DesignLive, DesignSheet, ScopeDesign, useDesignPanel, useSavedDesign, designNote } from "./design-side";
 import { PagesMenu } from "./pages-menu";
+import { useInlineMediaClicks, useProductMedia } from "./media-sheet";
 import { TiersCanva } from "./tiers-canva";
 import { TierDesign, TierStageField, useTierLookSaver } from "./tiers-look";
-import type { PanelPage } from "./web-pages";
+import type { PanelPage, CanvaMenu } from "./web-pages";
 import { useDevice } from "./web-frame";
 import type { WebTiers } from "@/lib/web-tiers";
 import { Tr } from "@/lib/i18n/client-panel";
@@ -29,7 +31,7 @@ type Props = Omit<ComponentProps<typeof SitePageEditor>, "publishedJson" | "ever
   /** Hacerte miembro: sus niveles, para escribirlos encima en su sección. */
   tiers?: WebTiers;
   /** «Mis páginas»: sus páginas y si sale abierto al llegar. */
-  menu: { pages: PanelPage[]; initialOpen: boolean };
+  menu: CanvaMenu;
   /** El diseño de la web (lo de la portada), para «Diseño». */
   design: PageConfig;
   designPages: { title: string; slug: string }[];
@@ -49,6 +51,9 @@ export function PageCanva(props: Props) {
   const [state, setState] = useState<SaveState>({ kind: "idle" });
   const [device, setDevice] = useDevice();
   const panel = useDesignPanel(props.slug);
+  // Tocar la foto o el icono de un producto en la página: su ventanita (con Diseño cerrado).
+  const pageRouter = useRouter();
+  const media = useProductMedia(() => pageRouter.refresh());
   const [design, setDesign] = useSavedDesign(props.design, setState);
   const [uploading, setUploading] = useState(false);
   // Ya se ve en la web (con el primer cambio se publica): con Diseño abierto se ve de verdad.
@@ -223,11 +228,14 @@ export function PageCanva(props: Props) {
     );
   };
 
+  useInlineMediaClicks(!panel.open && !sheet, media.open);
   return (
     <CanvaShell
       device={device}
       side={
-        panel.open ? (
+        media.sheet ? (
+          media.sheet
+        ) : panel.open ? (
           <DesignSheet panel={panel} cfg={design} setCfg={setDesign} label={props.title} pages={props.designPages} allowCustom={props.allowCustom} canPick={published} backgroundsOnly />
         ) : (
           blockSheet()
@@ -236,7 +244,7 @@ export function PageCanva(props: Props) {
       live={panel.open && published ? <DesignLive panel={panel} cfg={design} src={props.viewHref} allowCustom={props.allowCustom} underTabs={device === "pc"} pick={false} /> : undefined}
       bar={
         <CanvaBar
-          menu={<PagesMenu pages={props.menu.pages} current={props.slug} personal={props.personal} initialOpen={props.menu.initialOpen} />}
+          menu={<PagesMenu pages={props.menu.pages} current={props.slug} personal={props.personal} initialOpen={props.menu.initialOpen} hide={props.menu.hide} emails={props.menu.emails} />}
           state={state}
           viewHref={props.viewHref}
           device={device}
@@ -245,6 +253,7 @@ export function PageCanva(props: Props) {
             <BarButton
               icon={Palette}
               label="Diseño"
+              note={designNote(design, props.slug)}
               active={panel.open}
               onClick={() => {
                 setSheetRaw(null);

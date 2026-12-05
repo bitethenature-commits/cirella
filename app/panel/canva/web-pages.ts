@@ -70,9 +70,14 @@ export type PanelPage = {
   fixed: boolean;
 };
 
+/** Lo que necesita «Mis páginas»: las páginas suyas, si se abre al llegar y las que no salen porque en su web aún no existen. */
+export type CanvaMenu = { pages: PanelPage[]; initialOpen: boolean; hide: string[]; /** Los emails automáticos (grupo «Emails»). */ emails: { key: string; label: string }[] };
+
 /** El nombre de una página de «Mis páginas» por su clave («» es la portada). */
-export function pageLabel(key: string, pages: PanelPage[]): string {
+export function pageLabel(key: string, pages: PanelPage[], emails: { key: string; label: string }[] = []): string {
   if (!key) return "Portada";
+  const email = emails.find((e) => e.key === key);
+  if (email) return email.label;
   return (
     WEB_PAGES.find((w) => w.key === key)?.label ??
     OTHER_PAGES.find((o) => o.key === key)?.label ??

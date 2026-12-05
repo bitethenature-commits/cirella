@@ -80,7 +80,7 @@ export function OracleCard({
       <Link href={productHref} className="cp-oracle-link" aria-label={p.title} />
       <div className="cp-oracle-top">
         <div className="cp-oracle-photo">
-          <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} sizes="(min-width: 640px) 300px, 75vw" />
+          <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} sizes="(min-width: 640px) 300px, 75vw" />
         </div>
         <OracleSide topics={topics} word={kindWord(p)} />
       </div>

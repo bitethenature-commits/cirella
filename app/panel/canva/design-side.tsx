@@ -2,7 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import type { LiveTextMessage } from "@/components/creator-page/live-design";
+import type { LiveMediaMessage, LiveTextMessage } from "@/components/creator-page/live-design";
 import { designFor, type PageConfig } from "@/lib/page-config";
 import { DesignEditor, type DesignGroup, type DesignTarget } from "../pagina/design-editor";
 import type { Design, DesignKey } from "@/lib/templates";
@@ -18,6 +18,13 @@ import { Tr, useT } from "@/lib/i18n/client-panel";
  * botón, el de toda la web); la web se ve de verdad y se pueden tocar sus tarjetas, paneles, fotos y botones para
  * cambiar solo esa pieza (su ventanita sale abajo a la izquierda).
  */
+
+/** ¿Esta página tiene diseño propio (algún cambio suyo o una pieza suelta)? Si no, sigue el general de toda la web. */
+export function hasOwnDesign(cfg: Pick<PageConfig, "pageThemes" | "pieces">, key: string): boolean {
+  return Object.values(cfg.pageThemes[key] ?? {}).some((v) => v !== undefined && v !== null) || Object.keys(cfg.pieces?.[key] ?? {}).length > 0;
+}
+/** Lo que dice el botón «Diseño» de arriba: si la página usa el general o tiene el suyo. */
+export const designNote = (cfg: Pick<PageConfig, "pageThemes" | "pieces">, key: string) => (hasOwnDesign(cfg, key) ? "propio" : "general");
 
 /** Diseño abierto o no, qué se diseña (esta página o toda la web) y la pieza suelta que se está cambiando. */
 export function useDesignPanel(page: string) {
@@ -110,6 +117,7 @@ export function DesignLive({
   src,
   allowCustom,
   onText,
+  onMedia,
   underTabs = false,
   pick = true,
 }: {
@@ -118,6 +126,8 @@ export function DesignLive({
   src: string;
   allowCustom: boolean;
   onText?: (t: Omit<LiveTextMessage, "type">) => void;
+  /** Tocar la foto o el icono de un producto (mientras se escribe encima). */
+  onMedia?: (m: Omit<LiveMediaMessage, "type">) => void;
   /** Se ve como ordenador, a pantalla completa bajo las pestañas del panel. */
   underTabs?: boolean;
   /** Se pueden tocar sus piezas (no en las páginas con secciones: cada una lleva su «Diseño»). */
@@ -137,6 +147,7 @@ export function DesignLive({
       onPick={picking ? setPicked : undefined}
       editTexts={!open && !!onText}
       onText={onText}
+      onMedia={onMedia}
       underTabs={underTabs}
       className="h-full w-full"
     />

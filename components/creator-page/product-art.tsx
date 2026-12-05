@@ -8,13 +8,17 @@ export function ProductImage({
   title,
   className = "",
   sizes,
+  editId,
 }: {
   src?: string | null;
   emoji?: string | null;
   title: string;
   className?: string;
   sizes?: string;
+  /** El producto: en Mi página, tocar la foto o el icono abre su ventanita para cambiarlo. */
+  editId?: string;
 }) {
+  const edit = editId ? { "data-edit-media": editId } : {};
   if (src)
     // eslint-disable-next-line @next/next/no-img-element
     return (
@@ -26,6 +30,7 @@ export function ProductImage({
         loading="lazy"
         decoding="async"
         className={`cp-img h-full w-full object-cover ${className}`}
+        {...edit}
       />
     );
   return (
@@ -37,6 +42,7 @@ export function ProductImage({
       }}
       aria-label={title}
       role="img"
+      {...edit}
     >
       <span className="text-5xl drop-shadow-sm sm:text-6xl" aria-hidden>
         <Tr s={emoji || "✦"} />

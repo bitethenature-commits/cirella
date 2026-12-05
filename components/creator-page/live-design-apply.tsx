@@ -1,4 +1,5 @@
 "use client";
+import type { LiveMediaMessage } from "./live-design";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DesignBackdrop } from "@/components/design-backdrop";
@@ -16,7 +17,10 @@ const PICK_CSS =
   // Los textos que se escriben encima (Mi página): una raya suave, más fuerte al pasar y al escribir.
   "[data-edit][contenteditable]{outline:1px dashed rgba(217,191,140,.6);outline-offset:3px;border-radius:3px;cursor:text}" +
   "[data-edit][contenteditable]:hover{outline-color:rgba(217,191,140,.95)}" +
-  "[data-edit][contenteditable]:focus{outline:2px solid #d6bc88;background:rgba(217,191,140,.1)}";
+  "[data-edit][contenteditable]:focus{outline:2px solid #d6bc88;background:rgba(217,191,140,.1)}" +
+  // La foto o el icono de un producto (Mi página): se toca para cambiarlo.
+  "html[data-live-media] [data-edit-media]{outline:1px dashed rgba(217,191,140,.6);outline-offset:3px;cursor:pointer}" +
+  "html[data-live-media] [data-edit-media]:hover{outline:2px dashed rgba(217,191,140,.95)}";
 
 /** Lo escrito en un texto: en una línea, o en varias sin huecos de más. */
 function typed(el: HTMLElement): string {
@@ -74,6 +78,7 @@ export default function LiveDesignApply() {
     const before = new WeakMap<HTMLElement, string>();
     const paintTexts = () => {
       const on = !!last?.editTexts;
+      document.documentElement.toggleAttribute("data-live-media", on);
       document.querySelectorAll<HTMLElement>("[data-edit]").forEach((el) => {
         if (on && !el.hasAttribute("contenteditable")) {
           try {
@@ -153,6 +158,15 @@ export default function LiveDesignApply() {
       }
     };
     const onClick = (e: MouseEvent) => {
+      // La foto o el icono de un producto, mientras se escribe encima: al editor, para cambiarlo.
+      const media = last?.editTexts ? (e.target as HTMLElement | null)?.closest?.<HTMLElement>("[data-edit-media]") : null;
+      if (media) {
+        e.preventDefault();
+        e.stopPropagation();
+        const msg: LiveMediaMessage = { type: "cirella:media", target: media.dataset.editMedia ?? "", label: media.getAttribute("aria-label") ?? media.getAttribute("alt") ?? "" };
+        window.parent.postMessage(msg, window.location.origin);
+        return;
+      }
       const r = root();
       const hit = last?.picking && r ? pickable(e.target, r) : null;
       if (hit && r) {
