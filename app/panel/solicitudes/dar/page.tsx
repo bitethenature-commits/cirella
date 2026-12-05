@@ -14,15 +14,28 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Dar acceso") };
 }
 
-/** «Dar acceso»: a quien haya hablado contigo directamente, sin solicitud previa. Cualquier producto. */
-export default async function GiveAccessPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+/**
+ * De dónde se abre «Dar acceso»: desde Personas, cualquier producto; desde Membresía (Miembros), solo sus membresías;
+ * desde Círculos de la Luna, solo la suscripción de los círculos.
+ */
+const FROM = {
+  membresia: { back: "/panel/comunidad?tab=miembros", label: "Membresía", title: "Dar acceso a la membresía", subtitle: "Para quien te ha pagado por otra vía o a quien se la regalas. Elige cuál y escribe su email: le llega el enlace para entrar.", members: "En Membresía › Miembros ves la cuenta atrás y renuevas con el tick verde cuando pague." },
+  circulos: { back: "/panel/circulos#miembros", label: "Círculos de la Luna", title: "Dar acceso a la suscripción", subtitle: "Para quien te ha pagado por otra vía o a quien se la regalas. Escribe su email: le llega el enlace para entrar.", members: "En Círculos de la Luna › Quién tiene la suscripción ves la cuenta atrás y renuevas con el tick verde cuando pague." },
+} as const;
+
+/** «Dar acceso»: a quien haya hablado contigo directamente, sin solicitud previa. */
+export default async function GiveAccessPage({ searchParams }: { searchParams: Promise<{ email?: string; para?: string; producto?: string }> }) {
   const t = await getT();
   const { creator } = await requireCreator();
   const sp = await searchParams;
+  const from = sp.para === "membresia" || sp.para === "circulos" ? FROM[sp.para] : null;
   const db = tenantDb(creator.id);
   const [products, customers] = await Promise.all([
     db.product.findMany({
-      where: { status: { not: "ARCHIVED" } },
+      where: {
+        status: { not: "ARCHIVED" },
+        ...(sp.para === "membresia" ? { type: "MEMBERSHIP", moonCircle: false } : sp.para === "circulos" ? { type: "MEMBERSHIP", moonCircle: true } : {}),
+      },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       select: { id: true, title: true, type: true, deliveryMode: true, status: true, billingInterval: true },
     }),
@@ -46,15 +59,17 @@ export default async function GiveAccessPage({ searchParams }: { searchParams: P
   }));
   return (
     <div className="max-w-3xl pb-28">
-      <Link href="/panel/clientes" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> {peopleLabel()}
+      <Link href={from?.back ?? "/panel/clientes"} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+        <ArrowLeft className="h-4 w-4" /> {from ? <Tr s={from.label} /> : peopleLabel()}
       </Link>
-      <PageHeader title={t("Dar acceso")} subtitle={t("A cualquiera que haya hablado contigo, sin formulario. Elige qué le das y escribe su email: le llega el enlace para entrar.")} />
-      {list.length === 0 ? (
+      <PageHeader title={t(from?.title ?? "Dar acceso")} subtitle={t(from?.subtitle ?? "A cualquiera que haya hablado contigo, sin formulario. Elige qué le das y escribe su email: le llega el enlace para entrar.")} />
+      {list.length === 0 && from ? (
+        <p className="card p-5 text-sm text-muted">{sp.para === "circulos" ? <Tr s={"Primero crea la suscripción en Círculos de la Luna."} /> : <Tr s={"Primero crea una membresía en Membresía."} />}</p>
+      ) : list.length === 0 ? (
         <p className="card p-5 text-sm text-muted"><Tr s={"Primero crea algún producto en"} />{" "}<Link href="/panel/sesiones" className="underline"><Tr s={"Lecturas y sesiones"} /></Link>.
         </p>
       ) : (
-        <GiveAccessForm products={list} customers={customers.map((c) => ({ name: c.name ?? "", email: c.email }))} timeZone={creator.timezone} initialEmail={sp.email} />
+        <GiveAccessForm products={list} customers={customers.map((c) => ({ name: c.name ?? "", email: c.email }))} timeZone={creator.timezone} initialEmail={sp.email} initialProductId={sp.producto} membersNote={from?.members} />
       )}
     </div>
   );

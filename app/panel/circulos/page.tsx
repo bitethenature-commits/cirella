@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, ExternalLink, Mail, MessageCircle, Plus, Upload } from "lucide-react";
+import { Check, ExternalLink, Mail, MessageCircle, Paintbrush, Plus, Upload } from "lucide-react";
 import { LunaIcon } from "@/app/area/icons";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
@@ -15,8 +15,8 @@ import { readMoonChoice } from "@/lib/product-texts";
 import { circleNoticeKey } from "@/lib/circle-recordings";
 import { prisma } from "@/lib/db";
 import { countActiveMembers } from "@/lib/membership-access";
-import { createCirclesMembership } from "./actions";
-import { SubscriptionForm } from "./subscription-form";
+import { formatPrice } from "@/lib/money";
+import { createCirclesMembership, publishCirclesMembership } from "./actions";
 import { loadTiers } from "../comunidad/data";
 import { Members } from "../comunidad/studio-parts";
 import { Tr } from "@/lib/i18n/client-panel";
@@ -28,8 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * «Círculos de la Luna», todo en una pantalla: arriba, la suscripción (da todos los círculos y guarda lo de cada uno),
- * que se cambia aquí mismo; debajo, los círculos de luna nueva, luna llena y eclipse con su fecha grande como un
+ * «Círculos de la Luna», todo en una pantalla: arriba, la suscripción (da todos los círculos y guarda lo de cada uno;
+ * su nombre, precio, textos y diseño se cambian en el Canva, en «Hacerte miembro»); debajo, los círculos de luna nueva, luna llena y eclipse con su fecha grande como un
  * calendario (los próximos primero, los ya celebrados debajo y apagados); al final, quién tiene la suscripción.
  * Los comentarios de cada círculo se moderan en su ficha. (Los demás talleres en directo van en el Portal de Noticias.)
  */
@@ -54,7 +54,7 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
   const membership = await db.product.findFirst({
     where: { type: "MEMBERSHIP", moonCircle: true, status: { not: "ARCHIVED" } },
     orderBy: { createdAt: "asc" },
-    select: { id: true, slug: true, type: true, title: true, summary: true, description: true, status: true, priceCents: true },
+    select: { id: true, slug: true, type: true, title: true, status: true, priceCents: true, currency: true, billingInterval: true },
   });
   const { tiers } = membership ? await loadTiers(owner, new Date(), "circulos") : { tiers: [] };
   const tier = tiers.find((x) => x.id === membership?.id) ?? tiers[0];
@@ -150,49 +150,52 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
       {sp.limite && <Flash error="Has llegado al límite de productos de tu plan." />}
       <Flash ok={sp.ok} error={sp.error} />
 
-      {/* 1 · La suscripción: da todos los círculos y guarda lo de cada uno. Se cambia aquí mismo. */}
-      <section className="card mb-10 p-5 sm:p-6" aria-labelledby="suscripcion-t" data-circles-subscription>
-        <div className="mb-5 flex flex-wrap items-start gap-4">
-          <LunaIcon className="h-9 w-9 shrink-0 text-gold" />
-          <div className="min-w-[14rem] flex-1">
-            <h2 id="suscripcion-t" className="font-serif text-[1.5rem] leading-tight">
-              <Tr s={"La suscripción"} />
-              {membership && membership.status !== "PUBLISHED" && <span className="chip ml-2 align-middle"><Tr s={"Borrador"} /></span>}
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              <Tr s={"Se paga cada mes. Da todos los círculos en directo y lo guardado de cada uno (también de los de antes). Quien no la tiene puede pagar un círculo suelto."} />
-              {membership && (
-                <>
-                  {" "}
-                  <a href="#miembros" className="font-semibold text-ink underline-offset-2 hover:underline">
-                    {members === 1 ? <Tr s={"1 persona la tiene"} /> : <Tr s={"{n} personas la tienen"} vars={{ n: members }} />}
-                  </a>
-                  .
-                </>
-              )}
+      {/* 1 · La suscripción: da todos los círculos y guarda lo de cada uno. Su nombre, precio, textos y diseño se cambian en el Canva. */}
+      <section className="card mb-10 flex flex-wrap items-center gap-4 p-5 sm:p-6" aria-labelledby="suscripcion-t" data-circles-subscription>
+        <LunaIcon className="h-9 w-9 shrink-0 text-gold" />
+        <div className="min-w-[14rem] flex-1">
+          <h2 id="suscripcion-t" className="font-serif text-[1.5rem] leading-tight">
+            {membership ? membership.title : <Tr s={"La suscripción"} />}
+            {membership && membership.status !== "PUBLISHED" && <span className="chip ml-2 align-middle"><Tr s={"Borrador"} /></span>}
+          </h2>
+          {membership && (
+            <p className="mt-1 text-sm">
+              {formatPrice(membership.priceCents, membership.currency, membership.billingInterval)}
+              {" · "}
+              <a href="#miembros" className="font-semibold underline-offset-2 hover:underline">
+                {members === 1 ? <Tr s={"1 persona la tiene"} /> : <Tr s={"{n} personas la tienen"} vars={{ n: members }} />}
+              </a>
             </p>
-          </div>
-          {membership?.status === "PUBLISHED" && (
-            <Link href={productPath(creator.username, membership)} target="_blank" className="btn btn-outline btn-sm">
-              <ExternalLink className="h-4 w-4" /> <Tr s={"Ver en la web"} />
-            </Link>
+          )}
+          <p className="mt-1 text-sm text-muted">
+            <Tr s={"Se paga cada mes. Da todos los círculos en directo y lo guardado de cada uno (también de los de antes). Quien no la tiene puede pagar un círculo suelto."} />{" "}
+            {membership?.status === "PUBLISHED" ? (
+              <Tr s={"Su nombre, su precio, sus textos y su diseño se cambian en el Canva, en «Hacerte miembro»."} />
+            ) : membership ? (
+              <Tr s={"En borrador no sale en tu web ni en el Canva. Publícala y luego cambia sus textos en el Canva."} />
+            ) : null}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {membership?.status === "PUBLISHED" ? (
+            <>
+              <Link href="/panel/canva?pagina=comunidad" className="btn btn-primary btn-sm">
+                <Paintbrush className="h-4 w-4" /> <Tr s={"Editar en el Canva"} />
+              </Link>
+              <Link href={productPath(creator.username, membership)} target="_blank" className="btn btn-outline btn-sm">
+                <ExternalLink className="h-4 w-4" /> <Tr s={"Ver en la web"} />
+              </Link>
+            </>
+          ) : membership ? (
+            <form action={publishCirclesMembership}>
+              <button className="btn btn-primary btn-sm"><Tr s={"Publicarla"} /></button>
+            </form>
+          ) : (
+            <form action={createCirclesMembership}>
+              <button className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> <Tr s={"Crear la suscripción"} /></button>
+            </form>
           )}
         </div>
-        {membership ? (
-          <SubscriptionForm
-            sub={{
-              title: membership.title,
-              summary: membership.summary ?? "",
-              description: membership.description ?? "",
-              price: membership.priceCents ? String(membership.priceCents / 100).replace(".", ",") : "",
-              published: membership.status === "PUBLISHED",
-            }}
-          />
-        ) : (
-          <form action={createCirclesMembership}>
-            <button className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> <Tr s={"Crear la suscripción"} /></button>
-          </form>
-        )}
       </section>
 
       {/* 2 · Los círculos: los próximos y los ya celebrados. */}

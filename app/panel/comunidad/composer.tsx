@@ -318,6 +318,24 @@ export function Composer({
     </span>
   );
 
+  /** Los de un texto: al final de su barra de formato (encima la barra los tapaba y no se podían pulsar). */
+  const textTools = (i: number) => {
+    const btn = "inline-flex h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-[0.68rem] font-medium text-ink/80 hover:bg-sand disabled:opacity-30";
+    return (
+      <>
+        <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className={btn} aria-label={t("Subir este texto")} title={t("Subir")}>
+          <ArrowUp className="h-4 w-4" aria-hidden /> <span aria-hidden><Tr s={"Subir"} /></span>
+        </button>
+        <button type="button" onClick={() => move(i, 1)} disabled={i === blocks.length - 1} className={btn} aria-label={t("Bajar este texto")} title={t("Bajar")}>
+          <ArrowDown className="h-4 w-4" aria-hidden /> <span aria-hidden><Tr s={"Bajar"} /></span>
+        </button>
+        <button type="button" onClick={() => setBlocks((l) => l.filter((_, k) => k !== i))} className={`${btn} hover:text-rose`} aria-label={t("Quitar este texto")} title={t("Quitar")}>
+          <X className="h-4 w-4" aria-hidden /> <span aria-hidden><Tr s={"Quitar"} /></span>
+        </button>
+      </>
+    );
+  };
+
   const submitLabel = live
     ? when === "draft"
       ? "Pasar a borrador"
@@ -540,8 +558,8 @@ export function Composer({
                 <div className="group/block relative">
                   {b.t === "text" && (
                     <div className="vip-article">
-                      {tools(i, "este texto")}
                       <RichTextEditor
+                        toolbarEnd={textTools(i)}
                         ariaLabel="Texto"
                         defaultValue={b.md}
                         initialFormat="MD"

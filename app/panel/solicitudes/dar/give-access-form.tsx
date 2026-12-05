@@ -32,10 +32,10 @@ const GROUPS: { kind: GiveProduct["kind"]; label: string; icon: typeof Package }
  * membresía, producto digital, sesión o lectura), escribes su nombre y su email, y le llega el
  * email para entrar. Las sesiones y lecturas siguen en «Dar una sesión o lectura» (piden fecha).
  */
-export function GiveAccessForm({ products, customers, timeZone, initialEmail }: { products: GiveProduct[]; customers: { name: string; email: string }[]; timeZone: string; initialEmail?: string }) {
+export function GiveAccessForm({ products, customers, timeZone, initialEmail, initialProductId, membersNote }: { products: GiveProduct[]; customers: { name: string; email: string }[]; timeZone: string; initialEmail?: string; initialProductId?: string; membersNote?: string }) {
   const t = useT();
   const [state, action, pending] = useActionState<ActionState, FormData>(grantAccess, undefined);
-  const [productId, setProductId] = useState(products.find((p) => p.kind !== "session" && p.kind !== "reading")?.id ?? products[0]?.id ?? "");
+  const [productId, setProductId] = useState(products.find((p) => p.id === initialProductId)?.id ?? products.find((p) => p.kind !== "session" && p.kind !== "reading")?.id ?? products[0]?.id ?? "");
   const known = customers.find((c) => c.email === initialEmail);
   const [name, setName] = useState(known?.name ?? "");
   const [email, setEmail] = useState(initialEmail ?? "");
@@ -55,6 +55,13 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
 
   return (
     <div className="space-y-6">
+      {products.length === 1 ? (
+        // Una sola opción (la suscripción de los círculos, o la única membresía): no hay nada que elegir.
+        <section className="card p-5 sm:p-6">
+          <h2 className="font-semibold"><Tr s={"1 · Le das"} /> «{products[0].title}»</h2>
+          {!products[0].published && <p className="mt-1 text-xs text-muted"><Tr s={"Está en borrador: todavía no sale en tu web."} /></p>}
+        </section>
+      ) : (
       <section className="card space-y-4 p-5 sm:p-6">
         <h2 className="font-semibold"><Tr s={"1 · ¿Qué le das?"} /></h2>
         {GROUPS.map((g) => {
@@ -89,6 +96,7 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
           );
         })}
       </section>
+      )}
 
       {chosen && dated ? (
         <section className="card space-y-3 p-5 sm:p-6">
@@ -147,7 +155,7 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail }: 
           <AccessEndFields timeZone={timeZone} idPrefix="give" choice={choice} setChoice={setChoice} date={date} setDate={setDate} />
           <p className="text-xs text-muted"><Tr s={"Le llega un email con el enlace para entrar a «"} />{chosen.title}<Tr s={"». No necesita contraseña ni rellenar nada."} /></p>
           {chosen.kind === "membership" && (
-            <p className="rounded-xl bg-sand px-3 py-2 text-xs text-muted"><Tr s={"5 días antes de que venza le llega un email para renovar. Ese día se bloquea sola. En Membresía › Miembros ves la cuenta atrás y renuevas con el tick verde cuando pague."} /></p>
+            <p className="rounded-xl bg-sand px-3 py-2 text-xs text-muted"><Tr s={"5 días antes de que venza le llega un email para renovar. Ese día se bloquea sola."} />{" "}<Tr s={membersNote ?? "En Membresía › Miembros ves la cuenta atrás y renuevas con el tick verde cuando pague."} /></p>
           )}
           <button type="submit" className="btn btn-primary" disabled={pending}>
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}{" "}<Tr s={"Dar acceso"} /></button>

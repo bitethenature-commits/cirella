@@ -73,6 +73,7 @@ export function RichTextEditor({
   legacy = "links",
   placeholder,
   rows = 8,
+  toolbarEnd,
 }: {
   id?: string;
   name?: string;
@@ -98,6 +99,8 @@ export function RichTextEditor({
   legacy?: LegacyFlavor;
   placeholder?: string;
   rows?: number;
+  /** Botones propios al final de la barra (p. ej. subir, bajar y quitar este texto): siempre a la vista, sin tapar nada. */
+  toolbarEnd?: ReactNode;
 }) {
   const autoId = useId();
   const fieldId = id ?? `rte-${autoId.replace(/:/g, "")}`;
@@ -229,11 +232,12 @@ export function RichTextEditor({
 
   return (
     <div className="rte min-w-0">
+      <div className="sticky top-[var(--rte-sticky-top,3.5rem)] z-20 flex w-0 min-w-full rounded-t-xl border border-b-0 border-line bg-white/95 backdrop-blur">
       <div
         role="toolbar"
         aria-label="Barra de formato"
         aria-controls={fieldId}
-        className="sticky top-[var(--rte-sticky-top,3.5rem)] z-20 flex w-0 min-w-full gap-1 overflow-x-auto rounded-t-xl border border-b-0 border-line bg-white/95 px-1 py-1 backdrop-blur [mask-image:linear-gradient(to_right,#000_92%,transparent)] [scrollbar-width:none]"
+        className="flex min-w-0 flex-1 gap-1 overflow-x-auto px-1 py-1 [mask-image:linear-gradient(to_right,#000_92%,transparent)] [scrollbar-width:none]"
       >
         {list.map((tool) => {
           const { label, icon: Icon } = TOOL_INFO[tool];
@@ -254,6 +258,8 @@ export function RichTextEditor({
             </button>
           );
         })}
+      </div>
+      {toolbarEnd && <div className="flex shrink-0 items-center gap-0.5 border-l border-line px-1">{toolbarEnd}</div>}
       </div>
 
       {link && (

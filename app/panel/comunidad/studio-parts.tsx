@@ -203,7 +203,7 @@ export async function Members({ owner, tiers, tierId, base }: { owner: Owner; ti
         <p className="text-sm text-muted"><Tr s={"Cuenta atrás de cada una: 5 días antes le llega un email para renovar y el día que vence se bloquea sola. Tick verde = ha pagado (otro periodo); X = bloquear ya."} /></p>
         <p className="text-sm text-muted"><Tr s={"En «"} />{tier.title}<Tr s={"» directamente"} />{tier.includedBy.length ? `. Quienes están en ${tier.includedBy.map((id) => `«${tiers.find((t) => t.id === id)?.title}»`).join(" y ")} también leen lo de esta membresía` : ""}.
         </p>
-        <Link href="/panel/solicitudes/dar" className="btn btn-outline btn-sm min-h-10"><UserPlus className="h-4 w-4" />{" "}<Tr s={"Dar acceso a mano"} /></Link>
+        <Link href={base === "/panel/circulos" ? "/panel/solicitudes/dar?para=circulos" : `/panel/solicitudes/dar?para=membresia&producto=${tier.id}`} className="btn btn-outline btn-sm min-h-10"><UserPlus className="h-4 w-4" />{" "}<Tr s={"Dar acceso a mano"} /></Link>
       </div>
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted"><Tr s={"Nadie en «"} />{tier.title}<Tr s={"» todavía."} /></p>
