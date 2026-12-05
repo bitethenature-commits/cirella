@@ -87,7 +87,8 @@ export async function CreatorPublicPage({ username }: { username: string }) {
     makesOffer: products.map((p) => ({
       "@type": "Offer",
       name: p.title,
-      price: (p.priceCents / 100).toFixed(2),
+      // Con oferta, el precio de ahora (lo que se ve en la tarjeta).
+      price: ((p.sale ? p.sale.priceCents : p.priceCents) / 100).toFixed(2),
       priceCurrency: p.currency,
       url: `${appUrl()}${productPath(creator.username, p)}`,
     })),

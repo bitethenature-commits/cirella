@@ -9,7 +9,7 @@ import { CreatorShell } from "@/components/creator-page/creator-shell";
 import { TrackOnMount } from "@/components/creator-page/tracking";
 import { appUrl } from "@/lib/env";
 import { safeHref } from "@/lib/page-config";
-import { GIFTS_SLUG, giftCards, giftsContent } from "@/lib/site-pages";
+import { GIFTS_SLUG, giftCards, giftSale, giftsContent } from "@/lib/site-pages";
 import { getPublicSitePage } from "@/lib/site-pages.server";
 import { giftPath, homeFoldPath } from "@/lib/site-sections";
 import { sectionPageData } from "../../section-data";
@@ -58,6 +58,7 @@ export default async function GiftPage({ params }: { params: Promise<Params> }) 
   const t = await getT();
   const order = gift.href?.trim() ? safeHref(gift.href) : email ? `mailto:${email}?subject=${encodeURIComponent(`${pageTitle}: ${gift.title}`)}` : null;
   const external = !!order && !order.startsWith("/") && !order.startsWith("mailto:");
+  const sale = giftSale(gift);
   return (
     <CreatorShell page="gifts" username={creator.username} config={config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} pages={data.pages}>
       <main className="mx-auto max-w-3xl px-4 pb-12 pt-8 sm:pt-12">
@@ -75,9 +76,20 @@ export default async function GiftPage({ params }: { params: Promise<Params> }) 
           )}
           <div className="p-5 sm:p-7">
             <p className="cp-eyebrow"><Tr s={pageTitle} /></p>
+            {sale && (
+              <span className="cp-tag mt-2">
+                <Tr s={sale.label ?? "Oferta"} />
+                {sale.percentOff && !sale.label?.includes("%") ? ` · −${sale.percentOff} %` : ""}
+              </span>
+            )}
             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h1 className="cp-display text-[2rem] leading-tight sm:text-[2.4rem]">{gift.title}</h1>
-              {gift.price?.trim() && <strong className="cp-gold cp-display shrink-0 text-[1.6rem]">{gift.price}</strong>}
+              {gift.price?.trim() && (
+                <span className="flex shrink-0 items-baseline gap-2">
+                  {sale && <s className="cp-faint text-[1.1rem]">{sale.oldPrice}</s>}
+                  <strong className="cp-gold cp-display text-[1.6rem]">{gift.price}</strong>
+                </span>
+              )}
             </div>
             {gift.text && <p className="cp-muted mt-3 whitespace-pre-line text-[0.98rem] leading-relaxed"><Tr s={gift.text} /></p>}
             {order && (

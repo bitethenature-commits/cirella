@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Pencil, Percent } from "lucide-react";
+import { ExternalLink, Gift, Pencil, Percent } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { GIFTS_SLUG, giftsPreview, readSitePageContent } from "@/lib/site-pages";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
@@ -33,11 +35,19 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   const { creator } = await requireCreator();
   const sp = await searchParams;
   const tz = creator.timezone;
-  const rows = await tenantDb(creator.id).product.findMany({
-    where: { status: "PUBLISHED", accessMode: "PAID", priceCents: { gt: 0 } },
+  const now = new Date();
+  const [rows, giftsRow] = await Promise.all([
+    tenantDb(creator.id).product.findMany({
+    // Un círculo (o taller) que ya pasó no se pone en oferta.
+    where: { status: "PUBLISHED", accessMode: "PAID", priceCents: { gt: 0 }, NOT: { groupSession: true, eventStartAt: { lte: now } } },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     select: { id: true, title: true, type: true, groupSession: true, imageUrl: true, emoji: true, priceCents: true, currency: true, billingInterval: true, salePriceCents: true, saleStartsAt: true, saleEndsAt: true, saleLabel: true },
-  });
+    }),
+    prisma.sitePage.findFirst({ where: { creatorId: creator.id, slug: GIFTS_SLUG, status: "PUBLISHED" }, select: { title: true, published: true } }),
+  ]);
+  // Los regalos de Gifts en oferta: se ponen en su tarjeta (su precio de antes), no aquí.
+  const giftsOnSale = giftsRow?.published ? giftsPreview(readSitePageContent(giftsRow.published, giftsRow.title)).items.filter((g) => g.sale) : [];
+  const giftsHref = "/panel/pagina?pagina=gifts";
   const kindOf = (p: (typeof rows)[number]) => (p.type === "SESSION" && p.groupSession ? "Círculo" : (KIND[p.type] ?? "Producto"));
   const products: OfferProduct[] = rows.map((p) => ({
     id: p.id,
@@ -57,7 +67,6 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
         : null,
   }));
   const onSale = rows.filter((p) => p.salePriceCents != null);
-  const now = new Date();
   const initial = sp.p && products.some((p) => p.id === sp.p) ? sp.p : null;
 
   return (
@@ -74,7 +83,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       {/* Las que hay */}
       <section className="mb-8" aria-labelledby="ahora-t">
         <h2 id="ahora-t" className="mb-3 font-semibold"><Tr s={"Tus ofertas"} /></h2>
-        {onSale.length === 0 ? (
+        {onSale.length === 0 && giftsOnSale.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted"><Tr s={"Aún no tienes ninguna oferta. Crea la primera aquí debajo."} /></p>
         ) : (
           <ul className="card divide-y divide-line">
@@ -117,6 +126,36 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                 </li>
               );
             })}
+            {giftsOnSale.map((g) => (
+              <li key={`gift-${g.slug}`} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
+                <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-gold/40 text-gold">
+                  {g.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={g.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+                  ) : (
+                    <Gift className="h-5 w-5" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-sm font-semibold">{g.title}</span>
+                    <Badge tone="success"><Tr s={"Activa"} /></Badge>
+                  </span>
+                  <span className="block truncate text-xs text-muted">
+                    <Tr s={"Regalo de Gifts"} />
+                    {g.sale!.label ? ` · ${g.sale!.label}` : ""} · <Tr s={"hasta que quites el precio de antes"} />
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end leading-tight">
+                  <s className="text-xs text-muted">{g.sale!.oldPrice}</s>
+                  <strong className="font-serif text-lg text-gold">{g.price}</strong>
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <Link href={giftsHref} className="btn btn-ghost btn-sm" aria-label={`Cambiar la oferta de ${g.title} en Gifts`}>
+                    <Pencil className="h-4 w-4" />{" "}<Tr s={"Cambiar en Gifts"} /></Link>
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </section>
@@ -132,6 +171,9 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
               {initial ? t("Cambiar la oferta") : t("Nueva oferta")}
             </h2>
             <p className="text-xs text-muted"><Tr s={"Cualquier cosa que se paga en tu web: un curso, una sesión, un círculo, una lectura o una membresía."} /></p>
+            <p className="mt-1 text-xs text-muted"><Tr s={"Los regalos de Gifts se ponen en oferta en su tarjeta: escribe su precio de antes."} />{" "}
+              <Link href={giftsHref} className="font-semibold underline underline-offset-2"><Tr s={"Ir a Gifts"} /></Link>
+            </p>
           </div>
         </div>
         {products.length === 0 ? (

@@ -248,6 +248,10 @@ export const blockCardSchema = z.object({
   href: shortText(500).optional(),
   /** Precio o detalle corto («24 €», «Desde 15 €»): sale en dorado (los regalos de Gifts). */
   price: shortText(40).optional(),
+  /** En oferta (los regalos de Gifts): el precio de antes, que sale tachado junto a `price`. */
+  oldPrice: shortText(40).optional(),
+  /** Su etiqueta («Navidad»); sin ella, «Oferta». */
+  saleLabel: shortText(30).optional(),
 });
 export type BlockCard = z.infer<typeof blockCardSchema>;
 

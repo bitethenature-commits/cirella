@@ -642,6 +642,28 @@ function EditableBlock(p: EditProps) {
                     aria-label={t("Precio de la tarjeta")}
                     className={`cp-gold cp-display mt-3 w-full px-2 py-0.5 text-[1.3rem] ${fancy ? "text-center" : ""} ${inline}`}
                   />
+                  {/* En oferta: el precio de antes sale tachado delante del de ahora, con su etiqueta encima. */}
+                  <input
+                    value={c.oldPrice ?? ""}
+                    onChange={(e) => patchCard(i, { oldPrice: e.target.value || undefined })}
+                    maxLength={40}
+                    placeholder={t("Precio de antes, para ponerlo en oferta (opcional)")}
+                    aria-label={t("Precio de antes de la tarjeta")}
+                    className={`cp-faint mt-1 w-full px-2 py-0.5 text-[0.85rem] ${c.oldPrice ? "line-through" : ""} ${fancy ? "text-center" : ""} ${inline}`}
+                  />
+                  {c.oldPrice?.trim() && (
+                    <input
+                      value={c.saleLabel ?? ""}
+                      onChange={(e) => patchCard(i, { saleLabel: e.target.value || undefined })}
+                      maxLength={30}
+                      placeholder={t("Etiqueta de la oferta (si no, «Oferta»)")}
+                      aria-label={t("Etiqueta de la oferta de la tarjeta")}
+                      className={`cp-faint mt-1 w-full px-2 py-0.5 text-[0.78rem] uppercase tracking-[0.12em] ${fancy ? "text-center" : ""} ${inline}`}
+                    />
+                  )}
+                  {c.oldPrice?.trim() && !c.price?.trim() && (
+                    <span className="mt-1 text-[0.72rem] text-[#e8b4ab]"><Tr s={"Escribe también el precio de ahora: sin él no sale en oferta."} /></span>
+                  )}
                   {fancy && c.href && (
                     <span className="cp-gift-cta mt-4" aria-hidden>
                       {/^mailto:/i.test(c.href) ? t("Pedirlo") : t("Ver más")} <span>✦</span>

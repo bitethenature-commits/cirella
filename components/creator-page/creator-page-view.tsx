@@ -59,7 +59,7 @@ import { TestimonialsRotator } from "./testimonials-rotator";
 import { OracleCard } from "./oracle-card";
 import { CourseMiniCard } from "./course-mini-card";
 import { HomeRows, MegaphoneIcon, PercentIcon, PortalNoteIcon } from "./home-rows";
-import { offerRow } from "./offer-rows";
+import { giftOfferRow, offerRow } from "./offer-rows";
 import type { NewsItem } from "@/lib/web-news";
 import { TrackedAnchor, TrackedLink } from "./tracking";
 import { TemplateDecor } from "@/components/template-decor";
@@ -363,17 +363,19 @@ export function CreatorPageView(props: Props) {
       }
       case "offers": {
         const onSale = products.filter((p) => p.sale);
-        if (!onSale.length) return null;
+        // Y los regalos de Gifts con precio de antes (en su tarjeta), detrás.
+        const giftsOnSale = (props.gifts?.items ?? []).filter((g) => g.sale);
+        if (!onSale.length && !giftsOnSale.length) return null;
         return {
           id: "ofertas",
           section: "offers",
           title: ST(key),
-          countLabel: TXn(onSale.length === 1 ? "offers.count1" : "offers.countN", onSale.length),
+          countLabel: TXn(onSale.length + giftsOnSale.length === 1 ? "offers.count1" : "offers.countN", onSale.length + giftsOnSale.length),
           stamps: onSale.map((p) => Date.parse(p.sale!.startedAt)),
           icon: <PercentIcon className={icon} />,
           content: (
             // La primera y «Ver más» abre las demás aquí mismo (no hay página de ofertas).
-            <MoreRows first={1} moreLabel={TX("offers.more")} fallbackImage={fallbackImage} rows={onSale.map((p) => offerRow(p, username))} />
+            <MoreRows first={1} moreLabel={TX("offers.more")} fallbackImage={fallbackImage} rows={[...onSale.map((p) => offerRow(p, username)), ...giftsOnSale.map((g) => giftOfferRow(g, giftPath(username, g.slug, !!personal)))]} />
           ),
         };
       }
@@ -401,9 +403,20 @@ export function CreatorPageView(props: Props) {
                   href: giftPath(username, it.slug, !!personal),
                   image: it.image,
                   icon: <Gift className="h-7 w-7 opacity-80" strokeWidth={1.3} />,
-                  eyebrow: <span>{TX("gifts.eyebrow")}</span>,
+                  eyebrow: it.sale ? <span><Tr s={it.sale.label ?? "Oferta"} /></span> : <span>{TX("gifts.eyebrow")}</span>,
                   title: it.title,
                   text: it.text,
+                  // En oferta: el precio de antes tachado y el de ahora, como en «Ofertas».
+                  ...(it.sale
+                    ? {
+                        aside: (
+                          <span className="flex shrink-0 flex-col items-end text-right leading-tight">
+                            <s className="cp-faint text-[0.8rem]">{it.sale.oldPrice}</s>
+                            <strong className="cp-gold cp-display text-[1.45rem]">{it.price}</strong>
+                          </span>
+                        ),
+                      }
+                    : {}),
                 }))}
               />
             </>

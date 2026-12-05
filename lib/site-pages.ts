@@ -97,15 +97,40 @@ export function giftsContent(email: string | null): SitePageContent {
 }
 
 /** Lo que enseña el desplegable «Gifts» de la portada: las tarjetas de la página con título (se ven 3 y «Ver más»). */
-export type GiftsPreview = { title: string; subtitle: string; items: { title: string; text: string; image: string | null; slug: string }[]; total: number };
+export type GiftsPreview = {
+  title: string;
+  subtitle: string;
+  items: { title: string; text: string; image: string | null; slug: string; price: string; sale: GiftSale | null }[];
+  total: number;
+};
 export function giftsPreview(content: SitePageContent): GiftsPreview {
   const cards = giftCards(content);
   return {
     title: content.title,
     subtitle: content.subtitle,
-    items: cards.map((c) => ({ title: c.title, text: c.text, image: c.image?.src ?? null, slug: c.slug })),
+    items: cards.map((c) => ({ title: c.title, text: c.text, image: c.image?.src ?? null, slug: c.slug, price: c.price?.trim() ?? "", sale: giftSale(c) })),
     total: cards.length,
   };
+}
+
+/** Un regalo en oferta: su precio de antes (tachado), su etiqueta y la rebaja si los dos precios son números. */
+export type GiftSale = { oldPrice: string; label: string | null; percentOff: number | null };
+
+/**
+ * ¿Está en oferta? Lo está si tiene precio y precio de antes (se escriben a mano en su tarjeta: «24 €»,
+ * «Desde 15 €»). El «−20 %» solo sale si los dos llevan un número y el de ahora es menor.
+ */
+export function giftSale(c: { price?: string; oldPrice?: string; saleLabel?: string }): GiftSale | null {
+  const now = c.price?.trim();
+  const old = c.oldPrice?.trim();
+  if (!now || !old) return null;
+  const num = (s: string) => {
+    const m = s.match(/\d+(?:[.,]\d+)?/);
+    return m ? Number(m[0].replace(",", ".")) : NaN;
+  };
+  const [a, b] = [num(now), num(old)];
+  const percentOff = a > 0 && b > a ? Math.round((1 - a / b) * 100) : null;
+  return { oldPrice: old, label: c.saleLabel?.trim() || null, percentOff: percentOff && percentOff > 0 ? percentOff : null };
 }
 
 /**

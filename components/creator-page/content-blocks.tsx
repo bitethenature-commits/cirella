@@ -10,7 +10,8 @@ import { InteractiveModel, ModelGateBelow } from "@/components/models/interactiv
 import { ModelGateScope, type ModelGateInfo } from "@/components/models/model-gate-scope";
 import { SacredGeometry } from "@/components/models/sacred-geometry";
 import { formatPrice } from "@/lib/money";
-import { MODEL_LABEL, hasQuickVersion, isOwnImageSrc, isOwnVideoSrc, type ContentBlock, type PageImage } from "@/lib/page-blocks";
+import { MODEL_LABEL, hasQuickVersion, isOwnImageSrc, isOwnVideoSrc, type BlockCard, type ContentBlock, type PageImage } from "@/lib/page-blocks";
+import { giftSale } from "@/lib/site-pages";
 import { readDesign, safeHref } from "@/lib/page-config";
 import type { Design } from "@/lib/templates";
 import { DesignScope, hasOwnDesign } from "./design-scope";
@@ -385,7 +386,7 @@ export function ContentBlocks({
                             <span />
                           </span>
                           {c.text && <span className="cp-muted cp-thin-text mt-3 max-w-[15rem] text-[0.98rem] leading-relaxed"><Tr s={c.text} /></span>}
-                          {c.price && <span className="cp-gold cp-display mt-4 text-[1.35rem]">{c.price}</span>}
+                          <CardPrice c={c} fancy />
                           {href && (
                             <span className="cp-gift-cta mt-5">
                               {/^mailto:/i.test(href) ? <Tr s={"Pedirlo"} /> : <Tr s={"Ver más"} />} <span aria-hidden>✦</span>
@@ -399,7 +400,7 @@ export function ContentBlocks({
                             {href && <ArrowUpRight className="cp-faint mt-1 h-4 w-4 shrink-0" aria-hidden />}
                           </span>
                           {c.text && <span className="cp-muted mt-2 text-[0.9rem] leading-relaxed"><Tr s={c.text} /></span>}
-                          {c.price && <span className="cp-gold mt-3 font-semibold">{c.price}</span>}
+                          <CardPrice c={c} fancy={false} />
                         </div>
                       )}
                     </>
@@ -679,4 +680,28 @@ function BlockImg({ img }: { img: PageImage }) {
 /** Foto y texto: en el móvil también uno al lado del otro (la foto más estrecha), como en el ordenador. */
 export function photoTextCols(side: string | undefined): string {
   return side === "right" ? "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "grid-cols-[minmax(0,2fr)_minmax(0,3fr)]";
+}
+
+/**
+ * El precio de una tarjeta (los regalos de Gifts), en dorado. En oferta (con precio de antes): encima, su etiqueta
+ * («Navidad» u «Oferta») y la rebaja, y el precio de antes tachado delante del de ahora.
+ */
+function CardPrice({ c, fancy }: { c: Pick<BlockCard, "price" | "oldPrice" | "saleLabel">; fancy: boolean }) {
+  const price = c.price?.trim();
+  if (!price) return null;
+  const sale = giftSale(c);
+  return (
+    <span className={`flex flex-col gap-1.5 ${fancy ? "mt-4 items-center" : "mt-3 items-start"}`}>
+      {sale && (
+        <span className={`cp-tag ${fancy ? "!self-center" : ""}`}>
+          <Tr s={sale.label ?? "Oferta"} />
+          {sale.percentOff && !sale.label?.includes("%") ? ` · −${sale.percentOff} %` : ""}
+        </span>
+      )}
+      <span className={fancy ? "cp-gold cp-display text-[1.35rem]" : "cp-gold font-semibold"}>
+        {sale && <s className="cp-faint mr-2 text-[0.8em] font-normal">{sale.oldPrice}</s>}
+        {price}
+      </span>
+    </span>
+  );
 }
