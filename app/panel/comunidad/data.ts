@@ -18,8 +18,14 @@ import type { ComposerPost, ComposerTier } from "./composer";
 type Owner = { id: string; userId: string; timezone: string };
 
 /** Los niveles con cuántas personas leen lo que se publica en cada uno (las suyas y las de arriba). */
-export async function loadTiers(owner: Owner, now = new Date()): Promise<{ tiers: CommunityTier[]; composerTiers: ComposerTier[]; total: number }> {
-  const tiers = await communityTiers(owner.id);
+/**
+ * Las membresías de un estudio: «web», las de Membresía (sin la de los círculos); «circulos», solo la de los círculos
+ * (se lleva en Círculos de la Luna). Lo que incluye cada una, solo entre ellas.
+ */
+export async function loadTiers(owner: Owner, now = new Date(), scope: "web" | "circulos" = "web"): Promise<{ tiers: CommunityTier[]; composerTiers: ComposerTier[]; total: number }> {
+  const all = (await communityTiers(owner.id)).filter((t) => (scope === "circulos" ? t.moonCircle : !t.moonCircle));
+  const kept = new Set(all.map((t) => t.id));
+  const tiers = all.map((t) => ({ ...t, includes: t.includes.filter((id) => kept.has(id)), includedBy: t.includedBy.filter((id) => kept.has(id)) }));
   const db = tenantDb(owner.id);
   // Todas las personas dentro de alguna membresía, sin contar dos veces a quien está en varias.
   const everyone = tiers.length
@@ -234,10 +240,10 @@ export async function loadMembers(owner: Owner, tierId: string, now = new Date()
 }
 
 /** «Datos»: por publicación (ya visibles), vistas, «me gusta», comentarios y a quién se avisó. */
-export async function loadStats(owner: Owner, tierId: string | null, now = new Date()) {
+export async function loadStats(owner: Owner, ids: string[], now = new Date()) {
   const db = tenantDb(owner.id);
   const posts = await db.membershipPost.findMany({
-    where: { ...(tierId ? { productId: tierId } : {}), status: "PUBLISHED", publishedAt: { lte: now } },
+    where: { productId: { in: ids }, status: "PUBLISHED", publishedAt: { lte: now } },
     orderBy: { publishedAt: "desc" },
     take: 100,
     select: {

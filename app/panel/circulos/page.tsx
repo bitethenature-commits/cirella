@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Mail, Plus, Upload } from "lucide-react";
+import { ArrowRight, BarChart3, Check, Gem, Mail, Moon, Newspaper, Plus, Upload, UsersRound } from "lucide-react";
 import { LunaIcon } from "@/app/area/icons";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
@@ -16,6 +16,8 @@ import { activeAccessWhere } from "@/lib/membership-access";
 import { circleNoticeKey } from "@/lib/circle-recordings";
 import { prisma } from "@/lib/db";
 import { createCirclesMembership } from "./actions";
+import { loadTiers } from "../comunidad/data";
+import { Cards, Data, Members, Wall } from "../comunidad/studio-parts";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -25,14 +27,88 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
+ * Las partes de «Círculos de la Luna»: los círculos y, de la membresía de los círculos, lo que en Membresía tienen
+ * las demás (sus publicaciones con los comentarios, sus miembros, sus datos y su carta). En Membresía ya no sale.
+ */
+const TABS = [
+  { key: "circulos", label: "Círculos", hint: "Próximos y ya celebrados", icon: Moon },
+  { key: "publicaciones", label: "Publicaciones", hint: "Lo de cada círculo y sus comentarios", icon: Newspaper },
+  { key: "miembros", label: "Miembros", hint: "Quién está dentro", icon: UsersRound },
+  { key: "datos", label: "Datos", hint: "Vistas, me gusta y comentarios", icon: BarChart3 },
+  { key: "carta", label: "Carta", hint: "Cómo se ve la membresía", icon: Gem },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
+
+/**
  * «Círculos de la Luna»: arriba, la membresía de los círculos (la que da todos y guarda lo de cada uno); debajo, los
  * círculos de luna nueva, luna llena y eclipse, con su fecha grande como un calendario. Los próximos primero; los que
  * ya pasaron, debajo y apagados. (Los demás talleres en directo van en el Portal de Noticias.)
  */
-export default async function CirclesPage({ searchParams }: { searchParams: Promise<{ limite?: string }> }) {
+export default async function CirclesPage({ searchParams }: { searchParams: Promise<{ limite?: string; tab?: string; ok?: string; error?: string; antes?: string; buscar?: string }> }) {
   const t = await getT();
   const { creator } = await requireCreator();
   const sp = await searchParams;
+  const tab: Tab = TABS.find((x) => x.key === sp.tab)?.key ?? "circulos";
+  const header = (
+    <>
+      <PageHeader title={t("Círculos de la Luna")} subtitle={t("Luna nueva, luna llena y eclipses, en directo por Zoom. En tu web salen los 2 más cercanos.")} actions={tab === "circulos" ? newCircleForm("Nuevo círculo", "btn btn-primary btn-sm") : null} />
+      <nav className="com-sections mb-6" aria-label={t("Secciones de Círculos de la Luna")}>
+        {TABS.map((x) => (
+          <Link key={x.key} href={x.key === "circulos" ? "/panel/circulos" : `/panel/circulos?tab=${x.key}`} aria-current={tab === x.key ? "page" : undefined} className="com-section">
+            <x.icon className="h-5 w-5" strokeWidth={1.4} />
+            <span className="com-section-name"><Tr s={x.label} /></span>
+            <span className="com-section-hint"><Tr s={x.hint} /></span>
+          </Link>
+        ))}
+      </nav>
+      {sp.limite && <Flash error="Has llegado al límite de productos de tu plan." />}
+      <Flash ok={sp.ok} error={sp.error} />
+    </>
+  );
+  if (tab !== "circulos") {
+    const owner = { id: creator.id, userId: creator.userId, timezone: creator.timezone };
+    const { tiers } = await loadTiers(owner, new Date(), "circulos");
+    const tier = tiers[0];
+    const q = (o: Record<string, string | undefined>) => {
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries({ tab, buscar: sp.buscar, ...o })) if (v) p.set(k, v);
+      return `/panel/circulos?${p.toString()}`;
+    };
+    return (
+      <div className={tab === "carta" ? "max-w-6xl" : "max-w-3xl"}>
+        {header}
+        {!tier ? (
+          <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center">
+            <LunaIcon className="mx-auto h-10 w-10 text-gold" />
+            <p className="mt-3 text-sm text-muted"><Tr s={"Aquí salen las publicaciones, las miembros, los datos y la carta de la membresía de los círculos. Primero créala."} /></p>
+            <form action={createCirclesMembership} className="mt-4 flex justify-center">
+              <button className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> <Tr s={"Crear la membresía de los círculos"} /></button>
+            </form>
+          </div>
+        ) : tab === "publicaciones" ? (
+          <Wall
+            owner={owner}
+            tiers={tiers}
+            tierId={tier.id}
+            composer={null}
+            before={sp.antes && !Number.isNaN(Date.parse(sp.antes)) ? new Date(sp.antes) : null}
+            kind={null}
+            search={sp.buscar?.trim() || null}
+            q={q}
+            base="/panel/circulos"
+            tab="publicaciones"
+            empty="Aún no hay nada: cada círculo que publicas sale aquí solo, con lo que subas de él."
+          />
+        ) : tab === "miembros" ? (
+          <Members owner={owner} tiers={tiers} tierId={tier.id} base="/panel/circulos" />
+        ) : tab === "datos" ? (
+          <Data owner={owner} ids={[tier.id]} />
+        ) : (
+          <Cards creator={creator} scope="circulos" />
+        )}
+      </div>
+    );
+  }
   const circles = await tenantDb(creator.id).product.findMany({
     where: { type: "SESSION", groupSession: true, moonCircle: true },
     orderBy: [{ eventStartAt: "asc" }, { createdAt: "asc" }],
@@ -107,16 +183,7 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
   const now = Date.now();
   const upcoming = circles.filter((c) => !c.eventStartAt || c.eventStartAt.getTime() >= now);
   const past = circles.filter((c) => c.eventStartAt && c.eventStartAt.getTime() < now).reverse();
-  const newCircle = (label: string, cls: string) => (
-    <form action={createProduct}>
-      <input type="hidden" name="type" value="SESSION" />
-      <input type="hidden" name="group" value="1" />
-      <input type="hidden" name="moon" value="1" />
-      <button className={cls}>
-        <Plus className="h-4 w-4" /> <Tr s={label} />
-      </button>
-    </form>
-  );
+  const newCircle = newCircleForm;
   const list = (items: typeof circles) => (
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((c, i) => (
@@ -139,8 +206,7 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader title={t("Círculos de la Luna")} subtitle={t("Luna nueva, luna llena y eclipses, en directo por Zoom. En tu web salen los 2 más cercanos.")} actions={newCircle("Nuevo círculo", "btn btn-primary btn-sm")} />
-      {sp.limite && <Flash error="Has llegado al límite de productos de tu plan." />}
+      {header}
       {/* La membresía de los círculos: da todos los círculos y guarda lo de cada uno (sale en «Mis membresías»). */}
       <section className="card mb-8 flex flex-wrap items-center gap-4 p-5" aria-labelledby="membresia-circulos-t">
         <LunaIcon className="h-9 w-9 shrink-0 text-gold" />
@@ -197,5 +263,19 @@ export default async function CirclesPage({ searchParams }: { searchParams: Prom
         </div>
       )}
     </div>
+  );
+}
+
+/** «Nuevo círculo»: crea uno en borrador con lo común del último que se guardó (lib/circle-template.ts). */
+function newCircleForm(label: string, cls: string) {
+  return (
+    <form action={createProduct}>
+      <input type="hidden" name="type" value="SESSION" />
+      <input type="hidden" name="group" value="1" />
+      <input type="hidden" name="moon" value="1" />
+      <button className={cls}>
+        <Plus className="h-4 w-4" /> <Tr s={label} />
+      </button>
+    </form>
   );
 }

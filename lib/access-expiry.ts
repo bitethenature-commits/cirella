@@ -93,7 +93,12 @@ export async function processAccessExpiry(now = new Date()): Promise<number> {
             productTitle: a.product.title,
             person: customer?.name || a.user.name || a.user.email,
             ended: lastDayText(a.expiresAt!, c.timezone, now),
-            url: a.product.type === "MEMBERSHIP" ? `${appUrl()}/panel/comunidad?tab=miembros&nivel=${a.productId}` : `${appUrl()}/panel/productos/${a.productId}#accesos`,
+            url:
+              a.product.type !== "MEMBERSHIP"
+                ? `${appUrl()}/panel/productos/${a.productId}#accesos`
+                : a.product.moonCircle
+                  ? `${appUrl()}/panel/circulos?tab=miembros`
+                  : `${appUrl()}/panel/comunidad?tab=miembros&nivel=${a.productId}`,
           }))),
         });
       }

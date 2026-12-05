@@ -383,4 +383,5 @@ export const AREA: DictEntries = {
   "Aquí se guardarán tus círculos, con lo que se suba de cada uno.": { de: "Hier werden deine Kreise gespeichert, mit allem, was zu jedem hochgeladen wird.", en: "Your circles will be saved here, with whatever is uploaded for each one." },
   "Lo de este círculo llegará aquí en unos días.": { de: "Das Material zu diesem Kreis kommt in ein paar Tagen hierher.", en: "The material from this circle will arrive here in a few days." },
   "Descargar «{name}»": { de: "„{name}“ herunterladen", en: "Download “{name}”" },
+  "Volver a Círculos de la Luna": { de: "Zurück zu den Mondkreisen", en: "Back to Moon Circles" },
 };

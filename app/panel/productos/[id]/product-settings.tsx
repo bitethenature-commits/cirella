@@ -334,6 +334,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
               {/* Las publicaciones se escriben, programan y moderan en el estudio Comunidad. */}
               <CommunityLink
                 productId={product.id}
+                circles={!!product.moonCircle}
                 members={members}
                 counts={product.posts.reduce(
                   (n, p) => {

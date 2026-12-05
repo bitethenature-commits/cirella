@@ -14,12 +14,19 @@ import { parseMoneyToCents } from "@/lib/money";
 import { parseTierCard, readTierEmblem } from "@/lib/tier-card";
 import type { Prisma } from "@prisma/client";
 
+/** A qué página vuelve Miembros: la de Membresía o la de los círculos (Círculos de la Luna). */
+const membersBack = (form: FormData, ok: string) =>
+  form.get("back") === "/panel/circulos"
+    ? `/panel/circulos?${new URLSearchParams({ tab: "miembros", ok })}`
+    : `/panel/comunidad?${new URLSearchParams({ tab: "miembros", nivel: String(form.get("nivel") ?? ""), ok })}`;
+
 /** Tick verde en Miembros: ha pagado, otro periodo más (lib/membership-renewal.ts). */
 export async function renewMember(form: FormData) {
   const { creator } = await requireCreator();
   const until = await renewMembership(creator.id, String(form.get("accessId") ?? ""));
   revalidatePath("/panel/comunidad");
-  redirect(`/panel/comunidad?${new URLSearchParams({ tab: "miembros", nivel: String(form.get("nivel") ?? ""), ok: `Renovada hasta el ${until}. Le hemos enviado un email.` })}`);
+  revalidatePath("/panel/circulos");
+  redirect(membersBack(form, `Renovada hasta el ${until}. Le hemos enviado un email.`));
 }
 
 /** X en Miembros: no ha pagado, se bloquea ya. */
@@ -27,7 +34,8 @@ export async function blockMember(form: FormData) {
   const { creator } = await requireCreator();
   await blockMembership(creator.id, String(form.get("accessId") ?? ""));
   revalidatePath("/panel/comunidad");
-  redirect(`/panel/comunidad?${new URLSearchParams({ tab: "miembros", nivel: String(form.get("nivel") ?? ""), ok: "Membresía bloqueada. Con el tick verde vuelve a entrar." })}`);
+  revalidatePath("/panel/circulos");
+  redirect(membersBack(form, "Membresía bloqueada. Con el tick verde vuelve a entrar."));
 }
 
 /**
@@ -41,6 +49,7 @@ export type ReplyState = { ok?: boolean; error?: string; at?: number } | undefin
 /** Lo que cambia al tocar una publicación: el estudio, el área de miembros y la ficha pública. */
 function refresh(productIds: (string | null | undefined)[], postId?: string) {
   revalidatePath("/panel/comunidad");
+  revalidatePath("/panel/circulos");
   for (const id of new Set(productIds.filter((x): x is string => !!x))) {
     revalidatePath(`/panel/productos/${id}`);
     revalidatePath(`/area/membership/${id}`);
@@ -131,6 +140,7 @@ export async function deleteStudioPost(form: FormData) {
   if (circle) back(String(form.get("tab") ?? "") === "publicar" ? "publicar" : "muro", "", "&error=" + encodeURIComponent("Esta publicación es de un círculo de la luna: se borra al borrar el círculo."));
   const productId = await deleteMemberPost(creator.id, postId);
   refresh([productId]);
+  if (form.get("back") === "/panel/circulos") redirect(`/panel/circulos?tab=publicaciones&ok=${encodeURIComponent("Publicación eliminada.")}`);
   const tab = String(form.get("tab") ?? "muro");
   back(["muro", "publicar"].includes(tab) ? tab : "muro", "Publicación eliminada.");
 }
@@ -169,6 +179,7 @@ export async function blockCommenter(form: FormData) {
   const { creator } = await requireCreator();
   await setCommenterBlocked(creator.id, String(form.get("userId") ?? ""), form.get("blocked") === "1");
   revalidatePath("/panel/comunidad");
+  revalidatePath("/panel/circulos");
 }
 
 export type TierCardState = { ok?: string; error?: string } | undefined;
@@ -207,6 +218,7 @@ export async function saveTierCard(_: TierCardState, form: FormData): Promise<Ti
     },
   });
   revalidatePath("/panel/comunidad");
+  revalidatePath("/panel/circulos");
   revalidatePath(`/${creator.username}`, "layout");
   revalidatePath("/area/membership");
   return { ok: `«${title}» guardada` };

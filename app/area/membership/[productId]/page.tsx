@@ -156,7 +156,11 @@ export default async function MembershipFeed({
 
       {ownerView && (
         <div className="rounded-2xl border border-line bg-sand/60 px-4 py-3 text-sm"><Tr s={"Así ven tu comunidad tus miembros. Los borradores y las programadas solo los ves tú."} />{" "}
-          <Link href={`/panel/comunidad?nivel=${productId}`} className="font-semibold underline-offset-2 hover:underline"><Tr s={"Volver a Comunidad"} /></Link>
+          {product.moonCircle ? (
+            <Link href="/panel/circulos?tab=publicaciones" className="font-semibold underline-offset-2 hover:underline"><Tr s={"Volver a Círculos de la Luna"} /></Link>
+          ) : (
+            <Link href={`/panel/comunidad?nivel=${productId}`} className="font-semibold underline-offset-2 hover:underline"><Tr s={"Volver a Comunidad"} /></Link>
+          )}
         </div>
       )}
       {endsAt && (
