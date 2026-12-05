@@ -7,6 +7,7 @@
  * junto a las otras), marcada con Product.moonCircle. No es un nivel de las otras: no las incluye ni la incluyen.
  */
 import type { Prisma } from "@prisma/client";
+import { circleEndsAt } from "./community-rules";
 import { prisma } from "./db";
 import { readMoonChoice } from "./product-texts";
 
@@ -67,10 +68,10 @@ export async function syncCirclePost(i: {
         ...(tier && existing.productId !== tier.id ? { productId: tier.id } : {}),
       },
     });
-    return;
+  } else if (tier) {
+    await prisma.membershipPost.create({ data: { ...data, creatorId: i.creatorId, productId: tier.id, circleProductId: i.productId, publishedAt: circlePublishedAt(i.eventAt) } });
   }
-  if (!tier) return;
-  await prisma.membershipPost.create({ data: { ...data, creatorId: i.creatorId, productId: tier.id, circleProductId: i.productId, publishedAt: circlePublishedAt(i.eventAt) } });
+  await scheduleCirclePosts(i.creatorId);
 }
 
 /**
@@ -84,4 +85,34 @@ function circlePublishedAt(eventAt: Date | null, now = new Date()): Date {
 /** Al borrar el círculo, se borra también su publicación (con sus comentarios y «me gusta»). */
 export async function deleteCirclePost(creatorId: string, productId: string) {
   await prisma.membershipPost.deleteMany({ where: { creatorId, circleProductId: productId } });
+  await scheduleCirclePosts(creatorId);
+}
+
+/**
+ * En el área de la membresía de los círculos se ven todos los círculos ya celebrados y solo los 2 próximos. Cada
+ * círculo aparece cuando termina el que va dos antes que él (el 9 de diciembre termina y aparece el del 7 de enero):
+ * su publicación se programa para ese momento (publishedAt), así que aparece sola, sin cron, y a esa hora sale el
+ * aviso por email a las miembros como con cualquier publicación programada. Se recalcula al guardar, publicar o
+ * borrar un círculo. Los ya celebrados no se tocan.
+ */
+export async function scheduleCirclePosts(creatorId: string, now = new Date()) {
+  const tier = await circlesMembership(creatorId);
+  if (!tier) return;
+  const posts = await prisma.membershipPost.findMany({
+    where: { productId: tier.id, kind: "CIRCULO_LUNAR", status: "PUBLISHED", eventAt: { not: null } },
+    orderBy: [{ eventAt: "asc" }, { id: "asc" }],
+    select: { id: true, eventAt: true, publishedAt: true, circleProductId: true },
+  });
+  const circleIds = posts.map((p) => p.circleProductId).filter((x): x is string => !!x);
+  const durations = new Map(
+    (await prisma.product.findMany({ where: { id: { in: circleIds } }, select: { id: true, durationMin: true } })).map((c) => [c.id, c.durationMin]),
+  );
+  const endOf = (p: (typeof posts)[number]) => circleEndsAt(p.eventAt!, p.circleProductId ? durations.get(p.circleProductId) : null);
+  for (const [i, p] of posts.entries()) {
+    if (!p.circleProductId || endOf(p) <= now) continue;
+    const from = i >= 2 ? endOf(posts[i - 2]) : null;
+    // Aún no le toca: se programa para cuando termine el de dos antes. Ya le toca: visible desde ahora (si no lo era).
+    const next = from && from > now ? from : p.publishedAt > now ? now : null;
+    if (next && next.getTime() !== p.publishedAt.getTime()) await prisma.membershipPost.update({ where: { id: p.id }, data: { publishedAt: next } });
+  }
 }

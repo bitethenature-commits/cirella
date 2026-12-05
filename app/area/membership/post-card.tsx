@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, Check, Eye, FileText, Headphones, Heart, MessageCircle, Pin, Video } from "lucide-react";
-import { attachmentSummary, CIRCLE_MEDIA_KINDS, isLivePostKind, postShownDate, type MemberPostState } from "@/lib/community-rules";
+import { attachmentSummary, CIRCLE_MEDIA_KINDS, isLivePostKind, isUpcomingCircle, postShownDate, type MemberPostState } from "@/lib/community-rules";
 import { richToPlain, truncateWords } from "@/lib/rich-text";
 import { tzCity } from "@/lib/timezones";
 import { formatDate, formatSessionDate } from "@/lib/tz";
@@ -61,12 +61,19 @@ type CardProps = {
  */
 export function PostCard(props: CardProps) {
   const s = kindStyle(props.post.kind);
+  // Un círculo de la luna que aún no se ha celebrado va en dorado; los ya celebrados, como las demás.
+  const upcoming = isUpcomingCircle(props.post);
   // Toda la tarjeta abre la publicación (un enlace que la cubre), y el botón de entrar va por encima.
   return (
     <div
-      className="vip-glass vip-post group relative min-h-11 overflow-hidden rounded-[1.6rem] p-4 sm:p-6"
-      style={{ backgroundImage: `radial-gradient(120% 90% at 0% 0%, var(--ap-glow, ${ka(s.color, "2e")}), transparent 55%), linear-gradient(160deg, var(--ap-bg, rgb(36 31 78 / .78)), var(--ap-bg2, rgb(18 16 44 / .86)))` }}
+      className={`vip-glass vip-post group relative min-h-11 overflow-hidden rounded-[1.6rem] p-4 sm:p-6 ${upcoming ? "border-[#E9CC8E]/70" : ""}`}
+      style={{
+        backgroundImage: upcoming
+          ? "radial-gradient(120% 90% at 0% 0%, rgb(255 236 190 / .38), transparent 55%), linear-gradient(160deg, rgb(158 118 48 / .96), rgb(96 68 24 / .97))"
+          : `radial-gradient(120% 90% at 0% 0%, var(--ap-glow, ${ka(s.color, "2e")}), transparent 55%), linear-gradient(160deg, var(--ap-bg, rgb(36 31 78 / .78)), var(--ap-bg2, rgb(18 16 44 / .86)))`,
+      }}
       data-post-card
+      data-upcoming-circle={upcoming || undefined}
       data-area-piece="post-card"
       data-kind={props.post.kind}
     >
@@ -167,8 +174,7 @@ function CircleMedia({ post }: { post: CardPost }) {
   if (post.kind !== "CIRCULO_LUNAR") return null;
   // Lo subido en su círculo y, en las publicaciones de antes de los círculos (sin círculo), lo pegado a la publicación.
   const kinds = CIRCLE_MEDIA_KINDS.filter((k) => post.circleKinds?.includes(k) || post.files.some((f) => f.kind === k));
-  const past = !!post.eventAt && post.eventAt.getTime() <= Date.now();
-  if (!past && !kinds.length) return null;
+  if (isUpcomingCircle(post) && !kinds.length) return null;
   const all = kinds.length === CIRCLE_MEDIA_KINDS.length;
   return (
     <p className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold" data-circle-media={all ? "todo" : kinds.length ? "parte" : "nada"}>

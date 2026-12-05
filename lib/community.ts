@@ -190,13 +190,25 @@ export async function loadFeed(i: {
         include,
       });
   const and = [...base, { pinnedAt: null }];
-  if (i.before) and.push({ publishedAt: { lt: i.before } });
-  const rows = await prisma.membershipPost.findMany({
-    where: { AND: and },
-    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-    take: FEED_PAGE + 1,
-    include,
-  });
+  // La membresía de los círculos: por la fecha de cada círculo (los que aún no se han celebrado, arriba), todos en
+  // una sola página (son uno o dos al mes). Las demás, por la fecha de publicarse, de 15 en 15.
+  const circleFeed = !i.alsoProductIds?.length && !!(await prisma.product.findFirst({ where: { id: i.productId, type: "MEMBERSHIP", moonCircle: true }, select: { id: true } }));
+  if (i.before && !circleFeed) and.push({ publishedAt: { lt: i.before } });
+  // En la de los círculos, también la dueña ve solo lo que ven sus miembros: los borradores y los que aún no les
+  // tocan (programados) se llevan en Círculos de la Luna.
+  if (circleFeed && i.viewer.isOwner && !i.publishedOnly) and.push(visibleMemberPostWhere(now));
+  const rows = circleFeed
+    ? i.before
+      ? []
+      : (await prisma.membershipPost.findMany({ where: { AND: and }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], take: 500, include })).sort(
+          (a, b) => (b.eventAt ?? b.publishedAt).getTime() - (a.eventAt ?? a.publishedAt).getTime(),
+        )
+    : await prisma.membershipPost.findMany({
+        where: { AND: and },
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+        take: FEED_PAGE + 1,
+        include,
+      });
   // Círculos de la luna: lo que ya se ha subido de cada uno (vídeo, audio, PDF), para que su tarjeta lo enseñe.
   const circleIds = [...pinned, ...rows].map((p) => p.circleProductId).filter((x): x is string => !!x);
   const circleFiles = circleIds.length
@@ -204,8 +216,8 @@ export async function loadFeed(i: {
     : [];
   const circleKinds = (id: string | null) => (id ? CIRCLE_MEDIA_KINDS.filter((k) => circleFiles.some((f) => f.productId === id && f.kind === k)) : null);
   const shape = ({ likes, saves, ...p }: (typeof rows)[number]) => ({ ...p, likedByMe: likes.length > 0, savedByMe: saves.length > 0, state: memberPostState(p, now), pinned: !!p.pinnedAt, circleKinds: circleKinds(p.circleProductId) as string[] | null });
-  const regular = rows.slice(0, FEED_PAGE).map(shape);
-  const more = rows.length > FEED_PAGE;
+  const regular = (circleFeed ? rows : rows.slice(0, FEED_PAGE)).map(shape);
+  const more = !circleFeed && rows.length > FEED_PAGE;
   return { posts: [...pinned.map(shape), ...regular], nextBefore: more ? regular[regular.length - 1].publishedAt.toISOString() : null };
 }
 

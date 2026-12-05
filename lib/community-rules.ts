@@ -41,6 +41,18 @@ export function postShownDate(p: { kind: string; publishedAt: Date; eventAt?: Da
   return p.kind === "CIRCULO_LUNAR" && p.eventAt ? p.eventAt : p.publishedAt;
 }
 
+/** Lo que dura un círculo de la luna si no lo dice: hasta entonces cuenta como «aún por celebrar». */
+export const CIRCLE_DEFAULT_MIN = 90;
+
+export function circleEndsAt(eventAt: Date, durationMin?: number | null): Date {
+  return new Date(eventAt.getTime() + (durationMin ?? CIRCLE_DEFAULT_MIN) * 60_000);
+}
+
+/** ¿Un círculo de la luna que aún no se ha celebrado? (su tarjeta va en dorado y todavía no espera nada subido). */
+export function isUpcomingCircle(p: { kind: string; eventAt?: Date | null }, now = new Date()): boolean {
+  return p.kind === "CIRCULO_LUNAR" && !!p.eventAt && circleEndsAt(p.eventAt) > now;
+}
+
 /** Lo que se sube de cada círculo de la luna: un vídeo, un audio y un PDF (en este orden en su tarjeta). */
 export const CIRCLE_MEDIA_KINDS = ["VIDEO", "AUDIO", "PDF"] as const;
 
