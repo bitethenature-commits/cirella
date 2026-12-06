@@ -11,7 +11,8 @@ import { legalTextToPlain } from "../legal-templates";
 import { orderRef } from "../order-ref";
 import { siteMode, type SiteMode } from "../site-mode";
 import { esc, MAIL, p } from "./html";
-import { webFontsLink } from "./design-layout";
+import { themedLayoutHtml, webFontsLink } from "./design-layout";
+import { mailTheme, mailThemeBase } from "./mail-theme";
 import { EMAIL_FONTS } from "../email-blocks";
 import { richToEmailHtml } from "./rich-html";
 import { et, mailLocale } from "@/lib/i18n/email";
@@ -27,10 +28,20 @@ export const SITE_NAME_TOKEN = "{{nombre-de-la-web}}";
  */
 export const AREA_LINK_TOKEN = "{{tu-area}}";
 
+/** Con una plantilla, el pie «Tu área» va con sus colores (gris y enlace): van en el propio token. */
+export const areaLinkToken = (muted: string, link: string) => `{{tu-area|${muted}|${link}}}`;
+const AREA_TOKEN_RE = /\{\{tu-area(?:\|(#[0-9a-fA-F]{6})\|(#[0-9a-fA-F]{6}))?\}\}/g;
+export const hasAreaLink = (html: string) => html.includes("{{tu-area");
+
+/** Pone el pie «Tu área» (o lo que diga `render`) en lugar de su token, con los colores de la plantilla si los lleva. */
+export function fillAreaLink(html: string, render: (colors?: { muted: string; link: string }) => string) {
+  return html.replace(AREA_TOKEN_RE, (_, muted?: string, link?: string) => render(muted && link ? { muted, link } : undefined));
+}
+
 /** Pie «Tu área: …/area» de la web personal (lo pone enqueueEmail en lugar de AREA_LINK_TOKEN). */
-export function areaLinkFooter(appUrl: string, locale: Locale = "es") {
+export function areaLinkFooter(appUrl: string, locale: Locale = "es", colors = { muted: "#ABA6BC", link: "#E4DAC6" }) {
   const url = `${appUrl}/area`;
-  return `<p style="font-size:13px;color:#ABA6BC;margin:20px 4px 0;line-height:1.6">${tr(locale, "Tu área:")} <a href="${esc(url)}" style="color:#E4DAC6">${esc(url.replace(/^https?:\/\//, ""))}</a></p>`;
+  return `<p style="font-size:13px;color:${colors.muted};margin:20px 4px 0;line-height:1.6">${tr(locale, "Tu área:")} <a href="${esc(url)}" style="color:${colors.link}">${esc(url.replace(/^https?:\/\//, ""))}</a></p>`;
 }
 
 /** Nombre de la marca y pie por defecto de los emails según el modo del sitio. Puro. */
@@ -65,6 +76,14 @@ export function layout(opts: {
   const branding = emailBranding(siteMode());
   const brand = esc(opts.brand ?? branding.name);
   const footer = opts.footer ?? branding.footer;
+  // Con una plantilla elegida (Automatizaciones o el propio email): su marco y sus colores.
+  const theme = mailTheme();
+  if (theme)
+    return themedLayoutHtml(
+      { lang: mailLocale(), brand, title: opts.title, body: opts.body, cta: opts.cta, afterCta: opts.afterCta, footer, preheader: opts.preheader, areaToken: siteMode() === "personal" && opts.areaLink !== false ? areaLinkToken : null },
+      theme,
+      mailThemeBase(),
+    );
   // Las letras de la web: Cormorant Garamond para los títulos y Manrope para el texto (Apple Mail, el iPhone y
   // Thunderbird las enseñan; Gmail y Outlook, Georgia y la del sistema).
   const serif = EMAIL_FONTS.cormorant.stack;
@@ -84,7 +103,7 @@ export function layout(opts: {
   return `<!doctype html><html lang="${mailLocale()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light">
 ${fonts ? `<!--[if !mso]><!-->${fonts}<!--<![endif]-->
-` : ""}<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{color:${MAIL.gold}}strong{color:${MAIL.strong}}@media (max-width:560px){.mail-card{padding:30px 20px!important}.mail-outer{padding:28px 10px!important}}</style>
+` : ""}<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{color:${MAIL.gold}}strong{color:${MAIL.strong}}@media (max-width:560px){.mail-card{padding:30px 20px!important}.mail-outer{padding:28px 10px!important}.col{max-width:100%!important}.col-gap{display:none!important}}</style>
 </head><body style="margin:0;padding:0;background:${MAIL.bg};font-family:${sans};color:${MAIL.text}" bgcolor="${MAIL.bg}">
 ${pre}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.bg}" style="background:${MAIL.bg}"><tr><td class="mail-outer" align="center" style="padding:44px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin:0 auto">
@@ -110,7 +129,7 @@ ${siteMode() === "personal" && opts.areaLink !== false ? `<tr><td align="center"
 /** Nota en gris bajo el botón (p. ej. «Este enlace es personal…» de los enlaces personales). */
 const note = (s?: string | null) => (s ? p(`<span style="color:#ABA6BC;font-size:13px">${esc(s)}</span>`) : "");
 
-export function magicLinkEmail(o: { url: string; creatorName?: string; purpose?: "LOGIN" | "VERIFY_SIGNUP" | "REGISTER"; name?: string | null; via?: "portal" | "carta" }) {
+export function magicLinkEmail(o: { url: string; creatorName?: string; purpose?: "LOGIN" | "VERIFY_SIGNUP" | "REGISTER" | "RESET_PASSWORD"; name?: string | null; via?: "portal" | "carta"; introHtml?: string | null }) {
   // Desde el candado del Portal de Noticias: confirma la newsletter, crea (o abre) su cuenta y entra.
   if (o.purpose === "REGISTER" && o.via === "portal")
     return {
@@ -162,6 +181,19 @@ export function magicLinkEmail(o: { url: string; creatorName?: string; purpose?:
         cta: { label: et("Confirmar mi email"), url: o.url },
       }),
     };
+  if (o.purpose === "RESET_PASSWORD")
+    return {
+      subject: et("Cambia tu contraseña"),
+      html: layout({
+        brand: o.creatorName,
+        title: et("¿Has olvidado tu contraseña?"),
+        body:
+          (o.introHtml ?? "") +
+          p(et("Pulsa el botón y después «Entrar y cambiarla»: entrarás en tu cuenta y podrás poner una contraseña nueva. El enlace funciona durante 1 hora y solo una vez.")) +
+          note(et("Si no lo has pedido tú, ignora este mensaje: tu contraseña sigue siendo la misma.")),
+        cta: { label: et("Poner una contraseña nueva"), url: o.url },
+      }),
+    };
   return {
     subject: et("Tu enlace para entrar"),
     html: layout({
@@ -183,34 +215,6 @@ export function welcomeCreatorEmail(o: { name: string; pageUrl: string; panelUrl
       body: p(et("Tu espacio ya está creado. Desde tu panel puedes añadir productos, personalizar tu página y ver tus ventas.")) +
         p(et("Tu enlace para la bio: <strong>{replace}</strong>", { replace: esc(o.pageUrl.replace(/^https?:\/\//, "")) })),
       cta: { label: et("Ir a mi panel"), url: o.panelUrl },
-    }),
-  };
-}
-
-/**
- * `introHtml` (todas las que la dueña puede editar con el editor visual, lib/email/blocks-html.ts):
- * su texto ya convertido en HTML seguro. Sustituye al saludo del email; la parte fija (botón, recibo,
- * datos de la sesión, enlaces legales) sigue saliendo igual.
- */
-export function welcomeCustomerEmail(o: { name?: string | null; creatorName: string; accountUrl: string; message?: string | null; messageFormat?: string | null; introHtml?: string | null }) {
-  return {
-    subject: et("Bienvenida a la comunidad de {creatorName}", { creatorName: o.creatorName }),
-    html: layout({
-      brand: o.creatorName,
-      // Con su diseño, el email entero es suyo (también el saludo).
-      title: o.introHtml ? "" : et("Hola{name}", { name: o.name ? `, ${o.name}` : "" }),
-      // En la web personal no se compra (gratis con email o pagado fuera): «todo lo tuyo».
-      // El mensaje de la creadora puede llevar formato (lib/email/rich-html.ts); el de siempre, no.
-      body: o.introHtml ? o.introHtml : o.message
-        ? richToEmailHtml(o.message, o.messageFormat)
-        : p(
-            esc(
-              siteMode() === "personal"
-                ? et("Gracias por confiar en {creatorName}. Todo lo tuyo estará siempre disponible en tu cuenta.", { creatorName: o.creatorName })
-                : et("Gracias por confiar en {creatorName}. Todo lo que compres estará siempre disponible en tu cuenta.", { creatorName: o.creatorName }),
-            ),
-          ),
-      cta: { label: et("Ver mi cuenta"), url: o.accountUrl },
     }),
   };
 }
@@ -297,6 +301,9 @@ export function purchaseReceiptEmail(o: {
     }),
   };
 }
+
+// `introHtml` (lo que la dueña escribe con el editor visual, lib/email/blocks-html.ts): su texto ya en HTML
+// seguro. Sustituye al saludo del email; la parte fija (botón, recibo, datos de la sesión) sigue saliendo igual.
 
 /** Acceso sin cobro (gratis con email o dado a mano) y su reenvío: directo al contenido, sin recibo. */
 export function accessGrantedEmail(o: {
@@ -595,6 +602,7 @@ export function memberPostEmail(o: {
   url: string;
   linkNote?: string | null;
   optOutUrl: string;
+  introHtml?: string | null;
 }) {
   return {
     subject: `${o.postTitle} · ${o.membershipTitle}`,
@@ -602,6 +610,7 @@ export function memberPostEmail(o: {
       brand: o.creatorName,
       title: o.postTitle,
       body:
+        (o.introHtml ?? "") +
         p(`<span style="color:#ABA6BC;font-size:13px">${esc(o.kindLabel ? `${o.kindLabel} · ` : "")}${esc(o.creatorName)} ha publicado en «${esc(o.membershipTitle)}»</span>`) +
         (o.excerpt ? p(esc(o.excerpt)) : "") +
         (o.attachments ? p(`<strong>${esc(o.attachments)}</strong>`) : ""),
@@ -627,14 +636,14 @@ export function newCommentCreatorEmail(o: { membershipTitle: string; postTitle: 
 }
 
 /** A quien escribió un comentario: alguien (la dueña u otra persona) le ha respondido. */
-export function commentReplyEmail(o: { creatorName: string; replierName?: string; membershipTitle: string; postTitle: string; excerpt: string; url: string; optOutUrl: string }) {
+export function commentReplyEmail(o: { creatorName: string; replierName?: string; membershipTitle: string; postTitle: string; excerpt: string; url: string; optOutUrl: string; introHtml?: string | null }) {
   const who = o.replierName || o.creatorName;
   return {
     subject: et("{who} ha respondido a tu comentario", { who: who }),
     html: layout({
       brand: o.creatorName,
       title: et("{who} te ha respondido", { who: who }),
-      body: p(et("En «{postTitle}»:", { postTitle: esc(o.postTitle) })) + p(`<span style="white-space:pre-line">${esc(o.excerpt)}</span>`),
+      body: (o.introHtml ?? "") + p(et("En «{postTitle}»:", { postTitle: esc(o.postTitle) })) + p(`<span style="white-space:pre-line">${esc(o.excerpt)}</span>`),
       cta: { label: et("Ver la conversación"), url: o.url },
       footer: communityFooter(o.membershipTitle, o.optOutUrl),
     }),
@@ -642,13 +651,13 @@ export function commentReplyEmail(o: { creatorName: string; replierName?: string
 }
 
 /** A quien escribió un comentario: a alguien le ha gustado. */
-export function commentLikedEmail(o: { creatorName: string; likerName: string; placeTitle: string; groupTitle: string; excerpt: string; url: string; optOutUrl: string }) {
+export function commentLikedEmail(o: { creatorName: string; likerName: string; placeTitle: string; groupTitle: string; excerpt: string; url: string; optOutUrl: string; introHtml?: string | null }) {
   return {
     subject: et("A {likerName} le ha gustado tu comentario", { likerName: o.likerName }),
     html: layout({
       brand: o.creatorName,
       title: et("Le ha gustado tu comentario"),
-      body: p(et("A <strong>{likerName}</strong> le ha gustado lo que escribiste en «{placeTitle}»:", { likerName: esc(o.likerName), placeTitle: esc(o.placeTitle) })) + p(`<span style="white-space:pre-line">${esc(o.excerpt)}</span>`),
+      body: (o.introHtml ?? "") + p(et("A <strong>{likerName}</strong> le ha gustado lo que escribiste en «{placeTitle}»:", { likerName: esc(o.likerName), placeTitle: esc(o.placeTitle) })) + p(`<span style="white-space:pre-line">${esc(o.excerpt)}</span>`),
       cta: { label: et("Ver la conversación"), url: o.url },
       footer: communityFooter(o.groupTitle, o.optOutUrl),
     }),
@@ -656,7 +665,7 @@ export function commentLikedEmail(o: { creatorName: string; likerName: string; p
 }
 
 /** 7 días antes del fin de un acceso con fecha. `cta`: dónde volver a conseguirlo (o null: que responda). */
-export function accessEndingEmail(o: { creatorName: string; productTitle: string; until: string; cta?: { label: string; url: string } | null; membership?: boolean }) {
+export function accessEndingEmail(o: { creatorName: string; productTitle: string; until: string; cta?: { label: string; url: string } | null; membership?: boolean; introHtml?: string | null }) {
   // Membresía que se paga por email: aviso para renovarla (si no, se cierra ese día).
   if (o.membership)
     return {
@@ -665,6 +674,7 @@ export function accessEndingEmail(o: { creatorName: string; productTitle: string
         brand: o.creatorName,
         title: et("Es hora de renovar"),
         body:
+          (o.introHtml ?? "") +
           p(et("Tu membresía <strong>{productTitle}</strong> vence el <strong>{until}</strong> (incluido).", { productTitle: esc(o.productTitle), until: esc(o.until) })) +
           p(et("Para seguir dentro, responde a este email y {creatorName} te dirá cómo hacer el pago. Si no se renueva, ese día se cerrará el acceso.", { creatorName: esc(o.creatorName) })),
       }),
@@ -675,6 +685,7 @@ export function accessEndingEmail(o: { creatorName: string; productTitle: string
       brand: o.creatorName,
       title: et("Tu acceso termina pronto"),
       body:
+        (o.introHtml ?? "") +
         p(et("Tu acceso a <strong>{productTitle}</strong> termina el <strong>{until}</strong> (incluido). Hasta entonces puedes entrar como siempre.", { productTitle: esc(o.productTitle), until: esc(o.until) })) +
         (o.cta ? "" : p(et("Si quieres seguir, responde a este email y {creatorName} te dirá cómo.", { creatorName: esc(o.creatorName) }))),
       cta: o.cta ?? undefined,
@@ -683,13 +694,14 @@ export function accessEndingEmail(o: { creatorName: string; productTitle: string
 }
 
 /** El día que termina un acceso con fecha. */
-export function accessEndedEmail(o: { creatorName: string; productTitle: string; cta?: { label: string; url: string } | null }) {
+export function accessEndedEmail(o: { creatorName: string; productTitle: string; cta?: { label: string; url: string } | null; introHtml?: string | null }) {
   return {
     subject: et("Tu acceso a «{productTitle}» ha terminado", { productTitle: o.productTitle }),
     html: layout({
       brand: o.creatorName,
       title: et("Tu acceso ha terminado"),
       body:
+        (o.introHtml ?? "") +
         p(et("Tu acceso a <strong>{productTitle}</strong> ha terminado. Gracias por haber estado ahí.", { productTitle: esc(o.productTitle) })) +
         (o.cta ? "" : p(et("Si quieres volver, responde a este email y {creatorName} te dirá cómo.", { creatorName: esc(o.creatorName) }))),
       cta: o.cta ?? undefined,
@@ -710,16 +722,18 @@ export function accessEndedCreatorEmail(o: { productTitle: string; person: strin
 }
 
 /** A la miembro: su membresía de pago ha terminado (la canceló, o no se pudo cobrar la renovación). */
-export function membershipEndedEmail(o: { creatorName: string; productTitle: string; reason: "period_end" | "payment_failed"; rejoinUrl?: string | null }) {
+export function membershipEndedEmail(o: { creatorName: string; productTitle: string; reason: "period_end" | "payment_failed"; rejoinUrl?: string | null; introHtml?: string | null }) {
   const failed = o.reason === "payment_failed";
   return {
     subject: failed ? et("Tu membresía «{productTitle}» se ha cancelado", { productTitle: o.productTitle }) : et("Tu membresía «{productTitle}» ha terminado", { productTitle: o.productTitle }),
     html: layout({
       brand: o.creatorName,
       title: failed ? et("Tu membresía se ha cancelado") : et("Tu membresía ha terminado"),
-      body: failed
-        ? p(et("Tu membresía <strong>{productTitle}</strong> se ha cancelado porque no hemos podido cobrar la renovación. Ya no tienes acceso a su contenido ni a lo que incluía.", { productTitle: esc(o.productTitle) }))
-        : p(et("Tu membresía <strong>{productTitle}</strong> ha terminado, como pediste al cancelarla. Ya no tienes acceso a su contenido ni a lo que incluía.", { productTitle: esc(o.productTitle) })),
+      body:
+        (o.introHtml ?? "") +
+        (failed
+          ? p(et("Tu membresía <strong>{productTitle}</strong> se ha cancelado porque no hemos podido cobrar la renovación. Ya no tienes acceso a su contenido ni a lo que incluía.", { productTitle: esc(o.productTitle) }))
+          : p(et("Tu membresía <strong>{productTitle}</strong> ha terminado, como pediste al cancelarla. Ya no tienes acceso a su contenido ni a lo que incluía.", { productTitle: esc(o.productTitle) }))),
       cta: o.rejoinUrl ? { label: et("Volver a unirme"), url: o.rejoinUrl } : undefined,
     }),
   };
@@ -800,13 +814,14 @@ export function twoFactorFailuresEmail(o: { when: string; device: string; settin
 
 // ── Cambio de email del área de alumnas (lib/magic-links.ts, app/area/actions.ts) ──
 
-export function emailChangeConfirmEmail(o: { url: string; creatorName?: string }) {
+export function emailChangeConfirmEmail(o: { url: string; creatorName?: string; introHtml?: string | null }) {
   return {
     subject: et("Confirma tu nuevo email"),
     html: layout({
       brand: o.creatorName,
       title: et("Confirma tu nuevo email"),
       body:
+        (o.introHtml ?? "") +
         p(et("Has pedido usar este email en tu cuenta. Pulsa el botón y después «Confirmar el cambio».")) +
         note(et("El enlace funciona durante 24 horas y solo una vez. Si no lo has pedido tú, ignora este mensaje: no cambiará nada.")),
       cta: { label: et("Confirmar el cambio"), url: o.url },
@@ -815,12 +830,13 @@ export function emailChangeConfirmEmail(o: { url: string; creatorName?: string }
 }
 
 /** Al email de antes, al pedir el cambio. */
-export function emailChangeRequestedEmail(o: { newEmailMasked: string }) {
+export function emailChangeRequestedEmail(o: { newEmailMasked: string; introHtml?: string | null }) {
   return {
     subject: et("Se ha pedido cambiar el email de tu cuenta"),
     html: layout({
       title: et("Se ha pedido cambiar el email de tu cuenta"),
       body:
+        (o.introHtml ?? "") +
         p(et("Alguien con tu sesión abierta ha pedido cambiar el email de tu cuenta a <strong>{newEmailMasked}</strong>.", { newEmailMasked: esc(o.newEmailMasked) })) +
         p(et("El cambio solo se hará si se confirma desde ese email. Si no has sido tú, cambia tu contraseña y responde a este mensaje.")),
     }),
@@ -828,12 +844,13 @@ export function emailChangeRequestedEmail(o: { newEmailMasked: string }) {
 }
 
 /** Al email de antes, cuando el cambio ya se ha hecho. */
-export function emailChangedEmail(o: { newEmailMasked: string }) {
+export function emailChangedEmail(o: { newEmailMasked: string; introHtml?: string | null }) {
   return {
     subject: et("El email de tu cuenta ha cambiado"),
     html: layout({
       title: et("El email de tu cuenta ha cambiado"),
       body:
+        (o.introHtml ?? "") +
         p(et("Desde ahora tu cuenta usa <strong>{newEmailMasked}</strong> para entrar y para los avisos.", { newEmailMasked: esc(o.newEmailMasked) })) +
         p(et("¿No has sido tú? Responde a este email cuanto antes.")),
     }),
@@ -841,12 +858,12 @@ export function emailChangedEmail(o: { newEmailMasked: string }) {
 }
 
 /** Al email nuevo cuando ya es de otra cuenta (no se dice en la web, para no revelar qué emails existen). */
-export function emailTakenEmail(o: { loginUrl: string }) {
+export function emailTakenEmail(o: { loginUrl: string; introHtml?: string | null }) {
   return {
     subject: et("Ya tienes una cuenta con este email"),
     html: layout({
       title: et("Ya tienes una cuenta con este email"),
-      body: p(et("Alguien ha intentado usar este email en otra cuenta, pero ya hay una cuenta con él. Si eres tú, entra con este email directamente: no hace falta cambiar nada.")),
+      body: (o.introHtml ?? "") + p(et("Alguien ha intentado usar este email en otra cuenta, pero ya hay una cuenta con él. Si eres tú, entra con este email directamente: no hace falta cambiar nada.")),
       cta: { label: et("Entrar"), url: o.loginUrl },
     }),
   };
@@ -888,23 +905,6 @@ export function moonCircleReminderEmail(o: {
   };
 }
 
-/** «Gracias tras la sesión»: un gracias y que le cuente cómo le fue (respondiendo). */
-export function sessionThanksEmail(o: { name?: string | null; creatorName: string; productTitle: string; url: string; introHtml?: string | null }) {
-  return {
-    subject: et("Gracias por tu tiempo{name} ✦", { name: o.name ? `, ${o.name}` : "" }),
-    html: layout({
-      brand: o.creatorName,
-      title: o.introHtml ? "" : et("Gracias{name}", { name: o.name ? `, ${o.name}` : "" }),
-      body:
-        o.introHtml ||
-        p(et("Ha sido un regalo compartir <strong>{productTitle}</strong> contigo. Tómate unos días para dejar que se asiente todo lo que vimos.", { productTitle: esc(o.productTitle) })) +
-          p(et("Si te apetece, respóndeme a este email y cuéntame cómo te has quedado: lo leo yo, con calma.")) +
-          `<p style="margin:22px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:18px;color:${MAIL.gold}">Un abrazo, ${esc(o.creatorName.split(" ")[0])}</p>`,
-      cta: { label: et("Ver lo mío"), url: o.url },
-    }),
-  };
-}
-
 /** «Te echo de menos»: un email cariñoso para volver a su área, con lo que sigue teniendo. */
 export function missYouEmail(o: { name?: string | null; creatorName: string; url: string; items: string[]; introHtml?: string | null }) {
   const list = o.items.length
@@ -923,6 +923,110 @@ export function missYouEmail(o: { name?: string | null; creatorName: string; url
           p(et("Hace tiempo que no pasas por tu área y quería escribirte. Todo lo tuyo sigue ahí, esperándote a tu ritmo.")) +
             p(et("Si necesitas algo o te has quedado con alguna duda, respóndeme a este email."))) + list,
       cta: { label: et("Volver a mi área"), url: o.url },
+    }),
+  };
+}
+
+// ── Cuenta del área (web personal) ──
+
+/** «Bienvenida a tu área»: al confirmar «Crear mi cuenta» (una vez por persona). */
+export function accountWelcomeEmail(o: { name?: string | null; creatorName: string; url: string; introHtml?: string | null }) {
+  return {
+    subject: et("Bienvenida a tu área ✦"),
+    html: layout({
+      brand: o.creatorName,
+      title: o.introHtml ? "" : et("Hola{name}", { name: o.name ? `, ${o.name}` : "" }),
+      body:
+        o.introHtml ||
+        p(et("Ya tienes tu área en {creatorName}. Desde ella entras a todo lo tuyo: lo que pidas, tus círculos y lo que vaya compartiendo contigo.", { creatorName: esc(o.creatorName) })) +
+          p(et("Para entrar solo necesitas este email: te mandamos un enlace y listo. Si lo prefieres, en tu área puedes ponerte una contraseña.")),
+      cta: { label: et("Entrar a mi área"), url: o.url },
+    }),
+  };
+}
+
+/** «Tu contraseña ha cambiado» (o «Ya tienes contraseña» si es la primera): aviso de seguridad. */
+export function passwordChangedEmail(o: { created: boolean; when: string; creatorName?: string; loginUrl: string; introHtml?: string | null }) {
+  const title = o.created ? et("Ya tienes contraseña") : et("Tu contraseña ha cambiado");
+  return {
+    subject: title,
+    html: layout({
+      brand: o.creatorName,
+      title,
+      body:
+        (o.introHtml ?? "") +
+        p(
+          o.created
+            ? et("Te has puesto una contraseña el {when}. Desde ahora puedes entrar con ella o, como siempre, con un enlace a tu email.", { when: esc(o.when) })
+            : et("La contraseña de tu cuenta se ha cambiado el {when} y hemos cerrado las demás sesiones abiertas.", { when: esc(o.when) }),
+        ) +
+        p(et("Si has sido tú, no tienes que hacer nada.")) +
+        note(et("¿No has sido tú? Entra con un enlace a tu email (sin contraseña) y pon una nueva: la otra dejará de valer.")),
+      cta: { label: et("Entrar con un enlace"), url: o.loginUrl },
+    }),
+  };
+}
+
+/** «Ya tienes la grabación»: al pulsar «Avisar» en un círculo de la luna, a las alumnas que marca la dueña. */
+export function circleRecordingEmail(o: { creatorName: string; name?: string | null; title: string; video: boolean; audio: boolean; pdf: boolean; url: string; introHtml?: string | null }) {
+  const what = o.video
+    ? o.pdf
+      ? et("la grabación y el workbook en PDF")
+      : et("la grabación")
+    : o.audio
+      ? o.pdf
+        ? et("el audio y el workbook en PDF")
+        : et("el audio")
+      : et("el workbook en PDF");
+  return {
+    subject: o.video
+      ? et("Ya tienes la grabación de «{title}»", { title: o.title })
+      : o.audio
+        ? et("Ya tienes el audio de «{title}»", { title: o.title })
+        : et("Ya tienes el workbook de «{title}»", { title: o.title }),
+    html: layout({
+      brand: o.creatorName,
+      title: o.introHtml ? "" : o.name ? et("Hola, {name}", { name: o.name }) : et("Hola"),
+      body:
+        (o.introHtml ?? "") +
+        p(et("Ya está en tu área {what} del círculo <strong>«{title}»</strong>.", { what, title: esc(o.title) })) +
+        p(
+          o.video || o.audio
+            ? et("Lo encuentras en tu área, en «Círculos anteriores», para verlo o escucharlo cuando quieras y todas las veces que quieras.")
+            : et("Lo encuentras en tu área, en «Círculos anteriores», para descargarlo cuando quieras y todas las veces que quieras."),
+        ),
+      cta: { label: o.video ? et("Ver la grabación") : o.audio ? et("Escuchar el audio") : et("Descargar el workbook"), url: o.url },
+    }),
+  };
+}
+
+/** «Feliz cumpleaños»: el día de su cumpleaños, con su signo solar y su frase (solo a quien recibe la newsletter). */
+export function birthdayEmail(o: {
+  name?: string | null;
+  creatorName: string;
+  sign: { glyph: string; name: string; phrase: string } | null;
+  url: string;
+  unsubscribeUrl: string;
+  introHtml?: string | null;
+}) {
+  const sign = o.sign
+    ? `<div style="margin:22px 0;padding:22px 18px;border:1px solid ${MAIL.goldLine};border-radius:18px;background:${MAIL.box};text-align:center">` +
+      `<p style="margin:0;font-size:34px;line-height:1">${esc(o.sign.glyph)}</p>` +
+      `<p style="margin:10px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;color:${MAIL.head}">${esc(et("Sol en {sign}", { sign: et(o.sign.name) }))}</p>` +
+      `<p style="margin:8px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;line-height:1.6;color:${MAIL.gold}">${esc(et(o.sign.phrase))}</p></div>`
+    : "";
+  return {
+    subject: et("Feliz cumpleaños{name} ✦", { name: o.name ? `, ${o.name}` : "" }),
+    html: layout({
+      brand: o.creatorName,
+      title: o.introHtml ? "" : et("Feliz cumpleaños{name}", { name: o.name ? `, ${o.name}` : "" }),
+      preheader: o.sign ? et(o.sign.phrase) : null,
+      body:
+        (o.introHtml ||
+          p(et("Hoy el Sol vuelve al lugar exacto en el que estaba cuando naciste: empieza tu nuevo año. Te deseo un ciclo lleno de luz, de calma y de todo lo que tu corazón está pidiendo."))) +
+        sign +
+        p(et("<span style=\"color:#ABA6BC;font-size:13px\">Te llega porque recibes la newsletter de {creatorName}. <a href=\"{url}\" style=\"color:#ABA6BC\">Darme de baja</a>.</span>", { creatorName: esc(o.creatorName), url: esc(o.unsubscribeUrl) })),
+      cta: { label: et("Entrar a mi área"), url: o.url },
     }),
   };
 }

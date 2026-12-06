@@ -2,6 +2,9 @@ import "server-only";
 import { emitAbandoned } from "./abandoned";
 import { processAccessExpiry } from "./access-expiry";
 import { processMissYou } from "./miss-you";
+import { processBirthdays } from "./birthdays";
+import { processMoonCircleMembers } from "./moon-reminders";
+import { processNewsletterNotices } from "./newsletter-notices";
 import { purgeOrphanPostFiles } from "./community";
 import { processPostNotifications } from "./community-notify";
 import { purgeExpiredAuth } from "./auth-tokens";
@@ -48,6 +51,12 @@ export async function runScheduledJobs(): Promise<CronResult> {
         // Datos para la lectura de los pedidos que nunca se pagaron: fuera a los 30 días.
         // «Te echo de menos»: a quien lleva días sin entrar y sigue teniendo acceso.
         ["teEchoDeMenos", () => processMissYou()],
+        // Círculos de la luna: el recordatorio a todas las de los Círculos de la Luna cuando llega su hora.
+        ["lunaMiembros", () => processMoonCircleMembers()],
+        // Newsletter: la bienvenida a quien acaba de confirmar el alta y la confirmación a quien se acaba de dar de baja.
+        ["avisosNewsletter", () => processNewsletterNotices()],
+        // «Feliz cumpleaños»: el día de su cumpleaños, desde las 9:00, a quien recibe la newsletter.
+        ["cumpleanos", () => processBirthdays()],
         ["datosLecturas", () => purgeAbandonedIntake(new Date())],
         // Newsletter: empieza las programadas y mete en la bandeja lo que cabe en el cupo de hoy.
         ["newsletter", () => processCampaigns(new Date())],

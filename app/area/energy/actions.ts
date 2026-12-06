@@ -48,7 +48,8 @@ export async function saveBirthProfile(input: BirthProfileInput): Promise<Profil
     };
   const d = parsed.data;
   if (!isValidZone(d.place.tz)) return { ok: false, error: "Esa zona horaria no se reconoce" };
-  const data = { ...profileColumns(d), consentAt: new Date() };
+  // Con los datos propios, la casilla incluye la felicitación de cumpleaños (OWN_CONSENT_TEXT).
+  const data = { ...profileColumns(d), consentAt: new Date(), birthdayConsent: d.isOwn };
 
   // Dentro de la transacción no hay tenantDb: creatorId y userId van escritos en cada consulta.
   const mineWhere = { creatorId: g.creatorId, userId: g.userId };

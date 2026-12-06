@@ -62,14 +62,14 @@ export function renderCampaignFor(
   c: { subject: string; preheader: string | null; design: unknown },
   creator: CreatorForMail,
   to: { id: string | null; name: string | null },
-  o: { campaignId?: string | null; test?: boolean; unsubscribeUrl?: string | null; reason?: string | null; message?: string | null } = {},
+  o: { campaignId?: string | null; test?: boolean; unsubscribeUrl?: string | null; reason?: string | null; message?: string | null; /** Solo la vista previa del panel: la dirección desde la que se ve (fotos, fondo y letras). */ baseUrl?: string } = {},
 ) {
   return campaignEmail({
     brand: brandName(creator),
     subject: c.subject,
     preheader: c.preheader,
     design: readDesign(c.design) ?? { v: 1, blocks: [] },
-    baseUrl: appUrl(),
+    baseUrl: o.baseUrl ?? appUrl(),
     vars: { nombre: firstName(to.name), mi_nombre: brandName(creator) },
     footer: {
       ...newsletterFooter(creator, o.test ? null : o.unsubscribeUrl !== undefined ? o.unsubscribeUrl : to.id ? unsubscribeUrl(to.id, o.campaignId) : null),

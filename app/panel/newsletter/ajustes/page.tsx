@@ -100,7 +100,8 @@ export default async function NewsletterSendingPage() {
         <SenderForm initial={settings.newsSender} domain={domain?.name ?? null} verified={domain?.status === "verified"} fallback={fallback} canEdit={user.isAdmin} />
         <TestEmail defaultTo={fallback.replyTo} />
 
-        {user.isAdmin && (
+        {/* El pie es de sus newsletters: lo cambia ella (no solo quien administra la web). */}
+        {(
           <form action={saveFooterText} className="card space-y-3 p-4 sm:p-5">
             <div>
               <p className="font-semibold"><Tr s={"Mensaje del pie"} /></p>

@@ -150,8 +150,6 @@ test("emails automáticos: el texto propio sustituye al saludo y la parte fija s
   ok(receipt.html.includes("MI TEXTO") && !receipt.html.includes("gracias por tu compra") && receipt.html.includes("45 €"));
   const booking = T.bookingConfirmedEmail({ creatorName: "Cirella", productTitle: "Lectura", when: "lunes 2 · 17:00", url: "https://x", introHtml: intro });
   ok(booking.html.indexOf("MI TEXTO") < booking.html.indexOf("lunes 2 · 17:00"));
-  const welcome = T.welcomeCustomerEmail({ name: "Eva", creatorName: "Cirella", accountUrl: "https://x", introHtml: intro });
-  ok(!welcome.html.includes("<h1") && welcome.html.includes(">Ver mi cuenta</a>"));
   // Sin texto propio, idénticos a los de siempre.
   eq(T.accessGrantedEmail({ creatorName: "Cirella", productTitle: "M", productType: "DIGITAL", url: "u", introHtml: null }).html, T.accessGrantedEmail({ creatorName: "Cirella", productTitle: "M", productType: "DIGITAL", url: "u" }).html);
 });

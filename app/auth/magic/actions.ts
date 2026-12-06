@@ -7,7 +7,7 @@ import { maskEmail } from "@/lib/auth-utils";
 import { enqueueEmail } from "@/lib/email/outbox";
 import { emailChangedEmail } from "@/lib/email/templates";
 import { consumeEmailChange } from "@/lib/magic-links";
-import { inMail } from "@/lib/i18n/email";
+import { inAccountMail } from "@/lib/account-emails";
 
 /**
  * «Entrar» de la pantalla del enlace mágico. Solo aquí (un POST) se gasta el enlace: los antivirus
@@ -26,7 +26,7 @@ export async function confirmMagicLink(form: FormData) {
       template: "EMAIL_CHANGED",
       userId: change.user.id,
       dedupeKey: `email-changed:${change.user.id}:${change.tokenId}`,
-      ...(await inMail(change.fromEmail, () => emailChangedEmail({ newEmailMasked: maskEmail(change.user.email) }))),
+      ...(await inAccountMail(change.fromEmail, (introHtml) => emailChangedEmail({ introHtml, newEmailMasked: maskEmail(change.user.email) }), change.user.email)),
     });
     return completeLogin(change.user.id, { verified: true, next: "/area/settings?ok=email", method: "MAGIC_LINK" });
   }

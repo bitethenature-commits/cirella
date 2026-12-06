@@ -303,6 +303,8 @@ model Creator {
   legalEmail      String? // email público de contacto (aviso legal y recibos)
   legalRegistry   String? // datos registrales o colegio profesional (opcional)
   legalRepresentative String? // quien representa a la empresa (Impressum: «Vertreten durch»; opcional)
+  // Plantilla de la newsletter (su estilo) con la que salen los emails automáticos para clientas; null = la de siempre.
+  autoEmailTemplateId String?
   // Textos legales personalizados; null = plantilla de lib/legal-templates.ts
   legalTerms      String?
   legalRefunds    String?
@@ -1018,6 +1020,9 @@ model BirthProfile {
   tz          String // zona IANA («Europe/Madrid») o desfase fijo («UTC+01:00»)
   // Cuándo marcó la casilla de consentimiento al guardar (o al cambiar los datos).
   consentAt   DateTime @default(now())
+  // Sus datos propios, guardados con la casilla que incluye la felicitación de cumpleaños (lib/birthdays.ts).
+  // Quien los guardó antes, con la casilla que solo hablaba de las cartas, no la recibe hasta que los vuelva a guardar.
+  birthdayConsent Boolean @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -1417,6 +1422,9 @@ model Automation {
   // botón…). Sustituye al texto del email; la parte fija (botón de acceso, recibo, datos legales) se
   // añade sola. null = el email original («Restaurar el original» lo vuelve a dejar en null).
   design        Json?
+  // Plantilla de la newsletter con la que sale (su estilo): null = la general de Automatizaciones
+  // (Creator.autoEmailTemplateId); "classic" = la de siempre (noche dorada); otro = el id de la plantilla.
+  templateId    String?
 
   @@unique([creatorId, trigger])
 }

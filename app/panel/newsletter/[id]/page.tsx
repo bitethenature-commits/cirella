@@ -9,7 +9,7 @@ import { appUrl } from "@/lib/env";
 import { sendingQuota } from "@/lib/email/outbox";
 import { formatNumber } from "@/lib/money";
 import { etaDays, parseSegment, peopleCount } from "@/lib/newsletter-rules";
-import { footerMessage } from "@/lib/email/newsletter-templates";
+import { defaultFooterMessage, footerMessage } from "@/lib/email/newsletter-templates";
 import { brandName } from "@/lib/newsletter";
 import { campaignStats, renderCampaignFor } from "@/lib/newsletter-send";
 import { getSettings } from "@/lib/settings";
@@ -36,6 +36,16 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   const c = await db.campaign.findFirst({ where: { id } });
   if (!c) notFound();
   const products = await db.product.findMany({ where: { status: { not: "ARCHIVED" } }, select: { id: true, title: true }, orderBy: { createdAt: "asc" } });
+  // A quién se puede mandar, además de a todas: quien tiene acceso ahora a una membresía o a un curso publicados
+  // (sale solo: al crear, publicar o quitar uno, la lista cambia). Si la guardada ya no está publicada, sale igual.
+  const seg = parseSegment(c.segment);
+  const audiences = (
+    await db.product.findMany({
+      where: { OR: [{ status: "PUBLISHED", type: { in: ["MEMBERSHIP", "COURSE"] } }, ...(seg.kind === "access" ? [{ id: seg.productId }] : [])] },
+      select: { id: true, title: true, type: true, moonCircle: true, status: true },
+      orderBy: [{ type: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+    })
+  ).map((x) => ({ id: x.id, title: x.title, group: x.type === "COURSE" ? ("course" as const) : ("membership" as const), circles: x.moonCircle, gone: x.status !== "PUBLISHED" }));
   const fromTemplate = c.templateId ? await db.newsletterTemplate.findFirst({ where: { id: c.templateId }, select: { id: true, name: true } }) : null;
   const { newsletterFooterText } = await getSettings();
   const st = CAMPAIGN_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
@@ -80,13 +90,14 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
           defaultDate={c.scheduledAt ? dateKeyInTz(c.scheduledAt, creator.timezone) : tomorrow}
           defaultTime={c.scheduledAt ? formatDate(c.scheduledAt, { hour: "2-digit", minute: "2-digit", hour12: false }, creator.timezone) : "10:00"}
           timezoneLabel={tzCity(creator.timezone)}
-          products={products}
+          audiences={audiences}
           testTo={(creator.contactEmail || user.email).toLowerCase()}
           palette={brandPalette(creator.pageDraft, creator.displayName)}
           socials={brandSocials(creator.pageDraft, creator.displayName)}
           siteUrl={`${appUrl()}/`}
           brand={creator.displayName}
           footerMessage={footerMessage(newsletterFooterText, brandName(creator))}
+          defaultFooter={defaultFooterMessage(brandName(creator))}
         />
       </div>
     );

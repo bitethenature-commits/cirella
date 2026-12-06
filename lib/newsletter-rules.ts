@@ -46,10 +46,16 @@ export function newsletterConsentText(creatorName: string): string {
 
 // ── A quién va una newsletter ──
 
-export type Segment = { kind: "all" } | { kind: "product"; productId: string } | { kind: "member" };
+/**
+ * A todas (lo normal) o solo a quien tiene acceso ahora a una membresía o a un curso («access»: lo único que la web
+ * sabe de verdad, porque los pagos van por fuera). «product» (compraron) y «member» (miembros) son de las newsletters
+ * de antes: se siguen leyendo y enviando igual, pero ya no se ofrecen.
+ */
+export type Segment = { kind: "all" } | { kind: "access"; productId: string } | { kind: "product"; productId: string } | { kind: "member" };
 
 const segmentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("all") }),
+  z.object({ kind: z.literal("access"), productId: z.string().min(1).max(40) }),
   z.object({ kind: z.literal("product"), productId: z.string().min(1).max(40) }),
   z.object({ kind: z.literal("member") }),
 ]);

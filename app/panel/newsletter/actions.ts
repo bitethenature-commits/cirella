@@ -1,16 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { lintDesign, parseDesignStrict, readDesign } from "@/lib/email-blocks";
 import { lookDesign } from "@/lib/newsletter-looks";
 import { sendingQuota } from "@/lib/email/outbox";
 import { limitNewsletterTest } from "@/lib/limits";
-import { segmentCount } from "@/lib/newsletter";
+import { brandName, segmentCount } from "@/lib/newsletter";
 import { etaDays, parseSegment, peopleCount, type Segment } from "@/lib/newsletter-rules";
 import { prisma } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { getSettings, setSetting } from "@/lib/settings";
+import { defaultFooterMessage } from "@/lib/email/newsletter-templates";
 import { cancelCampaign, pauseCampaign, processCampaigns, renderCampaignFor, resumeCampaign, sendTest, startCampaign } from "@/lib/newsletter-send";
 import { tenantDb } from "@/lib/tenant";
 import { formatDate, zonedTimeToUtc } from "@/lib/tz";
@@ -73,8 +75,24 @@ export async function previewCampaign(payload: CampaignPayload): Promise<{ html:
   const p = readPayload(payload);
   if (!p.ok) return { error: p.error };
   const { newsletterFooterText } = await getSettings();
-  const mail = renderCampaignFor({ subject: p.subject, preheader: p.preheader, design: p.design }, creator, { id: null, name: "Laura" }, { message: newsletterFooterText });
+  // Las fotos, el fondo y las letras, desde donde se está mirando (así se ven también en local o en una prueba).
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const baseUrl = host ? `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https")}://${host}` : undefined;
+  const mail = renderCampaignFor({ subject: p.subject, preheader: p.preheader, design: p.design }, creator, { id: null, name: "Laura" }, { message: newsletterFooterText, baseUrl });
   return { html: mail.html, subject: mail.subject, warnings: lintDesign(p.design, p.subject) };
+}
+
+/**
+ * El mensaje del pie de todas las newsletters, escrito encima del email (lo mismo que en Ajustes › Envío). Lo cambia
+ * la dueña de la newsletter (la newsletter solo existe en su web personal). Vacío o igual que el de siempre = el de siempre.
+ */
+export async function saveFooterMessage(raw: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { creator } = await requireNewsletterOwner();
+  const text = String(raw ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 400);
+  await setSetting("newsletterFooterText", text === defaultFooterMessage(brandName(creator)) ? "" : text);
+  revalidatePath("/panel/newsletter/ajustes");
+  return { ok: true };
 }
 
 /** «Se enviará a N personas» del selector «A quién». */

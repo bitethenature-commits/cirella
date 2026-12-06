@@ -27,3 +27,12 @@ export const MAIL = {
   btnText: "#1A1408",
   box: "#1C1D3A"
 } as const;
+
+/**
+ * Lo que escribe la dueña con el editor visual en un email automático ya lleva sus colores (los de la plantilla):
+ * se marca para que los colores fijos del email (los de la noche dorada) se cambien solo fuera de su texto
+ * (lib/email/design-layout.ts → recolorFixed).
+ */
+export const INTRO_OPEN = "<!--intro-->";
+export const INTRO_CLOSE = "<!--/intro-->";
+export const markIntro = (html: string) => `${INTRO_OPEN}${html}${INTRO_CLOSE}`;

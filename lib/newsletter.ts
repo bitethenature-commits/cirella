@@ -9,6 +9,8 @@ import { readPageConfig } from "./page-config";
 import { canSend, type Segment, type SubscriberSource, type SubscriberStatus, type UnsubscribeVia } from "./newsletter-rules";
 import { confirmUrl, readConfirmToken, readUnsubscribeToken } from "./newsletter-tokens";
 import { requestLocale, inMail } from "@/lib/i18n/email";
+import { inThemedMail } from "@/lib/email/mail-theme";
+import { isPersonalMode } from "./site-mode";
 
 /**
  * Suscriptoras de la newsletter de cada creadora (Subscriber). Este módulo es el único que las
@@ -136,12 +138,19 @@ export async function sendConfirmation(subscriberId: string, now = new Date()): 
     data: { confirmSentAt: now },
   });
   if (!claimed.count) return false;
+  // Web personal: su texto (arriba), su asunto y su plantilla (Automatizaciones › «Confirmar la newsletter»).
+  const auto = isPersonalMode() ? await import("./automations") : null;
+  const setting = auto ? await auto.automationSetting(s.creatorId, "NEWSLETTER_CONFIRM") : null;
+  const first = s.name?.trim().split(" ")[0] || null;
+  const custom = auto && setting ? auto.customEmail(setting, { nombre: first, mi_nombre: brandName(s.creator) }) : null;
+  const build = () => newsletterConfirmEmail({ creatorName: brandName(s.creator), url: confirmUrl(s.id), name: s.name, introHtml: custom?.introHtml });
+  const mail = setting ? await inThemedMail(s.email, setting.theme, build) : await inMail(s.email, build);
   await enqueueEmail({
     to: s.email,
     creatorId: s.creatorId,
     template: "NEWSLETTER_CONFIRM",
     dedupeKey: `nl-confirm:${s.id}:${Math.floor(now.getTime() / HOUR)}`,
-    ...(await inMail(s.email, () => newsletterConfirmEmail({ creatorName: brandName(s.creator), url: confirmUrl(s.id), name: s.name }))),
+    ...(custom?.subject ? { ...mail, subject: custom.subject } : mail),
   });
   return true;
 }
@@ -264,6 +273,10 @@ export async function unblockSubscriber(creatorId: string, id: string, now = new
 
 /** Emails (minúsculas) de quien cumple el segmento, sin mirar todavía si está suscrita. */
 async function segmentEmails(creatorId: string, s: Segment, now: Date): Promise<string[] | null> {
+  if (s.kind === "access") {
+    const rows = await prisma.access.findMany({ where: { creatorId, productId: s.productId, ...activeAccessWhere(now) }, select: { user: { select: { email: true } } } });
+    return rows.map((r) => r.user.email.toLowerCase());
+  }
   if (s.kind === "product") {
     const orders = await prisma.order.findMany({ where: { creatorId, productId: s.productId, status: "PAID" }, select: { buyerEmail: true } });
     return orders.map((o) => o.buyerEmail.toLowerCase());
@@ -278,7 +291,7 @@ async function segmentEmails(creatorId: string, s: Segment, now: Date): Promise<
   return null;
 }
 
-/** El filtro de un segmento (sin el estado): todas, compradoras de un producto o miembros. */
+/** El filtro de un segmento (sin el estado): todas, quien tiene acceso a algo (o, de antes, compradoras o miembros). */
 async function segmentFilter(creatorId: string, s: Segment, now: Date): Promise<Prisma.SubscriberWhereInput> {
   const emails = await segmentEmails(creatorId, s, now);
   return emails ? { email: { in: [...new Set(emails)] } } : {};

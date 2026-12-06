@@ -705,7 +705,7 @@ async function seedEnergyProfiles(anaId: string, students: { id: string; email: 
     });
     await prisma.birthProfile.createMany({
       data: [
-        { creatorId: anaId, userId: u.id, name: (u.name ?? "Yo").split(" ")[0], relation: "yo", isOwn: true, ...row(d.own) },
+        { creatorId: anaId, userId: u.id, name: (u.name ?? "Yo").split(" ")[0], relation: "yo", isOwn: true, birthdayConsent: true, ...row(d.own) },
         { creatorId: anaId, userId: u.id, name: d.other.name, relation: d.other.relation, isOwn: false, ...row(d.other) },
       ],
     });
@@ -1602,12 +1602,11 @@ async function main() {
   await prisma.calendarNote.createMany({ data: [...notes].map(([date, body]) => ({ creatorId: ana.id, date, body, format: "MD" })) });
 
   // Automatizaciones (Cirella es Pro: todas activas)
-  const triggers = ["PURCHASE_RECEIPT", "BOOKING_CONFIRMED", "NEW_SUBSCRIPTION", "SUBSCRIPTION_CANCELED", "WELCOME", "SESSION_REMINDER", "ABANDONED_CHECKOUT"];
+  const triggers = ["PURCHASE_RECEIPT", "BOOKING_CONFIRMED", "NEW_SUBSCRIPTION", "SUBSCRIPTION_CANCELED", "SESSION_REMINDER", "ABANDONED_CHECKOUT"];
   await prisma.automation.createMany({
     data: triggers.map((t) => ({
       creatorId: ana.id, trigger: t, enabled: true,
-      delayMinutes: t === "SESSION_REMINDER" ? 1440 : t === "ABANDONED_CHECKOUT" ? 60 : t === "WELCOME" ? 10 : 0,
-      message: t === "WELCOME" ? "Bienvenida a mi pequeño universo ✨ Gracias por confiar en mí. Si en algún momento tienes dudas sobre tu lectura o tu curso, responde a este email: los leo todos." : null,
+      delayMinutes: t === "SESSION_REMINDER" ? 1440 : t === "ABANDONED_CHECKOUT" ? 60 : 0,
     })),
   });
 

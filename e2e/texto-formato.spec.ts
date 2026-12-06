@@ -58,9 +58,8 @@ let anaId = "";
 let courseId = "";
 type SavedPart = { creatorId: string; productId: string; lessonId: string; sortOrder: number; kind: string; body: string | null; bodyFormat: string | null; fileId: string | null; url: string | null };
 type SavedLesson = { id: string; title: string; kind: string; body: string | null; bodyFormat: string | null; fileId: string | null; version: number; parts: SavedPart[] };
-const restore: { lessons: SavedLesson[]; welcome: Awaited<ReturnType<typeof prisma.automation.findFirst>> | undefined; product: { id: string; description: string | null; descriptionFormat: string | null } | null } = {
+const restore: { lessons: SavedLesson[]; product: { id: string; description: string | null; descriptionFormat: string | null } | null } = {
   lessons: [],
-  welcome: undefined,
   product: null,
 };
 
@@ -89,10 +88,6 @@ test.afterAll(async () => {
     await prisma.lessonPart.createMany({ data: l.parts });
   }
   if (restore.product) await prisma.product.update({ where: { id: restore.product.id }, data: { description: restore.product.description, descriptionFormat: restore.product.descriptionFormat } });
-  if (restore.welcome !== undefined) {
-    await prisma.automation.deleteMany({ where: { creatorId: anaId, trigger: "WELCOME" } });
-    if (restore.welcome) await prisma.automation.create({ data: { ...restore.welcome, design: restore.welcome.design ?? undefined } as never });
-  }
   const users = await prisma.user.findMany({ where: { email: { startsWith: TAG } }, select: { id: true } });
   const userIds = users.map((u) => u.id);
   const orders = await prisma.order.findMany({ where: { OR: [{ buyerEmail: { startsWith: TAG } }, { productId: courseId }] }, select: { id: true } });
@@ -224,36 +219,4 @@ test.describe.serial("Texto con formato", () => {
     await expect(includes.getByText("3 lecciones de lectura (10 minutos cada una)")).toBeVisible();
   });
 
-  test("Email de bienvenida con formato: el email lleva la negrita y el dominio del enlace", async ({ page, browser }) => {
-    restore.welcome = await prisma.automation.findFirst({ where: { creatorId: anaId, trigger: "WELCOME" } });
-    await demoLogin(page, "Cirella");
-    await page.goto("/panel/newsletter/automatizaciones/emails/WELCOME");
-    await expect(page.getByRole("heading", { name: "Email de bienvenida", level: 1 })).toBeVisible();
-    await page.getByRole("textbox", { name: "Texto", exact: true }).fill(`Hola, **bienvenida ${stamp}**. Mira [mi Instagram](https://instagram.com/ana)`);
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect.poll(async () => JSON.stringify((await prisma.automation.findFirst({ where: { creatorId: anaId, trigger: "WELCOME" } }))?.design ?? null)).toContain(`bienvenida ${stamp}`);
-
-    // Una clienta nueva: pide el curso y Cirella se lo confirma (la bienvenida sale tras su primera compra).
-    const to = `${TAG}-bienvenida@example.com`;
-    const v = await (await browser.newContext()).newPage();
-    await v.goto(`/courses/${COURSE_SLUG}/request`);
-    await v.locator('input[name="name"]').fill("Prueba Formato");
-    await v.locator('input[name="email"]').fill(to);
-    await v.locator('input[name="privacy"]').check();
-    await v.getByRole("button", { name: /Enviar mi mensaje a/ }).click();
-    await expect(v.getByRole("heading", { name: "Te escribiré pronto" })).toBeVisible();
-    await v.context().close();
-    const order = await prisma.order.findFirstOrThrow({ where: { buyerEmail: to } });
-    await page.goto("/panel/clientes");
-    await page.locator(`article[data-request="${order.id}"]`).getByRole("button", { name: /Confirmar y dar/ }).click();
-    await page.getByRole("dialog", { name: "Confirmar" }).getByRole("button").last().click();
-    await expect(page.getByText(/^Confirmada/)).toBeVisible();
-
-    // Queda programada (sale a los minutos de la compra): su HTML ya está guardado.
-    await expect.poll(async () => (await prisma.emailMessage.findFirst({ where: { to, template: "WELCOME" } }))?.html ?? "").toContain(`bienvenida ${stamp}`);
-    const mail = await prisma.emailMessage.findFirstOrThrow({ where: { to, template: "WELCOME" } });
-    expect(mail.html).toMatch(new RegExp(`<strong[^>]*>bienvenida ${stamp}</strong>`));
-    expect(mail.html.replace(/<[^>]+>/g, "")).toContain("mi Instagram (instagram.com)");
-    expect(mail.dedupeKey).toMatch(/^welcome:/);
-  });
 });

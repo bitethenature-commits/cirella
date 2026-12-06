@@ -10,6 +10,7 @@ import { isPersonalMode } from "@/lib/site-mode";
 import { normalizeUsername } from "@/lib/slug";
 import { forgetDevices } from "@/lib/two-factor";
 import { notifyTwoFactorChange } from "@/lib/two-factor-notify";
+import { notifyPasswordChanged } from "@/lib/account-emails";
 
 const back = (k: "ok" | "error", msg: string) => redirect(`/panel/ajustes?${k}=${encodeURIComponent(msg)}`);
 
@@ -49,5 +50,6 @@ export async function changePassword(form: FormData) {
   await revokeOtherSessions(user.id);
   // También olvida los dispositivos recordados de la verificación en dos pasos.
   if ((await forgetDevices(user.id)) > 0 || user.totpEnabledAt) await notifyTwoFactorChange(user.id, "password");
+  else await notifyPasswordChanged(user.id, !user.passwordHash);
   back("ok", "Contraseña actualizada. Hemos cerrado tus otras sesiones.");
 }

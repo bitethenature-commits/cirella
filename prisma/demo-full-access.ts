@@ -64,7 +64,7 @@ export async function grantFullAccess(prisma: PrismaClient, o: { creatorId: stri
     await prisma.birthProfile.create({
       data: {
         creatorId: o.creatorId, userId: user.id, name: "Laura", relation: "yo", isOwn: true, birthDate: "1991-03-03", birthTime: "06:40",
-        placeName: "Valencia", placeDetail: "Comunidad Valenciana, España", lat: 39.4699, lon: -0.3763, tz: "Europe/Madrid", consentAt: now,
+        placeName: "Valencia", placeDetail: "Comunidad Valenciana, España", lat: 39.4699, lon: -0.3763, tz: "Europe/Madrid", consentAt: now, birthdayConsent: true,
       },
     });
   // Otra persona guardada (su pareja), para probar la sinastría: Madrid, 21 de octubre de 1988, 22:15.

@@ -9,16 +9,52 @@ import { esc, p } from "./html";
 import { layout } from "./templates";
 import { et } from "@/lib/i18n/email";
 
-export function newsletterConfirmEmail(o: { creatorName: string; url: string; name?: string | null }) {
+export function newsletterConfirmEmail(o: { creatorName: string; url: string; name?: string | null; introHtml?: string | null }) {
   return {
     subject: et("Confirma que quieres recibir la newsletter de {creatorName}", { creatorName: o.creatorName }),
     html: layout({
       brand: o.creatorName,
-      title: et("Hola{name}", { name: o.name ? `, ${o.name}` : "" }),
+      title: o.introHtml ? "" : et("Hola{name}", { name: o.name ? `, ${o.name}` : "" }),
       body:
+        (o.introHtml ?? "") +
         p(et("Para empezar a recibir la newsletter de {creatorName}, confirma que este email es tuyo.", { creatorName: esc(o.creatorName) })) +
         p(et("<span style=\"color:#ABA6BC;font-size:13px\">Si no lo has pedido tú, ignora este email: no te escribiremos.</span>")),
       cta: { label: et("Sí, quiero recibirla"), url: o.url },
+      areaLink: false,
+    }),
+  };
+}
+
+/** «Ya estás dentro»: al confirmar el alta en la newsletter. */
+export function newsletterWelcomeEmail(o: { creatorName: string; name?: string | null; url: string; unsubscribeUrl: string; introHtml?: string | null }) {
+  return {
+    subject: et("Ya recibes la newsletter de {creatorName} ✦", { creatorName: o.creatorName }),
+    html: layout({
+      brand: o.creatorName,
+      title: o.introHtml ? "" : et("Hola{name}", { name: o.name ? `, ${o.name}` : "" }),
+      body:
+        (o.introHtml ||
+          p(et("¡Gracias por apuntarte! Desde ahora te llegarán mis novedades, lo que vaya preparando y lo que quiera compartir contigo.")) +
+            p(et("Si algún día prefieres no recibirla, en cada email tienes el enlace para darte de baja."))) +
+        p(et("<span style=\"color:#ABA6BC;font-size:13px\">¿No te has apuntado tú? <a href=\"{url}\" style=\"color:#ABA6BC\">Date de baja aquí</a>.</span>", { url: esc(o.unsubscribeUrl) })),
+      cta: { label: et("Visitar la web"), url: o.url },
+      areaLink: false,
+    }),
+  };
+}
+
+/** «Te has dado de baja»: al darse de baja ella misma (enlace del email o su perfil). */
+export function newsletterGoodbyeEmail(o: { creatorName: string; name?: string | null; url: string; introHtml?: string | null }) {
+  return {
+    subject: et("Te has dado de baja de la newsletter de {creatorName}", { creatorName: o.creatorName }),
+    html: layout({
+      brand: o.creatorName,
+      title: o.introHtml ? "" : et("Hasta pronto{name}", { name: o.name ? `, ${o.name}` : "" }),
+      body:
+        o.introHtml ||
+        p(et("Ya no te llegará la newsletter. Gracias por el tiempo que la has leído.")) +
+          p(et("Si ha sido un error o cambias de idea, puedes volver a apuntarte desde la web cuando quieras.")),
+      cta: { label: et("Volver a apuntarme"), url: o.url },
       areaLink: false,
     }),
   };

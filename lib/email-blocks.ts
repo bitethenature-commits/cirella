@@ -15,7 +15,7 @@
  * siempre. Un bloque dañado o de una versión futura se descarta sin tumbar el email.
  *
  * Variables: {nombre} (nombre de quien lo recibe), {mi_nombre} (el de la dueña) y, según el email,
- * {producto} o {fecha}. Si no hay nombre, «Hola, {nombre}» queda en «Hola».
+ * {producto}, {fecha}, {luna}, {publicacion}, {signo} o {quien}. Si no hay nombre, «Hola, {nombre}» queda en «Hola».
  */
 import { z } from "zod";
 import { contrastRatio, isHex, MIN_CONTRAST, normalizeHex, textOn } from "./colors";
@@ -591,14 +591,14 @@ export function lintDesign(d: EmailDesign, subject?: string): string[] {
 }
 
 /** Variables que se pueden escribir en los textos de un email. */
-export type EmailVars = Partial<Record<"nombre" | "mi_nombre" | "producto" | "fecha" | "luna", string | null>>;
+export type EmailVars = Partial<Record<"nombre" | "mi_nombre" | "producto" | "fecha" | "luna" | "publicacion" | "signo" | "quien", string | null>>;
 
 /**
  * Sustituye las variables en un texto YA ESCAPADO para HTML: los valores se escapan aquí. Sin
  * nombre, «Hola, {nombre}» queda en «Hola».
  */
 export function applyVars(html: string, vars: EmailVars, escape: (s: string) => string): string {
-  return html.replace(/(,?\s*)\{(nombre|mi_nombre|producto|fecha|luna)\}/g, (_, lead: string, k: keyof EmailVars) => {
+  return html.replace(/(,?\s*)\{(nombre|mi_nombre|producto|fecha|luna|publicacion|signo|quien)\}/g, (_, lead: string, k: keyof EmailVars) => {
     const v = vars[k]?.trim();
     if (v) return `${lead}${escape(v)}`;
     return k === "nombre" ? "" : lead;

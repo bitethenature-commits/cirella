@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { automationDefaultOn, EDITABLE_EMAILS, type AutomationTrigger } from "@/lib/automation-catalog";
@@ -11,18 +12,36 @@ import { lintDesign } from "@/lib/email-blocks";
 import { limitNewsletterTest } from "@/lib/limits";
 import { brandName } from "@/lib/newsletter";
 import { tenantDb } from "@/lib/tenant";
+import { prisma } from "@/lib/db";
+import { automaticTheme, CLASSIC_TEMPLATE } from "@/lib/email/automatic-theme";
 import { requireNewsletterOwner } from "../../guard";
 
 const triggers = Object.keys(EDITABLE_EMAILS) as [AutomationTrigger, ...AutomationTrigger[]];
 const triggerSchema = z.enum(triggers);
 
-export type EmailPayload = { subject: string; design: unknown };
+/** `template`: la plantilla elegida en el email (null = la general; «classic» = la de siempre). */
+export type EmailPayload = { subject: string; design: unknown; template?: string | null };
 
 async function context(trigger: string) {
   const { creator, user } = await requireNewsletterOwner();
   const t = triggerSchema.parse(trigger);
   const product = await tenantDb(creator.id).product.findFirst({ where: { status: "PUBLISHED" }, orderBy: { createdAt: "asc" }, select: { title: true } });
   return { creator, user, t, sample: { productTitle: product?.title ?? "Lectura de carta natal", siteName: brandName(creator) } };
+}
+
+/** La dirección de esta petición: la vista previa carga las imágenes y las letras de la plantilla desde aquí (también en local). */
+async function requestBase() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  return host ? `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https")}://${host}` : undefined;
+}
+
+/** Una plantilla suya, «classic» o nada (null); lo demás no vale. */
+async function validTemplate(creatorId: string, raw: unknown): Promise<string | null | false> {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (raw === CLASSIC_TEMPLATE) return CLASSIC_TEMPLATE;
+  if (typeof raw !== "string") return false;
+  return (await tenantDb(creatorId).newsletterTemplate.findFirst({ where: { id: raw }, select: { id: true } }))?.id ?? false;
 }
 
 function read(p: EmailPayload) {
@@ -37,7 +56,8 @@ export async function previewAutomaticEmail(trigger: string, p: EmailPayload): P
   const { creator, t, sample } = await context(trigger);
   const r = read(p);
   if (!r.ok) return { error: r.error };
-  const mail = sampleAutomaticEmail(t, creator, { subject: r.subject, design: r.design }, sample);
+  const theme = await automaticTheme(creator.id, typeof p.template === "string" ? p.template : null, creator.autoEmailTemplateId);
+  const mail = sampleAutomaticEmail(t, creator, { subject: r.subject, design: r.design, theme }, { ...sample, baseUrl: await requestBase() });
   if (!mail) return { error: "Este email no se puede editar" };
   return { ...mail, warnings: r.design.blocks.length ? lintDesign(r.design) : [] };
 }
@@ -74,9 +94,34 @@ export async function sendAutomaticTest(trigger: string, p: EmailPayload): Promi
   if (!gate.ok) return { ok: false, error: gate.message };
   const r = read(p);
   if (!r.ok) return { ok: false, error: r.error };
-  const mail = sampleAutomaticEmail(t, creator, { subject: r.subject, design: r.design }, sample);
+  const theme = await automaticTheme(creator.id, typeof p.template === "string" ? p.template : null, creator.autoEmailTemplateId);
+  const mail = sampleAutomaticEmail(t, creator, { subject: r.subject, design: r.design, theme }, sample);
   if (!mail) return { ok: false, error: "Este email no se puede editar" };
   const to = (creator.contactEmail || user.email).toLowerCase();
   await enqueueEmail({ to, creatorId: creator.id, template: "NEWSLETTER_TEST", replyTo: null, subject: `[Prueba] ${mail.subject}`, html: mail.html });
   return { ok: true, message: `Prueba enviada a ${to}.` };
+}
+
+/** La plantilla de este email: null = como todos (la general), «classic» = la de siempre, o una de sus plantillas. Se guarda al momento. */
+export async function saveEmailTemplate(trigger: string, template: string | null): Promise<Result> {
+  const { creator, t } = await context(trigger);
+  const v = await validTemplate(creator.id, template);
+  if (v === false) return { ok: false, error: "Esa plantilla ya no existe." };
+  await tenantDb(creator.id).automation.upsert({
+    where: { creatorId_trigger: { creatorId: creator.id, trigger: t } },
+    create: { creatorId: creator.id, trigger: t, templateId: v, enabled: automationDefaultOn(t) },
+    update: { templateId: v },
+  });
+  revalidatePath("/panel/newsletter/automatizaciones");
+  return { ok: true, message: "Plantilla guardada: los próximos emails saldrán así." };
+}
+
+/** La plantilla de todos los emails automáticos para clientas (null = la de siempre). Se guarda al momento. */
+export async function saveGeneralTemplate(template: string | null): Promise<Result> {
+  const { creator } = await requireNewsletterOwner();
+  const v = await validTemplate(creator.id, template);
+  if (v === false) return { ok: false, error: "Esa plantilla ya no existe." };
+  await prisma.creator.update({ where: { id: creator.id }, data: { autoEmailTemplateId: v === CLASSIC_TEMPLATE ? null : v } });
+  revalidatePath("/panel/newsletter/automatizaciones");
+  return { ok: true, message: "Plantilla guardada: los emails automáticos saldrán así." };
 }

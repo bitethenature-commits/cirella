@@ -13,7 +13,7 @@ import { Tr, useT } from "@/lib/i18n/client-panel";
  * geometría, los colores (títulos, texto, enlaces y botones) y las letras. Plegado por defecto en el
  * editor (en el móvil ocupa mucho); el resumen enseña los colores. En Plantillas va siempre abierto.
  */
-export function StylePanel({ value, onChange, palette, defaultOpen = false }: { value: EmailStyle; onChange: (s: EmailStyle) => void; palette: string[]; defaultOpen?: boolean }) {
+export function StylePanel({ value, onChange, palette, defaultOpen = false, frame = true }: { value: EmailStyle; onChange: (s: EmailStyle) => void; palette: string[]; defaultOpen?: boolean; /** false: un email automático, que va en su marco de siempre (sin fondo, tarjeta ni ancho propios). */ frame?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   const set = (patch: Partial<EmailStyle>) => onChange({ ...value, ...patch });
@@ -23,10 +23,10 @@ export function StylePanel({ value, onChange, palette, defaultOpen = false }: { 
         <Palette className="h-4 w-4 shrink-0 text-muted" />
         <span className="flex-1">
           <span className="block text-sm font-semibold"><Tr s={"Estilo del email"} /></span>
-          <span className="block text-xs text-muted"><Tr s={"Fondo y geometría, colores, burbujas y letras"} /></span>
+          <span className="block text-xs text-muted"><Tr s={frame ? "Fondo y geometría, colores, burbujas y letras" : "Colores, burbujas y letras"} /></span>
         </span>
         <span className="flex -space-x-1.5" aria-hidden>
-          {[value.bg, value.content, value.heading, value.accent].map((c, i) => (
+          {(frame ? [value.bg, value.content, value.heading, value.accent] : [value.heading, value.text, value.accent]).map((c, i) => (
             <span key={i} className="h-5 w-5 rounded-full border border-white shadow-soft" style={{ background: c }} />
           ))}
         </span>
@@ -34,10 +34,13 @@ export function StylePanel({ value, onChange, palette, defaultOpen = false }: { 
       </button>
       {open && (
         <div className="mt-4 space-y-5 border-t border-line pt-4">
+          {frame && (
           <Part title={t("Fondo")}>
             <ColorField label={t("Color del fondo")} value={value.bg} fallback={DEFAULT_EMAIL_STYLE.bg} palette={palette} onChange={(v) => set({ bg: v ?? DEFAULT_EMAIL_STYLE.bg })} />
             <PatternPicker label={t("Geometría del fondo")} value={value.pattern} base={{ ...value }} onChange={(pattern) => set({ pattern })} />
           </Part>
+          )}
+          {frame ? (
           <Part title={t("Tarjeta del texto")}>
             <ColorField label={t("Color de la tarjeta")} value={value.content} fallback={DEFAULT_EMAIL_STYLE.content} palette={palette} onChange={(v) => set({ content: v ?? DEFAULT_EMAIL_STYLE.content })} />
             <PatternPicker label={t("Adorno en una esquina")} value={value.cornerPattern} base={{ ...value, bg: value.content }} onChange={(cornerPattern) => set({ cornerPattern })} />
@@ -56,12 +59,17 @@ export function StylePanel({ value, onChange, palette, defaultOpen = false }: { 
               onChange={(w) => set({ width: Number(w) as EmailStyle["width"] })}
             />
           </Part>
+          ) : (
+            <Part title={t("Forma")}>
+              <Segmented label={t("Esquinas de botones, fotos y burbujas")} value={value.radius} options={(["none", "s", "m", "l"] as const).map((k) => ({ v: k, label: STYLE_LABEL[k] }))} onChange={(radius) => set({ radius })} />
+            </Part>
+          )}
           <Part title={t("Burbujas")}>
             <ColorField label={t("Color de las burbujas")} value={value.bubble} fallback={DEFAULT_EMAIL_STYLE.bubble} palette={palette} onChange={(v) => set({ bubble: v ?? DEFAULT_EMAIL_STYLE.bubble })} />
             <PatternPicker label={t("Geometría dentro")} value={value.bubblePattern} base={{ ...value, bg: value.bubble }} onChange={(bubblePattern) => set({ bubblePattern })} />
-            <p className="text-xs text-muted"><Tr s={"El color se usa en las burbujas nuevas; cada una se puede cambiar al tocarla. La geometría va en todas."} /></p>
+            <p className="text-xs text-muted"><Tr s={"Cambia todas las burbujas, menos las que cambiaste a mano al tocarlas."} /></p>
           </Part>
-          {(value.pattern !== "none" || value.cornerPattern !== "none" || value.bubblePattern !== "none") && (
+          {((frame && (value.pattern !== "none" || value.cornerPattern !== "none")) || value.bubblePattern !== "none") && (
             <Part title={t("Líneas de la geometría")}>
               <ColorField label={t("Color de las líneas")} value={value.patternColor} fallback={DEFAULT_EMAIL_STYLE.patternColor} palette={palette} onChange={(v) => set({ patternColor: v ?? DEFAULT_EMAIL_STYLE.patternColor })} />
               <Segmented<PatternStrength>

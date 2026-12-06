@@ -14,6 +14,8 @@ export const MODELS: DictEntries = {
   "Runas": { de: "Runen", en: "Runes" },
   "Guarda tus datos arriba para ver tu": { de: "Speichere oben deine Daten, um zu sehen: dein", en: "Save your details above to see your" },
   "Otra persona": { de: "Andere Person", en: "Someone else" },
+  "Guardo estos datos para calcular cartas y felicitarte el día de tu cumpleaños; puedes borrarlos cuando quieras.": { de: "Ich speichere diese Daten, um Horoskope zu berechnen und dir an deinem Geburtstag zu gratulieren; du kannst sie jederzeit löschen.", en: "I keep these details to work out charts and to wish you a happy birthday on the day; you can delete them whenever you like." },
+  "Tengo permiso de esta persona para guardar sus datos.": { de: "Ich habe die Erlaubnis dieser Person, ihre Daten zu speichern.", en: "I have this person's permission to save their details." },
   "No se sabe": { de: "Unbekannt", en: "Unknown" },
   "Lugar": { de: "Ort", en: "Place" },
   "Borrando…": { de: "Wird gelöscht…", en: "Deleting…" },

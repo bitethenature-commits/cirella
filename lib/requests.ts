@@ -21,6 +21,7 @@ import { canonicalTimezone } from "./timezones";
 import { formatSessionDate, labelToMinutes, zonedTimeToUtc } from "./tz";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/config";
 import { et, inMail, recipientLocale, requestLocale, withMailLocale } from "@/lib/i18n/email";
+import { withMailTheme } from "@/lib/email/mail-theme";
 
 /**
  * Solicitudes: la web no cobra. En vez de pagar, la clienta rellena un formulario (sus datos, un
@@ -171,7 +172,7 @@ export async function createRequest(input: {
       replyTo: product.creator.contactEmail || product.creator.user.email,
       // En el idioma en que escribió la carta (order.locale): aún no tiene cuenta, y recipientLocale le daría el de la
       // web por defecto (alemán) aunque la escribiera en español.
-      ...(await withMailLocale(isLocale(order.locale) ? order.locale : await recipientLocale(order.buyerEmail), () => {
+      ...(await withMailLocale(isLocale(order.locale) ? order.locale : await recipientLocale(order.buyerEmail), () => withMailTheme(rs.theme, () => {
         const c = custom();
         return {
           subject: c.subject || et("He recibido tu mensaje ✦ {title}", { title: product.title }),
@@ -185,7 +186,7 @@ export async function createRequest(input: {
             introHtml: c.introHtml,
           }),
         };
-      })),
+      }))),
     });
   }
   return order;

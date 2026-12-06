@@ -10,7 +10,7 @@ import { nextAttemptAt, truncateError } from "../reliability";
 import { storedHeaders } from "./headers";
 import { newsSender } from "../sending-domain";
 import { emailProvider } from "./provider";
-import { AREA_LINK_TOKEN, areaLinkFooter, esc, SITE_NAME_TOKEN } from "./templates";
+import { areaLinkFooter, esc, fillAreaLink, hasAreaLink, SITE_NAME_TOKEN } from "./templates";
 import { recipientLocale } from "@/lib/i18n/email";
 import { isLocale } from "@/lib/i18n/config";
 
@@ -100,7 +100,8 @@ export async function enqueueEmail(input: EnqueueInput) {
   // El pie «Tu área», en el idioma en que se montó el email (su <html lang>), no en el que se adivina por la dirección.
   const builtIn = named.match(/^<!doctype html><html lang="([a-z]{2})"/i)?.[1];
   const footerLocale = isLocale(builtIn) ? builtIn : await recipientLocale(to);
-  const html = named.includes(AREA_LINK_TOKEN) ? named.replaceAll(AREA_LINK_TOKEN, (await isTeamAddress(to)) ? "" : areaLinkFooter(appUrl(), footerLocale)) : named;
+  const team = hasAreaLink(named) && (await isTeamAddress(to));
+  const html = hasAreaLink(named) ? fillAreaLink(named, (colors) => (team ? "" : areaLinkFooter(appUrl(), footerLocale, colors))) : named;
   let msg;
   try {
     msg = await prisma.emailMessage.create({

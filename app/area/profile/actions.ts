@@ -16,9 +16,9 @@ import { deleteAvatarImage, storeAvatarImage } from "@/lib/images";
 import { limitEmailChange, limitMagicLink } from "@/lib/limits";
 import { getOwnerCreator, isPersonalMode } from "@/lib/site-mode";
 import { forgetDevices } from "@/lib/two-factor";
+import { inAccountMail, notifyPasswordChanged } from "@/lib/account-emails";
 import { hasAccountLook, readAccountLook } from "@/lib/account-look";
 import { Prisma } from "@prisma/client";
-import { inMail } from "@/lib/i18n/email";
 
 /**
  * Tarjetas del perfil (/area/profile): foto, email, contraseña y novedades de la dueña. Todas
@@ -82,7 +82,7 @@ export async function requestEmailChange(_: CardState, form: FormData): Promise<
       template: "EMAIL_TAKEN",
       creatorId: owner?.id ?? null,
       dedupeKey: `email-taken:${user.id}:${new Date().toISOString().slice(0, 10)}`,
-      ...(await inMail(email, () => emailTakenEmail({ loginUrl: owner ? `${appUrl()}${loginPath(owner.username)}?next=%2Farea` : `${appUrl()}/login` }))),
+      ...(await inAccountMail(email, (introHtml) => emailTakenEmail({ introHtml, loginUrl: owner ? `${appUrl()}${loginPath(owner.username)}?next=%2Farea` : `${appUrl()}/login` }))),
     });
   } else {
     await sendMagicLink(email, "/area/profile?ok=email", { creatorId: owner?.id, purpose: "CHANGE_EMAIL", data: { userId: user.id, fromEmail: user.email } });
@@ -91,7 +91,7 @@ export async function requestEmailChange(_: CardState, form: FormData): Promise<
       template: "EMAIL_CHANGE_REQUESTED",
       userId: user.id,
       creatorId: owner?.id ?? null,
-      ...(await inMail(user.email, () => emailChangeRequestedEmail({ newEmailMasked: maskEmail(email) }))),
+      ...(await inAccountMail(user.email, (introHtml) => emailChangeRequestedEmail({ introHtml, newEmailMasked: maskEmail(email) }))),
     });
   }
   return { ok: `Te hemos enviado un enlace a ${maskEmail(email)} para confirmarlo. Hasta entonces, tu email sigue siendo el de siempre.` };
@@ -107,6 +107,7 @@ export async function changeOwnPassword(_: CardState, form: FormData): Promise<C
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
   await revokeOtherSessions(user.id);
   await forgetDevices(user.id);
+  await notifyPasswordChanged(user.id, !user.passwordHash);
   revalidatePath("/area/settings");
   return { ok: user.passwordHash ? "Contraseña cambiada. Hemos cerrado tus otras sesiones." : "Contraseña creada. Ya puedes entrar con ella." };
 }

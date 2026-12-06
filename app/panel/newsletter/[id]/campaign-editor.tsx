@@ -7,9 +7,9 @@ import { InlineEmailEditor } from "@/components/email-editor/inline-email-editor
 import { EmailPreview } from "@/components/email-editor/email-preview";
 import type { EmailDesign, SocialNetwork } from "@/lib/email-blocks";
 import { peopleCount, type Segment } from "@/lib/newsletter-rules";
-import { previewCampaign, saveCampaign, scheduleCampaign, segmentPreview, sendNow, sendSummary, sendTestCampaign, unscheduleCampaign } from "../actions";
+import { previewCampaign, saveCampaign, saveFooterMessage, scheduleCampaign, segmentPreview, sendNow, sendSummary, sendTestCampaign, unscheduleCampaign } from "../actions";
 import { saveCampaignAsTemplate } from "../plantillas/actions";
-import { Tr } from "@/lib/i18n/client-panel";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 
 type Props = {
   id: string;
@@ -23,15 +23,18 @@ type Props = {
   defaultDate: string;
   defaultTime: string;
   timezoneLabel: string;
-  products: { id: string; title: string }[];
+  /** Las membresías y los cursos publicados: se puede mandar solo a quien tiene acceso a uno. */
+  audiences: { id: string; title: string; group: "membership" | "course"; circles: boolean; gone: boolean }[];
   testTo: string;
   palette: string[];
   socials: Partial<Record<SocialNetwork, string>>;
   siteUrl: string;
   /** Quién la envía (su nombre, arriba del email). */
   brand: string;
-  /** El mensaje del pie (Ajustes › Envío). */
+  /** El mensaje del pie (Ajustes › Envío): el mismo en todas las newsletters; se escribe también encima del email. */
   footerMessage: string;
+  /** El de siempre (si lo deja vacío, sale este). */
+  defaultFooter: string;
 };
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
@@ -42,6 +45,7 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
  * dejar de escribir; la barra de abajo (Prueba · Programar · Enviar) queda siempre a mano.
  */
 export function CampaignEditor(p: Props) {
+  const t = useT();
   const router = useRouter();
   const [subject, setSubject] = useState(p.subject);
   const [preheader, setPreheader] = useState(p.preheader);
@@ -51,6 +55,26 @@ export function CampaignEditor(p: Props) {
   const [save, setSave] = useState<"saved" | "dirty" | "saving" | "conflict" | "error">("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ html: string; subject: string; warnings: string[] } | null>(null);
+  // Si lo escrito aún no vale (un enlace a medias…), la vista previa lo dice en vez de quedarse con la de antes.
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(true);
+  // El pie: se guarda solo (para todas las newsletters) y, guardado, la vista previa se pone al día.
+  const [footer, setFooter] = useState(p.footerMessage);
+  const [footerSaved, setFooterSaved] = useState(0);
+  const [footerError, setFooterError] = useState<string | null>(null);
+  const firstFooter = useRef(true);
+  useEffect(() => {
+    if (firstFooter.current) {
+      firstFooter.current = false;
+      return;
+    }
+    const t = setTimeout(async () => {
+      const r = await saveFooterMessage(footer).catch(() => ({ ok: false as const, error: "Sin conexión: el pie no se ha guardado." }));
+      setFooterError(r.ok ? null : r.error);
+      if (r.ok) setFooterSaved((n) => n + 1);
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [footer]);
   const [count, setCount] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -76,17 +100,31 @@ export function CampaignEditor(p: Props) {
     return false;
   }, [p.id, payload]);
 
-  // Guardado automático y vista previa al dejar de escribir.
+  // Guardado automático al dejar de escribir…
   useEffect(() => {
     if (first.current) {
       first.current = false;
     } else setSave((s) => (s === "conflict" ? s : "dirty"));
-    const t = setTimeout(async () => {
-      const r = await previewCampaign(payload());
-      if ("html" in r) setPreview(r);
-    }, 500);
-    return () => clearTimeout(t);
   }, [payload]);
+
+  // …y la vista previa (también cuando se ha guardado el pie).
+  useEffect(() => {
+    let live = true;
+    setPreviewing(true);
+    const t = setTimeout(async () => {
+      const r = await previewCampaign(payload()).catch(() => ({ error: "Sin conexión: no se puede preparar la vista previa." }));
+      if (!live) return;
+      if ("html" in r) {
+        setPreview(r);
+        setPreviewError(null);
+      } else setPreviewError(r.error);
+      setPreviewing(false);
+    }, 500);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [payload, footerSaved]);
 
   useEffect(() => {
     if (save !== "dirty") return;
@@ -111,35 +149,69 @@ export function CampaignEditor(p: Props) {
     await fn();
   });
 
-  const segValue = segment.kind === "product" ? `product:${segment.productId}` : segment.kind;
 
   const editor = (
     <div className="space-y-5">
       <div className="card mx-auto grid max-w-3xl gap-4 p-4 sm:grid-cols-2 sm:p-5">
         <div>
-          <label className="field-label" htmlFor="nl-segment"><Tr s={"¿A quién se la mandas?"} /></label>
-          <select
-            id="nl-segment"
-            className="input h-11 text-base sm:text-sm"
-            value={segValue}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v.startsWith("product:")) setSegment({ kind: "product", productId: v.slice(8) });
-              else setSegment(v === "member" ? { kind: "member" } : { kind: "all" });
-            }}
-          >
-            <option value="all"><Tr s={"Todas las suscriptoras"} /></option>
-            <option value="member"><Tr s={"Miembros de la comunidad"} /></option>
-            {p.products.length > 0 && (
-              <optgroup label="Compraron…">
-                {p.products.map((x) => (
-                  <option key={x.id} value={`product:${x.id}`}><Tr s={"Compraron «"} />{x.title}»</option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+          <p className="field-label" id="nl-segment-l"><Tr s={"¿A quién le llega?"} /></p>
+          <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-sand p-1 text-sm" role="radiogroup" aria-labelledby="nl-segment-l">
+            {(
+              [
+                ["all", "A todas"],
+                ["access", "Solo a quien tiene acceso a…"],
+              ] as const
+            ).map(([k, label]) => {
+              const on = k === "all" ? segment.kind === "all" : segment.kind !== "all";
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={k === "access" && !p.audiences.length}
+                  onClick={() => (k === "all" ? setSegment({ kind: "all" }) : !on && p.audiences[0] && setSegment({ kind: "access", productId: p.audiences[0].id }))}
+                  className={`min-h-9 rounded-xl px-3 py-1.5 font-medium disabled:opacity-40 ${on ? "bg-white shadow-soft" : "text-muted"}`}
+                >
+                  <Tr s={label} />
+                </button>
+              );
+            })}
+          </div>
+          {segment.kind !== "all" && (
+            <select
+              id="nl-segment"
+              aria-labelledby="nl-segment-l"
+              className="input mt-2 h-11 text-base sm:text-sm"
+              value={segment.kind === "member" ? "member" : "productId" in segment ? segment.productId : ""}
+              onChange={(e) => setSegment(e.target.value === "member" ? { kind: "member" } : { kind: "access", productId: e.target.value })}
+            >
+              {/* Las de antes («miembros» o «compraron…»), tal cual, para no cambiarlas sin querer. */}
+              {segment.kind === "member" && <option value="member">{t("Miembros de la comunidad")}</option>}
+              {segment.kind === "product" && <option value={segment.productId}>{t("Compraron (de antes)")}</option>}
+              {(
+                [
+                  ["membership", "Membresías"],
+                  ["course", "Cursos"],
+                ] as const
+              ).map(([g, label]) => {
+                const list = p.audiences.filter((a) => a.group === g);
+                return list.length ? (
+                  <optgroup key={g} label={t(label)}>
+                    {list.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.circles ? `${a.title} (${t("círculos de la luna")})` : a.title}
+                        {a.gone ? ` · ${t("ya no está publicada")}` : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null;
+              })}
+            </select>
+          )}
           <p className="mt-1.5 text-xs text-muted" data-testid="segment-count" aria-live="polite">
-            {count === null ? <Tr s={"Contando…"} /> : `Le llegará a ${peopleCount(count)} (solo las que confirmaron).`}
+            {count === null ? <Tr s={"Contando…"} /> : `Le llegará a ${peopleCount(count)}.`}{" "}
+            <Tr s={segment.kind === "all" ? "Todas las que se apuntaron a tu newsletter y lo confirmaron." : "De quienes tienen acceso ahora, solo las que además están apuntadas a tu newsletter."} />
           </p>
         </div>
         <div>
@@ -155,7 +227,8 @@ export function CampaignEditor(p: Props) {
         subject={subject}
         onSubject={setSubject}
         defaultSubject="Escribe aquí el asunto"
-        fixed={`«${p.footerMessage} Darme de baja.» Y debajo, tus datos. El mensaje se cambia en Ajustes › Envío.`}
+        fixed={`«${footer.trim() || p.defaultFooter} Darme de baja.» Y debajo, tus datos legales.`}
+        footer={{ message: footer, onChange: setFooter, placeholder: p.defaultFooter, error: footerError }}
         mode="body"
         palette={p.palette}
         socials={p.socials}
@@ -208,7 +281,12 @@ export function CampaignEditor(p: Props) {
         <div>{editor}</div>
       ) : (
         <div className="mx-auto max-w-3xl">
-          {preview ? <EmailPreview html={preview.html} subject={preview.subject} warnings={preview.warnings} /> : <p className="text-sm text-muted"><Tr s={"Preparando la vista previa…"} /></p>}
+          {previewError && (
+            <p role="alert" className="mb-3 rounded-xl bg-[#fbe9e6] px-4 py-3 text-sm text-[#9a3a2e]">
+              <Tr s={"La vista previa no se puede poner al día:"} />{" "}<Tr s={previewError} />
+            </p>
+          )}
+          {preview ? <EmailPreview html={preview.html} subject={preview.subject} warnings={preview.warnings} loading={previewing} /> : <p className="text-sm text-muted"><Tr s={"Preparando la vista previa…"} /></p>}
           <p className="mt-2 text-xs text-muted"><Tr s={"Con datos de ejemplo: así le llega, con su nombre puesto."} /></p>
         </div>
       )}

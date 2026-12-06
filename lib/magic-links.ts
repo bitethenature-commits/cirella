@@ -10,6 +10,8 @@ import { appUrl } from "./env";
 import { dispatchEvents, recordEvents } from "./events";
 import { readEmailChangeData, readRegisterData, type EmailChangeData, type RegisterData } from "./login-token-data";
 import { syncConsent } from "./newsletter";
+import { isPersonalMode } from "./site-mode";
+import { withMailTheme } from "./email/mail-theme";
 import { recipientLocale, requestLocale, withMailLocale } from "@/lib/i18n/email";
 
 export { readEmailChangeData, readRegisterData, type EmailChangeData, type RegisterData };
@@ -24,8 +26,8 @@ const VERIFY_LINK_HOURS = 72;
 /** Alta de alumna y cambio de email: el email puede tardar o abrirse más tarde. */
 const REGISTER_LINK_HOURS = 24;
 
-export type MagicPurpose = "LOGIN" | "VERIFY_SIGNUP" | "REGISTER" | "CHANGE_EMAIL";
-const PURPOSES: MagicPurpose[] = ["LOGIN", "VERIFY_SIGNUP", "REGISTER", "CHANGE_EMAIL"];
+export type MagicPurpose = "LOGIN" | "VERIFY_SIGNUP" | "REGISTER" | "CHANGE_EMAIL" | "RESET_PASSWORD";
+const PURPOSES: MagicPurpose[] = ["LOGIN", "VERIFY_SIGNUP", "REGISTER", "CHANGE_EMAIL", "RESET_PASSWORD"];
 
 /**
  * Genera un enlace mágico y lo envía por email (bandeja de salida).
@@ -34,6 +36,7 @@ const PURPOSES: MagicPurpose[] = ["LOGIN", "VERIFY_SIGNUP", "REGISTER", "CHANGE_
  *     «Sí, he sido yo» / «No he sido yo».
  *   · REGISTER: «Crear mi cuenta» de una alumna (24 horas). Nada se crea hasta que lo confirma.
  *   · CHANGE_EMAIL: confirmar la dirección nueva (24 horas); `email` es la nueva.
+ *   · RESET_PASSWORD: «¿Has olvidado tu contraseña?» (1 hora): entra y va a poner una nueva (`redirectTo`).
  * creatorId solo pone la marca de la creadora en el email y en la pantalla «Entrar»; no da permisos.
  */
 export async function sendMagicLink(
@@ -49,7 +52,7 @@ export async function sendMagicLink(
       : purpose === "REGISTER" || purpose === "CHANGE_EMAIL"
         ? REGISTER_LINK_HOURS * 3600_000
         : MAGIC_LINK_MINUTES * 60_000;
-  const creator = ctx.creatorId ? await prisma.creator.findUnique({ where: { id: ctx.creatorId }, select: { id: true, displayName: true } }) : null;
+  const creator = ctx.creatorId ? await prisma.creator.findUnique({ where: { id: ctx.creatorId }, select: { id: true, displayName: true, user: { select: { email: true } } } }) : null;
   await prisma.loginToken.create({
     data: {
       email: email.toLowerCase(),
@@ -65,16 +68,26 @@ export async function sendMagicLink(
   // Lo pide siempre ella misma (entrar, crear su cuenta, cambiar su email): si su dirección aún no tiene idioma,
   // el de la web en la que está. El cambio de email va a una dirección nueva: el idioma de la cuenta que lo pide.
   const changeFrom = purpose === "CHANGE_EMAIL" && ctx.data && "fromEmail" in ctx.data ? ctx.data.fromEmail : null;
+  // «Recuperar la contraseña» y el email nuevo de una alumna de la web personal: con la plantilla de los emails
+  // automáticos (Automatizaciones: «Recuperar la contraseña» y «Email o contraseña cambiados»).
+  const own = purpose === "RESET_PASSWORD" ? "PASSWORD_RESET" : purpose === "CHANGE_EMAIL" ? "PASSWORD_CHANGED" : null;
+  const automations = own && creator && isPersonalMode() && creator.user.email !== (changeFrom || email).toLowerCase() ? await import("./automations") : null;
+  const auto = automations && own && creator ? await automations.automationSetting(creator.id, own) : null;
+  // Su texto (arriba) y su asunto, con el nombre de quien tiene la cuenta.
+  const account = auto ? await prisma.user.findUnique({ where: { email: (changeFrom || email).toLowerCase() }, select: { name: true } }) : null;
+  const custom = automations && auto ? automations.customEmail(auto, { nombre: account?.name?.trim().split(" ")[0] || null, mi_nombre: auto.creator.displayName }) : null;
   const mail = await withMailLocale(await recipientLocale(changeFrom || email, await requestLocale()), () =>
-    purpose === "CHANGE_EMAIL"
-      ? emailChangeConfirmEmail({ url, creatorName: creator?.displayName })
-      : magicLinkEmail({ url, creatorName: creator?.displayName, purpose, name: ctx.name, via: ctx.data && "via" in ctx.data ? ctx.data.via : undefined }),
+    withMailTheme(auto?.theme ?? null, () =>
+      purpose === "CHANGE_EMAIL"
+        ? emailChangeConfirmEmail({ url, creatorName: creator?.displayName, introHtml: custom?.introHtml })
+        : magicLinkEmail({ url, creatorName: creator?.displayName, purpose, name: ctx.name, via: ctx.data && "via" in ctx.data ? ctx.data.via : undefined, introHtml: custom?.introHtml }),
+    ),
   );
   await enqueueEmail({
     to: email,
-    template: purpose === "VERIFY_SIGNUP" ? "VERIFY_EMAIL" : purpose === "CHANGE_EMAIL" ? "EMAIL_CHANGE_CONFIRM" : purpose === "REGISTER" ? "REGISTER" : "MAGIC_LINK",
+    template: purpose === "VERIFY_SIGNUP" ? "VERIFY_EMAIL" : purpose === "CHANGE_EMAIL" ? "EMAIL_CHANGE_CONFIRM" : purpose === "REGISTER" ? "REGISTER" : purpose === "RESET_PASSWORD" ? "PASSWORD_RESET" : "MAGIC_LINK",
     creatorId: creator?.id ?? null,
-    ...mail,
+    ...(purpose === "RESET_PASSWORD" && custom?.subject ? { ...mail, subject: custom.subject } : mail),
     sendNow: true,
   });
 }
@@ -150,7 +163,8 @@ export async function consumeMagicLink(
     await prisma.session.deleteMany({ where: { userId: user.id, verified: false } });
   }
 
-  if (record.purpose === "REGISTER") await applyRegistration(user, readRegisterData(record.data), now);
+  // La bienvenida, solo si es su primera vez (nunca había entrado: su área se abre ahora).
+  if (record.purpose === "REGISTER") await applyRegistration(user, readRegisterData(record.data), now, !user.lastLoginAt);
 
   const redirectTo = safeNext(record.redirectTo, "/auth/continue");
   return {
@@ -161,11 +175,11 @@ export async function consumeMagicLink(
 
 /**
  * «Crear mi cuenta» confirmado (el email ya es suyo): el nombre solo si la cuenta no tenía (nadie
- * renombra la cuenta de otra registrando su email), su ficha de clienta de la dueña (con el email
- * de bienvenida de siempre, customer.created) y las novedades si marcó la casilla: el clic del
- * email es la confirmación (doble opt-in). Las compras con este email ya son de esta cuenta.
+ * renombra la cuenta de otra registrando su email), su ficha de clienta de la dueña (customer.created),
+ * las novedades si marcó la casilla (el clic del email es la confirmación: doble opt-in) y, si es su
+ * primera vez, «Bienvenida a tu área». Las compras con este email ya son de esta cuenta.
  */
-async function applyRegistration(user: { id: string; email: string; name: string | null }, data: RegisterData | null, now: Date) {
+async function applyRegistration(user: { id: string; email: string; name: string | null }, data: RegisterData | null, now: Date, firstTime: boolean) {
   if (!data) return;
   const found = await prisma.creator.findUnique({ where: { id: data.creatorId }, select: { id: true, userId: true } });
   // La dueña no es clienta de sí misma (si se «registra» con su propio email, solo entra).
@@ -197,6 +211,8 @@ async function applyRegistration(user: { id: string; email: string; name: string
     return prev ? [] : recordEvents(tx, [{ type: "customer.created", customerId: customer.id }]);
   });
   await dispatchEvents(eventIds);
+  // «Bienvenida a su área» (Automatizaciones). Import dinámico: lib/automations.ts carga mucho y no hace falta antes.
+  if (creator && firstTime) await (await import("./account-emails")).sendAccountWelcome(creator.id, user.id);
 }
 
 /**

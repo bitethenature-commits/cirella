@@ -30,7 +30,7 @@ export function MeetingForm({ bookingId, value, productUrl, name, canNotify }: {
         placeholder="https://us02web.zoom.us/j/…"
         className="input h-11"
       />
-      <p className="field-hint">{productUrl ? t("Si lo dejas vacío, se usa el enlace de la sesión.") : t("Pon el enlace de tu sala de Zoom: le llega con la confirmación y los recordatorios.")}</p>
+      <p className="field-hint">{productUrl ? t("Si lo dejas vacío, se usa el enlace de la sesión.") : t("Pon el enlace de tu sala de Zoom: ella lo ve en su sesión, en su área.")}</p>
       {canNotify && (
         <label className="flex min-h-11 items-center gap-2.5 text-sm">
           <input type="checkbox" name="notify" defaultChecked className="h-5 w-5 accent-[#0A0B1C]" />{" "}<Tr s={"Avisar a"} />{" "}{name}{" "}<Tr s={"por email"} /></label>

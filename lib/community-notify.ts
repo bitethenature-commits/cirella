@@ -1,7 +1,7 @@
 import "server-only";
 import { attachmentSentence, MEMBER_POST_KIND_LABEL, NOTIFY_WINDOW_DAYS, type MemberPostKind } from "./community-rules";
 import { postOptOutHeaders, postOptOutUrl } from "./community-optout";
-import { automationSetting } from "./automations";
+import { automationSetting, customEmail } from "./automations";
 import { prisma } from "./db";
 import { appUrl } from "./env";
 import { enqueueEmail } from "./email/outbox";
@@ -11,6 +11,9 @@ import { createOrderLink, emailAlreadyQueued, orderLinkNote } from "./order-link
 import { readPageConfig } from "./page-config";
 import { richToPlain, truncateWords } from "./rich-text";
 import { inMail } from "@/lib/i18n/email";
+import { inThemedMail } from "@/lib/email/mail-theme";
+import { isPersonalMode } from "./site-mode";
+import type { EmailVars } from "./email-blocks";
 
 /**
  * Avisos por email de la comunidad.
@@ -25,6 +28,19 @@ import { inMail } from "@/lib/i18n/email";
 
 const DAY = 86_400_000;
 const PAGE = 100;
+
+/**
+ * Web personal: el texto (arriba), el asunto y la plantilla de «Respuesta a su comentario» o «Le gusta su
+ * comentario» (Automatizaciones). En la plataforma, el email de siempre.
+ */
+export async function commentMail(creatorId: string, trigger: "COMMENT_REPLY" | "COMMENT_LIKE", vars: EmailVars) {
+  if (!isPersonalMode()) return { theme: null, introHtml: null, subject: null };
+  const s = await automationSetting(creatorId, trigger);
+  const c = customEmail(s, vars);
+  return { theme: s.theme, introHtml: c.introHtml, subject: c.subject };
+}
+
+const first = (name: string | null | undefined) => name?.trim().split(" ")[0] || null;
 
 export const postPath = (productId: string, postId: string) => `/area/membership/${productId}/${postId}`;
 
@@ -51,6 +67,9 @@ export async function processPostNotifications(o: { postId?: string; budget?: nu
     const path = postPath(post.productId, post.id);
     const excerpt = post.summary?.trim() || truncateWords(richToPlain(post.body, post.bodyFormat), 320);
     const attachments = attachmentSentence(post.files);
+    // Web personal: con la plantilla, el texto de arriba y el asunto de Automatizaciones › «Publicación nueva».
+    const s = isPersonalMode() ? await automationSetting(post.creatorId, "MEMBER_POST") : null;
+    const brand = brandName(creator);
     while (budget > 0) {
       const take = Math.min(PAGE, budget);
       const members = await activeMembersPage(post.creatorId, post.productId, { afterUserId: cursor, take, now });
@@ -60,16 +79,10 @@ export async function processPostNotifications(o: { postId?: string; budget?: nu
         const dedupeKey = `post:${post.id}:${m.userId}`;
         if (await emailAlreadyQueued(dedupeKey)) continue;
         const link = m.orderId ? await createOrderLink({ orderId: m.orderId, path }) : null;
-        await enqueueEmail({
-          to: m.email,
-          creatorId: post.creatorId,
-          userId: m.userId,
-          template: "MEMBER_POST",
-          dedupeKey,
-          sendNow: false,
-          headers: postOptOutHeaders(m.customerId),
-          ...(await inMail(m.email, async () => T.memberPostEmail({
-            creatorName: brandName(creator),
+        const custom = s ? customEmail(s, { nombre: m.name?.trim().split(" ")[0] || null, mi_nombre: brand, producto: post.product.title, publicacion: post.title }) : null;
+        const mail = await inThemedMail(m.email, s?.theme ?? null, async () =>
+          T.memberPostEmail({
+            creatorName: brand,
             membershipTitle: post.product.title,
             postTitle: post.title,
             kindLabel: post.kind === "TEXT" ? null : MEMBER_POST_KIND_LABEL[post.kind as MemberPostKind],
@@ -78,7 +91,18 @@ export async function processPostNotifications(o: { postId?: string; budget?: nu
             url: link?.url ?? `${appUrl()}${path}`,
             linkNote: link ? orderLinkNote(link.expiresAt) : null,
             optOutUrl: postOptOutUrl(m.customerId!),
-          }))),
+            introHtml: custom?.introHtml,
+          }),
+        );
+        await enqueueEmail({
+          to: m.email,
+          creatorId: post.creatorId,
+          userId: m.userId,
+          template: "MEMBER_POST",
+          dedupeKey,
+          sendNow: false,
+          headers: postOptOutHeaders(m.customerId),
+          ...(custom?.subject ? { ...mail, subject: custom.subject } : mail),
         });
         made++;
       }
@@ -130,14 +154,9 @@ export async function notifyReply(replyId: string) {
   const customer = await prisma.customer.findUnique({ where: { creatorId_userId: { creatorId: r.creatorId, userId: r.parent.userId } } });
   if (!customer || customer.postEmailsOptOutAt) return;
   const creator = r.post.product.creator;
-  await enqueueEmail({
-    to: customer.email,
-    creatorId: r.creatorId,
-    userId: customer.userId,
-    template: "COMMENT_REPLY",
-    dedupeKey: `reply:${r.id}`,
-    headers: postOptOutHeaders(customer.id),
-    ...(await inMail(customer.email, async () => T.commentReplyEmail({
+  const own = await commentMail(r.creatorId, "COMMENT_REPLY", { nombre: first(customer.name), mi_nombre: brandName(creator), quien: r.byOwner ? brandName(creator) : r.authorName, publicacion: r.post.title });
+  const build = async () =>
+    T.commentReplyEmail({
       creatorName: brandName(creator),
       replierName: r.byOwner ? undefined : r.authorName,
       membershipTitle: r.post.product.title,
@@ -145,6 +164,16 @@ export async function notifyReply(replyId: string) {
       excerpt: truncateWords(r.body, 400),
       url: `${appUrl()}${postPath(r.productId, r.postId)}#c-${r.id}`,
       optOutUrl: postOptOutUrl(customer.id),
-    }))),
+      introHtml: own.introHtml,
+    });
+  const mail = await (own.theme ? inThemedMail(customer.email, own.theme, build) : inMail(customer.email, build));
+  await enqueueEmail({
+    to: customer.email,
+    creatorId: r.creatorId,
+    userId: customer.userId,
+    template: "COMMENT_REPLY",
+    dedupeKey: `reply:${r.id}`,
+    headers: postOptOutHeaders(customer.id),
+    ...(own.subject ? { ...mail, subject: own.subject } : mail),
   });
 }

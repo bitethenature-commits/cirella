@@ -139,7 +139,7 @@ export function renderPersonalPrivacy(_i: { displayName: string }): string {
 
 ## Para qué y con qué base legal
 • Darte acceso a tu cuenta y a lo que pides o compraste, y enviarte el enlace para entrar: ejecución del contrato (art. 6.1.b del RGPD).
-• Calcular cartas con los datos de nacimiento que guardas en «Mi energía»: tu consentimiento (art. 6.1.a del RGPD), que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú y puedes borrarlos cuando quieras.
+• Calcular cartas con los datos de nacimiento que guardas en «Mi energía» y, con la fecha de los tuyos, felicitarte por email el día de tu cumpleaños si recibes las novedades: tu consentimiento (art. 6.1.a del RGPD), que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú y puedes borrarlos cuando quieras; la felicitación la dejas de recibir también al darte de baja de las novedades.
 • Enviarte novedades, solo si te apuntas y lo confirmas: tu consentimiento (art. 6.1.a del RGPD). Puedes retirarlo cuando quieras desde el enlace de cada email o desde tu cuenta.
 • Mantener la web segura y en marcha, y contar las visitas de forma agregada y anónima, sin cookies: interés legítimo (art. 6.1.f del RGPD).
 • Cumplir las obligaciones legales, por ejemplo de contabilidad: obligación legal (art. 6.1.c del RGPD).
@@ -294,7 +294,7 @@ Tu nombre y tu email; tus compras, reservas y membresías; los contenidos a los 
 • Gestionar tu compra o tu reserva, darte acceso y enviarte el enlace para entrar: ejecución del contrato.
 • Preparar tu lectura con tus datos de nacimiento y tus respuestas: ejecución del contrato.
 • Darte acceso a los contenidos gratuitos que pides: ejecución de lo que solicitas.
-• Calcular cartas con los datos de nacimiento que guardas en «Mi energía»: consentimiento, que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú; puedes borrarlos cuando quieras desde tu área y se borran del todo.
+• Calcular cartas con los datos de nacimiento que guardas en «Mi energía» y, con la fecha de los tuyos, felicitarte por email el día de tu cumpleaños si recibes las novedades: consentimiento, que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú; puedes borrarlos cuando quieras desde tu área y se borran del todo. La felicitación la dejas de recibir también al darte de baja de las novedades.
 • Cumplir las obligaciones legales: obligación legal.
 • Recordarte una vez una compra que dejaste a medias: interés legítimo. Puedes oponerte en cualquier momento.
 • Enviarte novedades, solo si marcas la casilla: consentimiento. Puedes retirarlo cuando quieras desde el enlace de cada email o desde tu cuenta.

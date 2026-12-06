@@ -29,13 +29,15 @@ export default async function MagicLinkPage({ searchParams }: { searchParams: Pr
   if (!link) redirect(creator ? `${loginPath(creator.username)}?error=enlace` : "/login?error=enlace");
   const masked = maskEmail(link.email);
   const verify = link.purpose === "VERIFY_SIGNUP";
-  // Alta de alumna y cambio de email: un solo botón (POST), con su texto.
+  // Alta de alumna, cambio de email y contraseña olvidada: un solo botón (POST), con su texto.
   const special =
     link.purpose === "REGISTER"
       ? { title: "Confirma tu email para entrar", text: <><Tr s={"Vas a crear tu área con"} />{" "}<strong>{masked}</strong>.</>, button: "Confirmar y entrar" }
       : link.purpose === "CHANGE_EMAIL"
         ? { title: "Confirma tu nuevo email", text: <><Tr s={"Tu cuenta pasará a usar"} />{" "}<strong>{masked}</strong>.</>, button: "Confirmar el cambio" }
-        : null;
+        : link.purpose === "RESET_PASSWORD"
+          ? { title: "Cambia tu contraseña", text: <><Tr s={"Vas a entrar como"} />{" "}<strong>{masked}</strong>{" "}<Tr s={"y poner una contraseña nueva."} /></>, button: "Entrar y cambiarla" }
+          : null;
 
   return (
     <AuthFrame username={creator?.username}>

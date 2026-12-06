@@ -32,15 +32,23 @@ import {
   BLOCK_LABEL,
   DEFAULT_EMAIL_STYLE,
   EMAIL_BLOCKS_MAX,
+  EMAIL_FONTS,
   EMAIL_TEXT_MAX,
+  RADIUS_PX,
+  SOCIAL_NETWORKS,
+  SOCIAL_NETWORK_LABEL,
+  buttonColors,
+  hexOr,
   newBlock,
   type EmailBlock,
   type EmailBlockType,
   type EmailDesign,
+  type EmailFontKey,
   type EmailStyle,
   type EmailVars,
   type SocialNetwork,
 } from "@/lib/email-blocks";
+import { contrastRatio, mixHex, rgba, textOn } from "@/lib/colors";
 import { cornerCss, patternCss } from "@/lib/email-patterns";
 import { BlockSettings } from "./block-editor";
 import { StylePanel } from "./style-panel";
@@ -53,6 +61,9 @@ const VAR_LABEL: Record<keyof EmailVars, string> = {
   producto: "El producto",
   fecha: "La fecha",
   luna: "La luna",
+  publicacion: "La publicación",
+  signo: "Su signo",
+  quien: "Quién",
 } as Record<keyof EmailVars, string>;
 
 /** Lo que se puede añadir escribiendo encima (el resto, con «Ajustes»). */
@@ -65,14 +76,14 @@ const inline =
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 /** Un textarea que crece con lo escrito. */
-function Grow({ value, onChange, className = "", placeholder, label, maxLength }: { value: string; onChange: (v: string) => void; className?: string; placeholder?: string; label: string; maxLength?: number }) {
+function Grow({ value, onChange, className = "", placeholder, label, maxLength, style }: { value: string; onChange: (v: string) => void; className?: string; placeholder?: string; label: string; maxLength?: number; style?: React.CSSProperties }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
+  }, [value, style?.fontSize, style?.fontFamily]);
   return (
     <textarea
       ref={ref}
@@ -83,25 +94,56 @@ function Grow({ value, onChange, className = "", placeholder, label, maxLength }
       aria-label={label}
       onChange={(e) => onChange(e.target.value)}
       className={`block w-full resize-none overflow-hidden px-2 py-1 ${inline} ${className}`}
+      style={style}
     />
   );
 }
 
-/** Una foto del email: se toca para subirla o cambiarla. */
-function Photo({ url, onChange, className = "", label = "Añadir foto" }: { url: string; onChange: (url: string) => void; className?: string; label?: string }) {
+/** Subir una foto del email: el campo escondido, abrirlo, si está subiendo y si ha fallado. */
+function usePhotoUpload(onChange: (url: string) => void) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const field = (
+    <input
+      ref={input}
+      type="file"
+      accept="image/*"
+      hidden
+      onChange={async (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (!f) return;
+        setBusy(true);
+        setError(null);
+        try {
+          const r = await uploadFile(f, { purpose: "image", email: true });
+          if (r.url) onChange(r.url);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "No se pudo subir la foto");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
+  );
+  return { field, pick: () => input.current?.click(), busy, error };
+}
+
+/** Una foto del email: se toca para subirla o cambiarla. */
+function Photo({ url, onChange, className = "", label = "Añadir foto", radius = 12 }: { url: string; onChange: (url: string) => void; className?: string; label?: string; radius?: number }) {
+  const up = usePhotoUpload(onChange);
   return (
-    <div className={`group/photo relative overflow-hidden rounded-xl ${className}`}>
+    <div className={`group/photo relative overflow-hidden ${className}`} style={{ borderRadius: radius }}>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" className="block h-full w-full object-cover" />
       ) : (
         <button
           type="button"
-          onClick={() => input.current?.click()}
-          className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#d6bc88]/50 bg-[#d6bc88]/5 text-sm text-[#d6bc88]"
+          onClick={up.pick}
+          className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 border border-dashed border-current/40 text-sm opacity-70 transition hover:opacity-100"
+          style={{ borderRadius: radius }}
         >
           <ImagePlus className="h-7 w-7" strokeWidth={1.3} />
           <Tr s={label} />
@@ -109,37 +151,34 @@ function Photo({ url, onChange, className = "", label = "Añadir foto" }: { url:
       )}
       {url && (
         <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2">
-          <button type="button" onClick={() => input.current?.click()} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Tr s={"Cambiar foto"} /></button>
+          <button type="button" onClick={up.pick} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Tr s={"Cambiar foto"} /></button>
           <button type="button" onClick={() => onChange("")} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Tr s={"Quitar"} /></button>
         </div>
       )}
-      {busy && (
+      {up.busy && (
         <div className="absolute inset-0 grid place-items-center bg-black/50 text-white">
           <Loader2 className="h-7 w-7 animate-spin" />
         </div>
       )}
-      {error && <p className="absolute inset-x-2 top-2 rounded-lg bg-red-600/90 px-2 py-1 text-center text-xs text-white"><Tr s={error} /></p>}
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          setBusy(true);
-          setError(null);
-          try {
-            const r = await uploadFile(f, { purpose: "image", email: true });
-            if (r.url) onChange(r.url);
-          } catch (err) {
-            setError(err instanceof Error ? err.message : "No se pudo subir la foto");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+      {up.error && <p className="absolute inset-x-2 top-2 rounded-lg bg-red-600/90 px-2 py-1 text-center text-xs text-white"><Tr s={up.error} /></p>}
+      {up.field}
+    </div>
+  );
+}
+
+/** La foto de fondo de la portada: con botones en una esquina, porque encima va su texto. */
+function PhotoButtons({ url, onChange, label }: { url: string; onChange: (url: string) => void; label: string }) {
+  const up = usePhotoUpload(onChange);
+  return (
+    <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+      {up.error && <span className="rounded-lg bg-red-600/90 px-2 py-1 text-xs text-white"><Tr s={up.error} /></span>}
+      <button type="button" onClick={up.pick} disabled={up.busy} className="inline-flex items-center gap-1 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+        {up.busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />} <Tr s={url ? "Cambiar foto" : label} />
+      </button>
+      {url && (
+        <button type="button" onClick={() => onChange("")} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Tr s={"Quitar"} /></button>
+      )}
+      {up.field}
     </div>
   );
 }
@@ -154,6 +193,38 @@ function Body({ value, onChange, label, placeholder = "Escribe aquí…" }: { va
 }
 
 const alignClass = (a?: string) => (a === "center" ? "text-center" : a === "right" ? "text-right" : "text-left");
+
+// Las mismas medidas que el email de verdad (lib/email/blocks-html.ts), para que lo escrito encima se vea igual.
+const TITLE_PX = { s: 20, m: 24, l: 30, xl: 38 } as const;
+const TEXT_PX = { s: 13, m: 15, l: 17 } as const;
+const SPACER_PX = { s: 12, m: 24, l: 40 } as const;
+const HERO_PAD = { s: 40, m: 72, l: 112 } as const;
+const IMG_RADIUS = { none: 0, s: 6, l: 12 } as const;
+const BAND_PAD = { s: 12, m: 20, l: 32 } as const;
+const font = (k: EmailFontKey | undefined, fallback: EmailFontKey) => EMAIL_FONTS[k ?? fallback]?.stack ?? EMAIL_FONTS[fallback].stack;
+
+/** Color del pie sobre el fondo (como mutedOn de lib/email/blocks-html.ts). */
+const mutedColor = (bg: string, preferred = "#8A8698") => (contrastRatio(preferred, bg) >= 3.5 ? preferred : mixHex(textOn(bg), bg, 0.25));
+
+/** Las letras «web» del email (Playfair, Lora…), cargadas en el panel para verlas al escribir. */
+function WebFonts({ keys }: { keys: (EmailFontKey | undefined)[] }) {
+  const families = [...new Set(keys.map((k) => (k ? EMAIL_FONTS[k]?.web : null)).filter((f): f is NonNullable<typeof f> => !!f))];
+  if (!families.length) return null;
+  // eslint-disable-next-line @next/next/no-css-tags
+  return <link rel="stylesheet" href={`/api/fonts/css?${families.map((f) => `family=${f}`).join("&")}&display=swap`} />;
+}
+
+/** El «Fondo» de un bloque (franja de color con su margen y sus esquinas), como en el email. */
+function Band({ block: b, look, children }: { block: EmailBlock; look: EmailStyle; children: ReactNode }) {
+  const band = "band" in b && b.band ? hexOr(b.band, "") : "";
+  if (!band || !("band" in b)) return <>{children}</>;
+  const pad = BAND_PAD[b.bandPad ?? "m"];
+  return (
+    <div style={{ backgroundColor: band, padding: `${pad}px ${pad + 4}px`, borderRadius: b.bandRound ? Math.max(8, Math.min(RADIUS_PX[look.radius], 16)) : 0 }}>
+      {children}
+    </div>
+  );
+}
 
 const BLOCK_ICON: Record<EmailBlockType, LucideIcon> = {
   hero: PanelTop,
@@ -235,9 +306,22 @@ export function InlineEmailEditor(p: {
   socials: Partial<Record<SocialNetwork, string>>;
   siteUrl: string;
   videoUploads?: boolean;
+  /** El mensaje del pie, escrito encima (newsletter): el mismo en todas; sin él, solo se dice lo que pone el email. */
+  footer?: { message: string; onChange: (v: string) => void; placeholder: string; error: string | null };
+  /** Un email automático (no la newsletter): sale con el marco de siempre o con el de su plantilla (`theme`). */
+  automatic?: boolean;
+  /** La plantilla con la que sale (email automático): su marco, sus colores y sus letras; sin ella, el marco de siempre. */
+  theme?: EmailStyle | null;
+  /** Lo que va encima del estilo (el selector de plantilla del email automático). */
+  aside?: ReactNode;
 }) {
   const blocks = p.value.blocks;
-  const style = p.value.style ?? DEFAULT_EMAIL_STYLE;
+  const t = useT();
+  const style = p.theme ?? p.value.style ?? DEFAULT_EMAIL_STYLE;
+  // La newsletter se ve con su estilo entero (fondo, tarjeta, ancho…); los automáticos, dentro de su marco de siempre o,
+  // con una plantilla elegida, dentro del de la plantilla (como la newsletter, pero con lo que el email pone solo).
+  const newsletter = p.mode === "body" && !p.automatic;
+  const framed = newsletter || !!p.theme;
   const wide = useWide();
   const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -312,6 +396,33 @@ export function InlineEmailEditor(p: {
 
   // ── Cambios ──
   const set = (next: EmailBlock[], merge = false) => commit({ ...p.value, blocks: next }, merge);
+  /**
+   * El estilo del email. Las burbujas (destacados) guardan su color al crearse: las que siguen con el color de antes
+   * del estilo pasan al nuevo (las que se cambiaron a mano se quedan con el suyo).
+   */
+  const setStyle = (s: EmailStyle) =>
+    commit(
+      {
+        ...p.value,
+        style: s,
+        blocks: blocks.map((b) =>
+          b.t === "spotlight"
+            ? { ...b, bg: b.bg.toUpperCase() === style.bubble.toUpperCase() ? s.bubble : b.bg, accent: b.accent.toUpperCase() === style.accent.toUpperCase() ? s.accent : b.accent }
+            : b,
+        ),
+      },
+      true,
+    );
+  const stylePanel = (open: boolean) => (
+    <div className="space-y-2">
+      {p.aside}
+      {p.theme ? (
+        <p className="card p-3 text-xs leading-relaxed text-muted"><Tr s={"Los colores, las letras y el marco son los de la plantilla elegida. Tu texto sale con ellos."} /></p>
+      ) : (
+        <StylePanel value={style} palette={p.palette} onChange={setStyle} defaultOpen={open} frame={newsletter} />
+      )}
+    </div>
+  );
   const patch = (id: string, change: Partial<EmailBlock>) => set(blocks.map((b) => (b.id === id ? ({ ...b, ...change } as EmailBlock) : b)), true);
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -511,6 +622,7 @@ export function InlineEmailEditor(p: {
 
         {/* ── Centro: el email ── */}
         <div className={`min-w-0 ${wide ? "" : "mx-auto max-w-3xl"}`}>
+          {!wide && <div className="mb-4">{stylePanel(false)}</div>}
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">
             {p.vars.length > 0 && (
               <>
@@ -557,23 +669,48 @@ export function InlineEmailEditor(p: {
               </label>
             </div>
 
+            <WebFonts keys={[style.headingFont, style.bodyFont, ...blocks.map((b) => ("font" in b ? b.font : undefined))]} />
             <div
-              className="mail-sky px-3 py-10 sm:px-8 min-[1280px]:px-4 min-[1600px]:px-8"
-              style={p.value.style ? patternCss(p.value.style) : undefined}
+              className={framed ? "px-2 py-8 sm:px-3" : "mail-sky px-3 py-10 sm:px-8 min-[1280px]:px-4 min-[1600px]:px-8"}
+              style={framed ? { backgroundImage: "none", ...patternCss(style) } : undefined}
               onMouseDown={(e) => {
                 // Tocar fuera de los bloques: vuelve al estilo del email.
                 if (!(e.target as HTMLElement).closest("[data-email-block]")) setSelected(null);
               }}
             >
-              <div className="mx-auto max-w-[560px]">
-                <div className="mb-6 text-center font-serif">
-                  <p className="text-[0.62rem] tracking-[0.6em] text-[#d6bc88]">✦ ✦ ✦</p>
-                  <p className="mt-2 text-[1.5rem] tracking-[0.08em] text-[#EDD7A6]"><Tr s={p.brand} /></p>
-                </div>
-                <div className="rounded-[24px] border border-[#6E5B3A] p-[5px]">
+              <div className="mx-auto" style={{ maxWidth: framed ? style.width : 560 }}>
+                {framed ? (
+                  // Como el email de verdad (lib/email/design-layout.ts): su nombre arriba y la tarjeta con su estilo.
+                  <p className="px-1.5 pb-5 text-[20px] tracking-[0.02em]" style={{ fontFamily: font(style.headingFont, "georgia"), color: contrastRatio(style.heading, style.bg) >= 3 ? style.heading : textOn(style.bg) }}>
+                    <Tr s={p.brand} />
+                  </p>
+                ) : (
+                  <div className="mb-6 text-center font-serif">
+                    <p className="text-[0.62rem] tracking-[0.6em] text-[#d6bc88]">✦ ✦ ✦</p>
+                    <p className="mt-2 text-[1.5rem] tracking-[0.08em] text-[#EDD7A6]"><Tr s={p.brand} /></p>
+                  </div>
+                )}
+                <div className={framed ? "" : "rounded-[24px] border border-[#6E5B3A] p-[5px]"}>
                   <div
-                    className="rounded-[19px] border border-[#2C2D48] bg-[#12132A] px-4 py-8 sm:px-8 min-[1280px]:px-5"
-                    style={p.value.style ? { backgroundColor: style.content, ...cornerCss({ bg: style.content, pattern: style.cornerPattern, patternColor: style.patternColor, patternStrength: style.patternStrength, pos: style.cornerPos }) } : undefined}
+                    className={framed ? "px-5 py-8 sm:px-8" : "rounded-[19px] border border-[#2C2D48] bg-[#12132A] px-4 py-8 sm:px-8 min-[1280px]:px-5"}
+                    style={{
+                      ...(framed
+                        ? {
+                            backgroundColor: style.content,
+                            border: `1px solid ${mixHex(style.bg, style.text, 0.08)}`,
+                            borderRadius: RADIUS_PX[style.radius],
+                            ...cornerCss({ bg: style.content, pattern: style.cornerPattern, patternColor: style.patternColor, patternStrength: style.patternStrength, pos: style.cornerPos }),
+                          }
+                        : {}),
+                      color: style.text,
+                      fontFamily: font(style.bodyFont, "system"),
+                      fontSize: 15,
+                      lineHeight: 1.65,
+                      ["--c-text" as string]: style.text,
+                      ["--c-gold" as string]: style.accent,
+                      ["--c-bg" as string]: framed ? style.content : "#12132A",
+                      ["--c-muted" as string]: mixHex(style.text, framed ? style.content : "#12132A", 0.4),
+                    }}
                     onDragOver={(e) => {
                       if (!dragging.current) return;
                       e.preventDefault();
@@ -582,10 +719,10 @@ export function InlineEmailEditor(p: {
                     onDrop={drop}
                   >
                     {p.mode === "intro" && blocks.length === 0 && (
-                      <p className="mb-2 text-center text-xs text-[#ABA6BC]"><Tr s={"Tu texto va aquí arriba, antes de lo que el email pone solo. Añade un bloque si quieres escribir algo."} /></p>
+                      <p className={`mb-2 text-center text-xs ${framed ? "" : "text-[#ABA6BC]"}`} style={framed ? { color: mutedColor(style.content) } : undefined}><Tr s={"Tu texto va aquí arriba, antes de lo que el email pone solo. Añade un bloque si quieres escribir algo."} /></p>
                     )}
                     {wide && blocks.length === 0 && (
-                      <div className="rounded-2xl border border-dashed border-[#d6bc88]/40 px-4 py-10 text-center text-sm text-[#ABA6BC]"><Tr s={"Arrastra aquí un bloque de la izquierda, o tócalo."} /></div>
+                      <div className={`rounded-2xl border border-dashed px-4 py-10 text-center text-sm ${framed ? "" : "border-[#d6bc88]/40 text-[#ABA6BC]"}`} style={framed ? { borderColor: rgba(mutedColor(style.content), 40), color: mutedColor(style.content) } : undefined}><Tr s={"Arrastra aquí un bloque de la izquierda, o tócalo."} /></div>
                     )}
                     <AddHere at={0} />
                     {blocks.map((b, i) => (
@@ -596,7 +733,7 @@ export function InlineEmailEditor(p: {
                             if (el) blockEls.current.set(b.id, el);
                             else blockEls.current.delete(b.id);
                           }}
-                          className={`group/block relative rounded-xl py-2 transition hover:bg-white/[0.02] ${selected === b.id ? "ring-1 ring-[#d6bc88]/70 ring-offset-4 ring-offset-transparent" : ""}`}
+                          className={`group/block relative rounded-xl py-2 transition ${selected === b.id ? "ring-1 ring-[#d6bc88]/70 ring-offset-4 ring-offset-transparent" : "hover:ring-1 hover:ring-[#d6bc88]/25"}`}
                           data-email-block={b.t}
                           onMouseDownCapture={() => setSelected(b.id)}
                           onFocusCapture={() => setSelected(b.id)}
@@ -643,15 +780,35 @@ export function InlineEmailEditor(p: {
                     ))}
 
                     {/* Lo que el email pone solo */}
-                    {p.fixed && (
-                      <div className="mt-4 rounded-2xl border border-dashed border-[#d6bc88]/35 px-4 py-4 text-center">
-                        <p className="text-[0.62rem] uppercase tracking-[0.3em] text-[#d6bc88]"><Tr s={"Esto lo pone el email solo"} /></p>
-                        <p className="mt-1.5 text-[0.82rem] leading-relaxed text-[#ABA6BC]"><Tr s={p.fixed} /></p>
+                    {p.fixed && !newsletter && (
+                      <div className={`mt-4 rounded-2xl border border-dashed px-4 py-4 text-center ${framed ? "" : "border-[#d6bc88]/35"}`} style={framed ? { borderColor: rgba(mutedColor(style.content), 40) } : undefined}>
+                        <p className={`text-[0.62rem] uppercase tracking-[0.3em] ${framed ? "" : "text-[#d6bc88]"}`} style={framed ? { color: style.heading } : undefined}><Tr s={"Esto lo pone el email solo"} /></p>
+                        <p className={`mt-1.5 text-[0.82rem] leading-relaxed ${framed ? "" : "text-[#ABA6BC]"}`} style={framed ? { color: mutedColor(style.content) } : undefined}><Tr s={p.fixed} /></p>
                       </div>
                     )}
                   </div>
                 </div>
-                <p className="mt-5 text-center text-[0.7rem] tracking-[0.5em] text-[#6E5B3A]">✦</p>
+                {newsletter ? (
+                  p.footer ? (
+                    // El pie, como sale en el email: su mensaje se escribe aquí (vale para todas las newsletters).
+                    <div className="px-1.5 pt-[22px] text-[12px] leading-[1.6]" style={{ color: mutedColor(style.bg), fontFamily: font(style.bodyFont, "system") }}>
+                      <Grow value={p.footer.message} onChange={p.footer.onChange} placeholder={p.footer.placeholder} label={t("Mensaje del pie")} maxLength={400} className="!px-1 text-[12px] leading-[1.6]" style={{ color: mutedColor(style.bg) }} />
+                      <p className="px-1"><span className="underline">{t("Darme de baja")}</span>.</p>
+                      <p className="px-1 opacity-80"><Tr s={"Y debajo, tus datos legales (nombre, dirección y email)."} /></p>
+                      <p className="mt-2 px-1 text-[11px] opacity-70"><Tr s={"Este mensaje es el mismo en todas tus newsletters: si lo cambias aquí, cambia en todas."} /></p>
+                      {p.footer.error && <p className="mt-1 px-1 text-[11px] text-rose" role="alert"><Tr s={p.footer.error} /></p>}
+                    </div>
+                  ) : (
+                    p.fixed && (
+                      <div className="mt-4 rounded-2xl border border-dashed px-4 py-3 text-[12px] leading-relaxed" style={{ borderColor: rgba(mutedColor(style.bg), 35), color: mutedColor(style.bg) }}>
+                        <p className="text-[0.62rem] uppercase tracking-[0.3em]"><Tr s={"Esto lo pone el email solo"} /></p>
+                        <p className="mt-1"><Tr s={p.fixed} /></p>
+                      </div>
+                    )
+                  )
+                ) : framed ? null : (
+                  <p className="mt-5 text-center text-[0.7rem] tracking-[0.5em] text-[#6E5B3A]">✦</p>
+                )}
               </div>
             </div>
           </div>
@@ -672,8 +829,8 @@ export function InlineEmailEditor(p: {
               </div>
             ) : (
               <div className="space-y-2">
-                <StylePanel value={style} palette={p.palette} onChange={(s) => commit({ ...p.value, style: s }, true)} defaultOpen />
-                <p className="px-1 text-[0.7rem] leading-snug text-muted"><Tr s={"Toca un bloque del email para cambiar sus ajustes. Los colores del texto y los botones se ven en «Cómo le llega»."} /></p>
+                {stylePanel(true)}
+                <p className="px-1 text-[0.7rem] leading-snug text-muted"><Tr s={"Toca un bloque del email para cambiar sus ajustes."} /></p>
               </div>
             )}
           </aside>
@@ -699,100 +856,220 @@ export function InlineEmailEditor(p: {
   );
 }
 
-/** Un bloque tal y como sale en el email, con lo que se escribe encima. */
+/** El texto con formato de un bloque, con su color, su letra, su tamaño y su alineación. */
+function StyledBody({ value, onChange, label, placeholder, color, fontKey, fallbackFont, size = 15, align }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; color: string; fontKey?: EmailFontKey; fallbackFont: EmailFontKey; size?: number; align?: string }) {
+  return (
+    <div className={alignClass(align)} style={{ color, fontFamily: font(fontKey, fallbackFont), ["--c-text" as string]: color, ["--mail-size" as string]: `${size}px` }}>
+      <Body value={value} onChange={onChange} label={label} placeholder={placeholder} />
+    </div>
+  );
+}
+
+/** Un botón como sale en el email (sus colores, su forma y su ancho), con su texto escrito encima. */
+function MailButton({ label, onLabel, colors, pill, radius, full, align, fontKey }: { label: string; onLabel: (v: string) => void; colors: { bg: string; fg: string; outline: boolean }; pill: boolean; radius: number; full?: boolean; align?: string; fontKey: EmailFontKey }) {
+  const t = useT();
+  const r = pill ? 999 : Math.min(radius, 8);
+  return (
+    <div className={alignClass(align)}>
+      <span className={`${full ? "flex" : "inline-flex"} justify-center`} style={{ backgroundColor: colors.outline ? "transparent" : colors.bg, border: `2px solid ${colors.bg}`, borderRadius: r }}>
+        <input
+          type="text"
+          value={label}
+          onChange={(e) => onLabel(e.target.value)}
+          placeholder={t("Texto del botón")}
+          aria-label={t("Texto del botón")}
+          maxLength={40}
+          size={Math.max(12, label.length + 2)}
+          className="bg-transparent px-[24px] py-[11px] text-center text-[15px] font-semibold leading-[1.2] outline-none placeholder:opacity-50"
+          style={{ color: colors.fg, fontFamily: font(fontKey, "system"), borderRadius: r, width: full ? "100%" : undefined }}
+        />
+      </span>
+    </div>
+  );
+}
+
+/** El enlace de un botón, debajo y pequeño (no sale en el email: es a dónde lleva). */
+function LinkLine({ value, onChange, label, color }: { value: string; onChange: (v: string) => void; label: string; color: string }) {
+  const t = useT();
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={t("Enlace del botón: https://…")}
+      aria-label={t(label)}
+      className={`mx-auto mt-2 block w-full max-w-sm px-2 py-1 text-center text-xs opacity-70 focus:opacity-100 ${inline}`}
+      style={{ color }}
+    />
+  );
+}
+
+/** Un bloque tal y como sale en el email (con su estilo y sus ajustes), con lo que se escribe encima. */
 function BlockOnMail({ block: b, look, patch, onSettings }: { block: EmailBlock; look: EmailStyle; patch: (c: Partial<EmailBlock>) => void; onSettings: () => void }) {
   const t = useT();
+  const radius = RADIUS_PX[look.radius];
+  const under = "band" in b && b.band ? hexOr(b.band, look.content) : look.content;
   switch (b.t) {
-    case "title":
-      return (
+    case "title": {
+      const h = (
         <Grow
           value={b.text}
           onChange={(text) => patch({ text })}
           placeholder={t("Un título")}
           label={t("Título")}
-          maxLength={200}
-          className={`font-serif text-[1.75rem] leading-tight text-[#EDD7A6] ${alignClass(b.align)}`}
+          maxLength={140}
+          className={`leading-[1.25] ${alignClass(b.align)}`}
+          style={{ fontFamily: font(b.font, look.headingFont), fontSize: TITLE_PX[b.size ?? "m"], color: hexOr(b.color, look.heading) }}
         />
       );
+      return b.bg ? <div style={{ backgroundColor: hexOr(b.bg, look.content), padding: "14px 18px", borderRadius: Math.min(radius, 12) }}>{h}</div> : h;
+    }
     case "text":
-      return <Body value={b.body} onChange={(body) => patch({ body })} label={t("Texto")} />;
+      return (
+        <Band block={b} look={look}>
+          <StyledBody value={b.body} onChange={(body) => patch({ body })} label={t("Texto")} color={hexOr(b.color, look.text)} fontKey={b.font} fallbackFont={look.bodyFont} size={TEXT_PX[b.size ?? "m"]} align={b.align} />
+        </Band>
+      );
     case "button":
       return (
-        <div className={alignClass(b.align)}>
-          <span className="inline-block rounded-full bg-[#d6bc88] px-1.5 py-1">
-            <input
-              type="text"
-              value={b.label}
-              onChange={(e) => patch({ label: e.target.value })}
-              placeholder={t("Texto del botón")}
-              aria-label={t("Texto del botón")}
-              maxLength={60}
-              size={Math.max(12, b.label.length + 2)}
-              className="rounded-full bg-transparent px-4 py-2 text-center text-[0.8rem] font-bold uppercase tracking-[0.14em] text-[#1A1408] outline-none placeholder:text-[#1A1408]/40 focus:ring-2 focus:ring-[#1A1408]/30"
-            />
-          </span>
-          <input
-            type="text"
-            value={b.href}
-            onChange={(e) => patch({ href: e.target.value })}
-            placeholder={t("Enlace del botón: https://…")}
-            aria-label={t("Enlace del botón")}
-            className={`mx-auto mt-2 block w-full max-w-sm px-2 py-1 text-center text-xs text-[#ABA6BC] ${inline}`}
-          />
-        </div>
+        <Band block={b} look={look}>
+          <MailButton label={b.label} onLabel={(label) => patch({ label })} colors={buttonColors(b, look)} pill={(b.style ?? "pill") === "pill"} radius={radius} full={b.full} align={b.align} fontKey={look.bodyFont} />
+          <LinkLine value={b.href} onChange={(href) => patch({ href })} label="Enlace del botón" color={mixHex(look.text, under, 0.3)} />
+        </Band>
       );
     case "image":
-      return <Photo url={b.url} onChange={(url) => patch({ url })} className={b.width === "narrow" ? "mx-auto max-w-[70%]" : ""} />;
-    case "divider":
-      return <p className="py-2 text-center text-[0.7rem] tracking-[0.5em] text-[#d6bc88]"><Tr s={b.style === "stars" ? "✦ ✦ ✦" : "— ✦ —"} /></p>;
-    case "spacer":
-      return <div className={b.size === "s" ? "h-3" : b.size === "l" ? "h-12" : "h-6"} aria-label={t("Espacio")} />;
-    case "spotlight":
       return (
-        <div className="rounded-2xl border-l-2 px-4 py-4" style={{ borderColor: b.accent, ...patternCss({ bg: b.bg, pattern: look.bubblePattern, patternColor: look.patternColor, patternStrength: look.patternStrength }) }}>
+        <Band block={b} look={look}>
+          <Photo url={b.url} onChange={(url) => patch({ url })} className={b.width === "narrow" ? "mx-auto max-w-[320px]" : ""} radius={IMG_RADIUS[b.radius ?? "l"]} />
+        </Band>
+      );
+    case "divider":
+      if (b.style === "stars") return <p className="my-5 text-center text-[14px] tracking-[10px]" style={{ color: hexOr(b.color, look.accent) }}>✦✦✦</p>;
+      return <hr className="my-5 border-0" style={{ borderTop: `1px ${b.style === "dashed" ? "dashed" : "solid"} ${hexOr(b.color, "#6E5B3A")}` }} />;
+    case "spacer":
+      return <div style={{ height: SPACER_PX[b.size] }} aria-label={t("Espacio")} />;
+    case "spotlight": {
+      const bg = hexOr(b.bg, look.bubble);
+      const accent = hexOr(b.accent, look.accent);
+      return (
+        <div
+          className="px-[22px] py-5"
+          style={{
+            ...patternCss({ bg, pattern: look.bubblePattern, patternColor: look.patternColor, patternStrength: look.patternStrength }),
+            borderRadius: radius ? Math.min(radius, 14) : 0,
+            ...(b.border === "left" ? { borderLeft: `4px solid ${accent}` } : b.border === "box" ? { border: `1px solid ${accent}` } : {}),
+          }}
+        >
           <div className="flex items-start gap-2">
-            <input
-              type="text"
-              value={b.icon}
-              onChange={(e) => patch({ icon: e.target.value })}
-              aria-label={t("Icono")}
-              maxLength={4}
-              className={`w-10 px-1 py-0.5 text-center text-lg ${inline}`}
-            />
+            <input type="text" value={b.icon} onChange={(e) => patch({ icon: e.target.value })} aria-label={t("Icono")} maxLength={4} className={`w-10 px-1 py-0.5 text-center text-[22px] ${inline}`} />
             <div className="min-w-0 flex-1">
-              <Grow value={b.title} onChange={(title) => patch({ title })} placeholder={t("Título del destacado")} label={t("Título del destacado")} maxLength={120} className="font-serif text-[1.25rem] text-[#EDD7A6]" />
-              <Body value={b.body} onChange={(body) => patch({ body })} label={t("Texto del destacado")} placeholder={t("Lo que no se tiene que perder…")} />
+              <Grow
+                value={b.title}
+                onChange={(title) => patch({ title })}
+                placeholder={t("Título del destacado")}
+                label={t("Título del destacado")}
+                maxLength={120}
+                className="text-[19px] leading-[1.3]"
+                style={{ fontFamily: font(look.headingFont, "georgia"), color: hexOr(b.color, accent === bg ? look.heading : accent) }}
+              />
+              <StyledBody value={b.body} onChange={(body) => patch({ body })} label={t("Texto del destacado")} placeholder={t("Lo que no se tiene que perder…")} color={hexOr(b.color, look.text)} fallbackFont={look.bodyFont} />
             </div>
           </div>
         </div>
       );
-    case "hero":
+    }
+    case "hero": {
+      const overlay = hexOr(b.overlay, "#0A0B1C");
+      const fg = hexOr(b.color, "#FFFFFF");
+      const pad = HERO_PAD[b.height] ?? HERO_PAD.m;
       return (
-        <div className="relative overflow-hidden rounded-2xl">
-          <Photo url={b.image} onChange={(image) => patch({ image })} className="min-h-56" label={t("Foto de fondo")} />
-          <div className="pointer-events-none absolute inset-0 bg-black/40" />
-          <div className={`absolute inset-x-4 top-1/2 -translate-y-1/2 space-y-1 ${b.align === "center" ? "text-center" : ""}`}>
-            <Grow value={b.title} onChange={(title) => patch({ title })} placeholder={t("Título de la portada")} label={t("Título de la portada")} maxLength={120} className="font-serif text-[1.8rem] leading-tight text-white" />
-            <Grow value={b.subtitle} onChange={(subtitle) => patch({ subtitle })} placeholder={t("Subtítulo")} label={t("Subtítulo de la portada")} maxLength={200} className="text-[0.95rem] text-white/85" />
+        <div className="relative overflow-hidden" style={{ backgroundColor: overlay, borderRadius: radius }}>
+          {b.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={b.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          {b.image && <div className="pointer-events-none absolute inset-0" style={{ backgroundColor: rgba(overlay, b.opacity) }} />}
+          <div className={`relative space-y-3 px-8 ${b.align === "center" ? "text-center" : "text-left"}`} style={{ paddingTop: pad, paddingBottom: pad }}>
+            <Grow value={b.title} onChange={(title) => patch({ title })} placeholder={t("Título de la portada")} label={t("Título de la portada")} maxLength={120} className="leading-[1.15]" style={{ fontFamily: font(b.font, look.headingFont), fontSize: b.height === "s" ? 28 : 36, color: fg }} />
+            <Grow value={b.subtitle} onChange={(subtitle) => patch({ subtitle })} placeholder={t("Subtítulo")} label={t("Subtítulo de la portada")} maxLength={240} className="text-[16px] leading-[1.5]" style={{ fontFamily: font(look.bodyFont, "system"), color: fg }} />
+            {!!b.buttonLabel && (
+              <MailButton label={b.buttonLabel} onLabel={(buttonLabel) => patch({ buttonLabel })} colors={buttonColors({ style: "pill", bg: b.buttonBg ?? fg, color: b.buttonColor ?? overlay }, look)} pill radius={radius} align={b.align} fontKey={look.bodyFont} />
+            )}
           </div>
+          <PhotoButtons url={b.image} onChange={(image) => patch({ image })} label="Foto de fondo" />
         </div>
       );
-    default:
-      return <Summary block={b} onSettings={onSettings} />;
+    }
+    case "columns": {
+      const photo = <Photo url={b.image} onChange={(image) => patch({ image })} radius={IMG_RADIUS.l} className="min-h-40" label={t("Foto de la columna")} />;
+      const text = (
+        <div className="min-w-0">
+          <Grow value={b.title} onChange={(title) => patch({ title })} placeholder={t("Título de la columna")} label={t("Título de la columna")} maxLength={120} className="text-[20px] leading-[1.3]" style={{ fontFamily: font(look.headingFont, "georgia"), color: look.heading }} />
+          <StyledBody value={b.body} onChange={(body) => patch({ body })} label={t("Texto de la columna")} color={look.text} fallbackFont={look.bodyFont} />
+          {b.buttonLabel ? (
+            <div className="mt-3">
+              <MailButton label={b.buttonLabel} onLabel={(buttonLabel) => patch({ buttonLabel: buttonLabel || undefined })} colors={buttonColors({ style: "pill" }, look)} pill radius={radius} align="left" fontKey={look.bodyFont} />
+              <LinkLine value={b.buttonHref ?? ""} onChange={(v) => patch({ buttonHref: v || undefined })} label="Enlace del botón de la columna" color={mixHex(look.text, under, 0.3)} />
+            </div>
+          ) : (
+            <button type="button" onClick={() => patch({ buttonLabel: t("Saber más") })} className="mt-2 text-xs underline underline-offset-4 opacity-60 hover:opacity-100">
+              <Tr s={"+ Añadir un botón"} />
+            </button>
+          )}
+        </div>
+      );
+      return (
+        <Band block={b} look={look}>
+          <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
+            {b.side === "right" ? (
+              <>
+                {text}
+                {photo}
+              </>
+            ) : (
+              <>
+                {photo}
+                {text}
+              </>
+            )}
+          </div>
+        </Band>
+      );
+    }
+    case "social": {
+      const color = hexOr(b.color, look.accent);
+      const links = SOCIAL_NETWORKS.filter((n) => b.links[n]?.trim());
+      return (
+        <Band block={b} look={look}>
+          <button type="button" onClick={onSettings} className={`block w-full py-2 leading-[2.6] ${alignClass(b.align)}`} title={t("Cambiar tus redes")}>
+            {links.length ? (
+              links.map((n) => (
+                <span key={n} className="mx-[3px] inline-block rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-[1.2]" style={{ border: `1px solid ${color}`, color }}>
+                  {n === "web" ? "Mi web" : SOCIAL_NETWORK_LABEL[n]}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm opacity-60"><Tr s={"Toca para poner tus redes"} /></span>
+            )}
+          </button>
+        </Band>
+      );
+    }
+    case "video":
+      return (
+        <Band block={b} look={look}>
+          <button type="button" onClick={onSettings} className="block w-full text-center" title={t("Cambiar el vídeo")}>
+            {b.cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={b.cover} alt="" className="mx-auto block w-full rounded-[12px]" />
+            ) : (
+              <span className="grid h-[220px] place-items-center rounded-[12px] bg-[#0A0B1C] text-[46px] text-white">▶</span>
+            )}
+            <span className="mt-2.5 block text-[15px] font-semibold" style={{ color: look.accent }}>
+              ▶︎ {b.title.trim() || (b.url || b.src ? t("Ver el vídeo") : t("Falta el vídeo: toca para ponerlo"))}
+            </span>
+          </button>
+        </Band>
+      );
   }
-}
-
-/** Vídeo, dos columnas y redes: un resumen que abre sus ajustes. */
-function Summary({ block: b, onSettings }: { block: EmailBlock; onSettings: () => void }): ReactNode {
-  const text =
-    b.t === "video" ? b.title || (b.url || b.src ? "Vídeo listo" : "Falta el vídeo") : b.t === "columns" ? b.title || "Foto y texto, una al lado de la otra" : b.t === "social" ? `${Object.values(b.links).filter(Boolean).length} redes` : "";
-  return (
-    <button type="button" onClick={onSettings} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#d6bc88]/30 px-4 py-4 text-left text-sm text-[#E4DAC6] hover:border-[#d6bc88]/60">
-      <span>
-        <span className="block text-[0.62rem] uppercase tracking-[0.3em] text-[#d6bc88]"><Tr s={BLOCK_LABEL[b.t]} /></span>
-        <Tr s={text} />
-      </span>
-      <Settings2 className="h-4 w-4 text-[#d6bc88]" />
-    </button>
-  );
 }

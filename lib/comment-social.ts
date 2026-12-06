@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { automationSetting } from "./automations";
 import { cleanCommentBody, canDeleteComment, publicMemberName, visibleMemberPostWhere } from "./community-rules";
 import { postOptOutHeaders, postOptOutUrl } from "./community-optout";
-import { postPath } from "./community-notify";
+import { commentMail, postPath } from "./community-notify";
+import { inThemedMail } from "@/lib/email/mail-theme";
 import { prisma } from "./db";
 import { appUrl } from "./env";
 import { enqueueEmail } from "./email/outbox";
@@ -31,6 +32,8 @@ export type CommentKind = "post" | "lesson";
 
 const brandName = (c: { displayName: string; pagePublished: unknown; pageDraft: unknown }) =>
   readPageConfig((c.pagePublished ?? c.pageDraft) as never, c.displayName).displayName || c.displayName;
+
+const firstName = (name: string | null | undefined) => name?.trim().split(" ")[0] || null;
 
 export const lessonPath = (productId: string, lessonId: string) => `/area/courses/${productId}?leccion=${lessonId}`;
 
@@ -92,6 +95,20 @@ async function notifyCommentLike(kind: CommentKind, likeId: string) {
   const product = like ? like.comment.post.product : lessonLike!.comment.lesson.product;
   const placeTitle = like ? like.comment.post.title : lessonLike!.comment.lesson.title;
   const url = like ? `${appUrl()}${postPath(comment.productId, like.comment.postId)}#c-${comment.id}` : `${appUrl()}${lessonPath(comment.productId, lessonLike!.comment.lessonId)}#c-${comment.id}`;
+  const liker = await likerName(comment.creatorId, row.userId);
+  const own = await commentMail(comment.creatorId, "COMMENT_LIKE", { nombre: firstName(customer.name), mi_nombre: brandName(product.creator), quien: liker, publicacion: placeTitle });
+  const build = async () =>
+    T.commentLikedEmail({
+      creatorName: brandName(product.creator),
+      likerName: liker,
+      placeTitle,
+      groupTitle: product.title,
+      excerpt: truncateWords(comment.body, 300),
+      url,
+      optOutUrl: postOptOutUrl(customer.id),
+      introHtml: own.introHtml,
+    });
+  const mail = await (own.theme ? inThemedMail(customer.email, own.theme, build) : inMail(customer.email, build));
   await enqueueEmail({
     to: customer.email,
     creatorId: comment.creatorId,
@@ -99,15 +116,7 @@ async function notifyCommentLike(kind: CommentKind, likeId: string) {
     template: "COMMENT_LIKE",
     dedupeKey: `clike:${kind}:${comment.id}:${row.userId}`,
     headers: postOptOutHeaders(customer.id),
-    ...(await inMail(customer.email, async () => T.commentLikedEmail({
-      creatorName: brandName(product.creator),
-      likerName: await likerName(comment.creatorId, row.userId),
-      placeTitle,
-      groupTitle: product.title,
-      excerpt: truncateWords(comment.body, 300),
-      url,
-      optOutUrl: postOptOutUrl(customer.id),
-    }))),
+    ...(own.subject ? { ...mail, subject: own.subject } : mail),
   });
 }
 
@@ -211,14 +220,9 @@ async function notifyLessonReply(replyId: string) {
   const customer = await prisma.customer.findUnique({ where: { creatorId_userId: { creatorId: r.creatorId, userId: r.parent.userId } } });
   if (!customer || customer.postEmailsOptOutAt) return;
   const creator = r.lesson.product.creator;
-  await enqueueEmail({
-    to: customer.email,
-    creatorId: r.creatorId,
-    userId: customer.userId,
-    template: "COMMENT_REPLY",
-    dedupeKey: `lreply:${r.id}`,
-    headers: postOptOutHeaders(customer.id),
-    ...(await inMail(customer.email, async () => T.commentReplyEmail({
+  const own = await commentMail(r.creatorId, "COMMENT_REPLY", { nombre: firstName(customer.name), mi_nombre: brandName(creator), quien: r.authorName, publicacion: r.lesson.title });
+  const build = async () =>
+    T.commentReplyEmail({
       creatorName: brandName(creator),
       replierName: r.authorName,
       membershipTitle: r.lesson.product.title,
@@ -226,7 +230,17 @@ async function notifyLessonReply(replyId: string) {
       excerpt: truncateWords(r.body, 400),
       url: `${appUrl()}${lessonPath(r.productId, r.lessonId)}#c-${r.id}`,
       optOutUrl: postOptOutUrl(customer.id),
-    }))),
+      introHtml: own.introHtml,
+    });
+  const mail = await (own.theme ? inThemedMail(customer.email, own.theme, build) : inMail(customer.email, build));
+  await enqueueEmail({
+    to: customer.email,
+    creatorId: r.creatorId,
+    userId: customer.userId,
+    template: "COMMENT_REPLY",
+    dedupeKey: `lreply:${r.id}`,
+    headers: postOptOutHeaders(customer.id),
+    ...(own.subject ? { ...mail, subject: own.subject } : mail),
   });
 }
 

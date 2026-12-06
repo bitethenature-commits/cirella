@@ -1,7 +1,8 @@
 import "server-only";
 import { AUTOMATIONS, EDITABLE_EMAILS, visibleAutomations, type AutomationTrigger } from "@/lib/automation-catalog";
 import { signupsOnly } from "@/lib/commerce";
-import { readDesign } from "@/lib/email-blocks";
+import { DEFAULT_EMAIL_STYLE, readDesign, type EmailStyle } from "@/lib/email-blocks";
+import { prisma } from "@/lib/db";
 import { brandPalette, brandSocials } from "@/lib/email-starters";
 import { appUrl } from "@/lib/env";
 import { isPersonalMode } from "@/lib/site-mode";
@@ -28,11 +29,18 @@ export async function automaticEmailProps(creator: CreatorRow, trigger: string) 
   const meta = EDITABLE_EMAILS[trigger as AutomationTrigger];
   if (!meta) return null;
   const t = trigger as AutomationTrigger;
-  const row = await tenantDb(creator.id).automation.findFirst({ where: { trigger: t } });
+  // Las que no salen en esta web (p. ej. las de las sesiones en la web personal) no se escriben.
+  if (!visibleAutomations(isPersonalMode(), !signupsOnly()).includes(t)) return null;
+  const db = tenantDb(creator.id);
+  const [row, templates, owner] = await Promise.all([
+    db.automation.findFirst({ where: { trigger: t } }),
+    db.newsletterTemplate.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, design: true } }),
+    prisma.creator.findUniqueOrThrow({ where: { id: creator.id }, select: { autoEmailTemplateId: true } }),
+  ]);
   const design = readDesign(row?.design);
   const start =
     design ??
-    (row?.message && (t === "WELCOME" || t === "ABANDONED_CHECKOUT")
+    (row?.message && t === "ABANDONED_CHECKOUT"
       ? { v: 1 as const, blocks: [...meta.original().blocks.filter((b) => b.t === "title"), { id: "texto", t: "text" as const, body: row.message }] }
       : meta.original());
   return {
@@ -51,6 +59,10 @@ export async function automaticEmailProps(creator: CreatorRow, trigger: string) 
       socials: brandSocials(creator.pageDraft, creator.displayName),
       siteUrl: `${appUrl()}/`,
       brand: creator.displayName,
+      // Las plantillas de su newsletter (con su estilo, para ver el email con la elegida), la propia y la general.
+      templates: templates.map((x): { id: string; name: string; style: EmailStyle } => ({ id: x.id, name: x.name, style: readDesign(x.design)?.style ?? DEFAULT_EMAIL_STYLE })),
+      template: row?.templateId ?? null,
+      general: owner.autoEmailTemplateId,
     },
   };
 }

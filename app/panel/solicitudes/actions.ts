@@ -43,8 +43,8 @@ export async function confirmRequestAction(form: FormData) {
     const r = await confirmRequest(creatorId, orderId);
     if (r.productType === "SESSION")
       return r.bookingStatus === "CONFIRMED"
-        ? "Confirmada: la reserva está hecha y le hemos enviado el email con los detalles."
-        : "Confirmada. Esa hora ya no estaba libre: la reserva queda pendiente de fecha y ella la elige desde su área (o cámbiala tú desde su ficha).";
+        ? "Confirmada: la reserva está hecha. Ella la ve en su área, con el enlace de la sesión."
+        : "Confirmada. Esa hora ya no estaba libre: la reserva queda pendiente de fecha. Avísala para que la elija desde su área (o cámbiala tú desde su ficha).";
     return "Confirmada: ya tiene el acceso y le hemos enviado el email para entrar.";
   }, form);
 }

@@ -132,7 +132,7 @@ export async function addDemoStudentProfile(prisma: PrismaClient, creatorId: str
   await prisma.birthProfile.create({
     data: {
       creatorId, userId, name: "Elena", relation: "yo", isOwn: true, birthDate: "1990-07-14", birthTime: "08:30",
-      placeName: "Sevilla", placeDetail: "Andalucía, España", lat: 37.3891, lon: -5.9845, tz: "Europe/Madrid", consentAt: at, createdAt: at,
+      placeName: "Sevilla", placeDetail: "Andalucía, España", lat: 37.3891, lon: -5.9845, tz: "Europe/Madrid", consentAt: at, birthdayConsent: true, createdAt: at,
     },
   });
 }

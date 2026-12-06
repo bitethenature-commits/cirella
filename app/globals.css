@@ -2185,7 +2185,7 @@ a.counter-card:hover { transform: translateY(-2px); border-color: rgb(200 168 11
 .page-rte textarea { min-height: 5rem !important; }
 
 /* ───────────── El email escrito encima (components/email-editor/inline-email-editor.tsx) ───────────── */
-/* Los colores del email (noche y oro), también para el editor de texto (.studio-rte). */
+/* Los colores del panel del editor; los del email los pone su estilo (fondo, tarjeta, letras…) en línea. */
 .mail-canvas { --c-text: #E8DFCB; --c-gold: #d6bc88; --c-muted: #A99FC2; color: #E8DFCB; background: #0a0b1e; }
 .mail-sky {
   background:
@@ -2196,7 +2196,14 @@ a.counter-card:hover { transform: translateY(-2px); border-color: rgb(200 168 11
     radial-gradient(60% 40% at 50% 0%, rgb(214 188 136 / .08), transparent 70%),
     #0a0b1e;
 }
-.mail-rte textarea { font-size: 15px !important; line-height: 1.7 !important; min-height: 4.5rem !important; }
+/* El texto del email, con los colores, la letra y el tamaño de su estilo (los pone el editor en cada bloque). */
+.mail-rte textarea { font-size: var(--mail-size, 15px) !important; line-height: 1.65 !important; min-height: 4.5rem !important; background: transparent !important; font-family: inherit; text-align: inherit; }
+/* Como en el email: sin caja ni barra hasta que se escribe en él (entonces salen la barra de formato y la ayuda). */
+.mail-rte textarea { border-color: transparent !important; box-shadow: none !important; padding-left: .5rem !important; padding-right: .5rem !important; min-height: 2.6rem !important; }
+.mail-rte textarea:hover { border-color: rgb(217 191 140 / .3) !important; }
+.mail-rte:focus-within textarea { border-color: rgb(217 191 140 / .6) !important; }
+.mail-rte .rte > div:first-child, .mail-rte .rte > div:last-child { display: none !important; }
+.mail-rte:focus-within .rte > div:first-child, .mail-rte:focus-within .rte > div:last-child { display: flex !important; }
 .mail-canvas .chip { color: #d6bc88; }
 
 /* ───────────── Automatizaciones (app/panel/automatizaciones/page.tsx) ───────────── */

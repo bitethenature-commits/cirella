@@ -526,7 +526,7 @@ export function ProductForm({
             <div>
               <label className="field-label" htmlFor="meeting"><Tr s={"Enlace de Zoom"} /></label>
               <input id="meeting" name="meetingUrl" type="url" inputMode="url" defaultValue={product.meetingUrl ?? ""} className="input h-11" placeholder="https://us02web.zoom.us/j/…" />
-              <p className="field-hint"><Tr s={"Se envía con la confirmación y los recordatorios. Puedes poner otro en cada reserva."} />{" "}{group ? "" : <Tr s={"Tus días y horarios se configuran en Solicitudes → Tu horario."} />}</p>
+              <p className="field-hint"><Tr s={"Ella lo ve en su sesión, en su área. Puedes poner otro en cada reserva."} />{" "}{group ? "" : <Tr s={"Tus días y horarios se configuran en Solicitudes → Tu horario."} />}</p>
             </div>
           </section>
         )}

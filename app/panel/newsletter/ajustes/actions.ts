@@ -35,10 +35,9 @@ export async function saveSendingLimits(form: FormData) {
   revalidatePath(PATH);
 }
 
-/** El mensaje del pie de todas las newsletters. Vacío o igual que el de siempre = el de siempre. */
+/** El mensaje del pie de todas las newsletters (lo cambia la dueña de la newsletter). Vacío o igual que el de siempre = el de siempre. */
 export async function saveFooterText(form: FormData) {
-  const { user } = await requireNewsletterOwner();
-  if (!user.isAdmin) return;
+  await requireNewsletterOwner();
   const text = String(form.get("text") ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 400);
   const def = String(form.get("default") ?? "").trim();
   await setSetting("newsletterFooterText", text === def ? "" : text);

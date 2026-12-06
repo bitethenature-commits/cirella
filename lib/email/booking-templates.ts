@@ -125,13 +125,14 @@ export function manualSessionEmail(o: {
   };
 }
 
-export function meetingLinkChangedEmail(o: { creatorName: string; productTitle: string; when: string; meetingUrl: string | null; meetingLabel: string; url: string; linkNote?: string }) {
+export function meetingLinkChangedEmail(o: { creatorName: string; productTitle: string; when: string; meetingUrl: string | null; meetingLabel: string; url: string; linkNote?: string; introHtml?: string | null }) {
   return {
     subject: et("Nuevo enlace para tu sesión · {when}", { when: o.when }),
     html: layout({
       brand: o.creatorName,
       title: et("Nuevo enlace para tu sesión"),
       body:
+        (o.introHtml ?? "") +
         p(`<strong>${esc(o.productTitle)}</strong><br>${esc(o.when)}`) +
         (o.meetingUrl
           ? p(`${esc(o.meetingLabel)}: <a href="${esc(o.meetingUrl)}">${esc(o.meetingUrl)}</a>`)

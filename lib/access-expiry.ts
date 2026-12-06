@@ -2,7 +2,7 @@ import { productPath } from "@/lib/public-paths";
 import "server-only";
 import { accessGrantedAt } from "./free-access-rules";
 import { lastDayText, REMIND_BEFORE_DAYS, shouldRemindEnding } from "./access-end";
-import { automationSetting } from "./automations";
+import { automationSetting, customEmail } from "./automations";
 import { prisma } from "./db";
 import { appUrl } from "./env";
 import { enqueueEmail } from "./email/outbox";
@@ -10,6 +10,7 @@ import * as T from "./email/templates";
 import { captureError } from "./monitoring";
 import { emailAlreadyQueued, revokeOrderAccess } from "./order-links";
 import { inMail } from "@/lib/i18n/email";
+import { inThemedMail } from "@/lib/email/mail-theme";
 
 /**
  * Cron «caducidades»: accesos con fecha de fin que no son de una suscripción (los que dio la dueña a
@@ -44,19 +45,26 @@ export async function processAccessExpiry(now = new Date()): Promise<number> {
       const c = a.product.creator;
       const dedupeKey = `access-ending:${a.id}:${a.expiresAt!.getTime()}`;
       if (await emailAlreadyQueued(dedupeKey)) continue;
+      const until = lastDayText(a.expiresAt!, c.timezone, now);
+      // Su texto (arriba) y su asunto: Automatizaciones › «Tu acceso termina pronto».
+      const custom = customEmail(s, { nombre: firstName(a.user.name), mi_nombre: c.displayName, producto: a.product.title, fecha: until });
+      const mail = await inThemedMail(a.user.email, s.theme, () =>
+        T.accessEndingEmail({
+          creatorName: c.displayName,
+          productTitle: a.product.title,
+          until,
+          membership: a.product.type === "MEMBERSHIP",
+          cta: a.product.type === "MEMBERSHIP" ? null : buyAgain(a.product, c.username),
+          introHtml: custom.introHtml,
+        }),
+      );
       await enqueueEmail({
         to: a.user.email,
         creatorId: a.creatorId,
         userId: a.userId,
         template: "ACCESS_ENDING",
         dedupeKey,
-        ...(await inMail(a.user.email, () => T.accessEndingEmail({
-          creatorName: c.displayName,
-          productTitle: a.product.title,
-          until: lastDayText(a.expiresAt!, c.timezone, now),
-          membership: a.product.type === "MEMBERSHIP",
-          cta: a.product.type === "MEMBERSHIP" ? null : buyAgain(a.product, c.username),
-        }))),
+        ...(custom.subject ? { ...mail, subject: custom.subject } : mail),
       });
       done++;
     } catch (e) {
@@ -73,15 +81,22 @@ export async function processAccessExpiry(now = new Date()): Promise<number> {
       if (a.orderId) await revokeOrderAccess(a.orderId);
       const c = a.product.creator;
       const key = `${a.id}:${a.expiresAt!.getTime()}`;
-      if ((await automationSetting(a.creatorId, "ACCESS_ENDING")).enabled)
+      // Automatizaciones › «Tu acceso ha terminado»: su texto (arriba), su asunto y su plantilla.
+      const ended = await automationSetting(a.creatorId, "ACCESS_ENDED");
+      if (ended.enabled) {
+        const custom = customEmail(ended, { nombre: firstName(a.user.name), mi_nombre: c.displayName, producto: a.product.title });
+        const mail = await inThemedMail(a.user.email, ended.theme, () =>
+          T.accessEndedEmail({ creatorName: c.displayName, productTitle: a.product.title, cta: a.product.type === "MEMBERSHIP" ? null : buyAgain(a.product, c.username), introHtml: custom.introHtml }),
+        );
         await enqueueEmail({
           to: a.user.email,
           creatorId: a.creatorId,
           userId: a.userId,
           template: "ACCESS_ENDED",
           dedupeKey: `access-ended:${key}`,
-          ...(await inMail(a.user.email, () => T.accessEndedEmail({ creatorName: c.displayName, productTitle: a.product.title, cta: a.product.type === "MEMBERSHIP" ? null : buyAgain(a.product, c.username) }))),
+          ...(custom.subject ? { ...mail, subject: custom.subject } : mail),
         });
+      }
       if ((await automationSetting(a.creatorId, "MEMBER_ENDED")).enabled) {
         const customer = await prisma.customer.findUnique({ where: { creatorId_userId: { creatorId: a.creatorId, userId: a.userId } }, select: { name: true } });
         await enqueueEmail({
@@ -108,6 +123,8 @@ export async function processAccessExpiry(now = new Date()): Promise<number> {
   }
   return done;
 }
+
+const firstName = (name: string | null | undefined) => name?.trim().split(" ")[0] || null;
 
 /** Botón del aviso: la ficha pública si se puede volver a conseguir ahí; si no, que responda al email. */
 function buyAgain(product: { status: string; slug: string; type: string }, username: string) {

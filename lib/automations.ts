@@ -54,6 +54,9 @@ export type { DomainEvent } from "./events";
 export { AUTOMATIONS, automationDefaultOn, type AutomationTrigger } from "./automation-catalog";
 import { AUTOMATIONS, automationDefaultOn, type AutomationTrigger } from "./automation-catalog";
 import { inMail, mailLocale } from "@/lib/i18n/email";
+import { automaticTheme } from "@/lib/email/automatic-theme";
+import { inThemedMail } from "@/lib/email/mail-theme";
+import { markIntro } from "@/lib/email/html";
 import { waiverDateText } from "./personal-waiver";
 
 /** Configuración de una automatización para una creadora (también la usan el cron de caducidades y la comunidad). */
@@ -68,7 +71,9 @@ async function setting(creatorId: string, trigger: AutomationTrigger) {
   ]);
   const meta = AUTOMATIONS[trigger];
   const allowed = meta.essential || planFeatures(creator.plan).automations;
-  const enabled = allowed && (row ? row.enabled || meta.essential : automationDefaultOn(trigger));
+  // Las de las sesiones (confirmación y recordatorios) no salen nunca en la web personal (lib/automation-catalog.ts).
+  const never = isPersonalMode() && "platformOnly" in meta && meta.platformOnly;
+  const enabled = !never && allowed && (row ? row.enabled || meta.essential : automationDefaultOn(trigger));
   return {
     enabled,
     delayMinutes: row?.delayMinutes ?? meta.defaultDelay,
@@ -77,6 +82,8 @@ async function setting(creatorId: string, trigger: AutomationTrigger) {
     messageFormat: row?.message ? (row.messageFormat ?? null) : null,
     /** Email editado con el editor visual (null = el original). */
     design: readDesign(row?.design),
+    /** Su plantilla (la propia o la general); null = la de siempre. Solo en los emails para clientas. */
+    theme: meta.audience === "Tú" ? null : await automaticTheme(creatorId, row?.templateId, creator.autoEmailTemplateId),
     creator,
   };
 }
@@ -91,8 +98,10 @@ function withCustomSubject<T extends { subject: string }>(mail: T, subject: stri
  * Lo que la dueña ha editado de un email automático (editor visual): su texto, ya en HTML seguro y con
  * las variables puestas, y su asunto. null = lo de siempre.
  */
-export function customEmail(s: Pick<Setting, "design" | "subject">, vars: EmailVars) {
-  const introHtml = s.design?.blocks.length ? renderDesignHtml(s.design, { baseUrl: appUrl(), vars }) : null;
+// Con plantilla, su texto sale con el estilo de la plantilla (como el resto del email) y marcado: los colores fijos
+// del email se cambian fuera de él (lib/email/design-layout.ts → recolorFixed).
+export function customEmail(s: Pick<Setting, "design" | "subject" | "theme">, vars: EmailVars) {
+  const introHtml = s.design?.blocks.length ? markIntro(renderDesignHtml(s.theme ? { ...s.design, style: s.theme } : s.design, { baseUrl: appUrl(), vars })) : null;
   return { introHtml, subject: s.subject ? renderSubject(s.subject, vars) || null : null };
 }
 
@@ -115,7 +124,8 @@ export async function sendAccessEmail(orderId: string, dedupeKey: string) {
   const newsletter = newsletterPending(order.metadata, !!order.customer?.marketingOptIn)
     ? await createOrderLink({ orderId: order.id, path: newsletterConfirmPath(order.id) })
     : null;
-  const custom = customEmail(await setting(order.creatorId, "ACCESS_GRANTED"), {
+  const as = await setting(order.creatorId, "ACCESS_GRANTED");
+  const custom = customEmail(as, {
     nombre: firstName(accessEmailGreetingName(order)),
     mi_nombre: order.creator.displayName,
     producto: order.productTitle,
@@ -125,7 +135,7 @@ export async function sendAccessEmail(orderId: string, dedupeKey: string) {
     creatorId: order.creatorId,
     template: "ACCESS_GRANTED",
     dedupeKey,
-    ...(await inMail(order.buyerEmail, async () => withCustomSubject(T.accessGrantedEmail({
+    ...(await inThemedMail(order.buyerEmail, as.theme, async () => withCustomSubject(T.accessGrantedEmail({
       introHtml: custom.introHtml,
       // Sin el nombre que escribió cualquiera en el formulario gratis (sale del dominio de la dueña).
       name: accessEmailGreetingName(order),
@@ -185,7 +195,7 @@ export async function handleAutomation(event: DomainEvent) {
           creatorId: order.creatorId,
           template: "PURCHASE_RECEIPT",
           dedupeKey: receiptKey,
-          ...(await inMail(order.buyerEmail, async () => withCustomSubject(
+          ...(await inThemedMail(order.buyerEmail, s.theme, async () => withCustomSubject(
             T.purchaseReceiptEmail({
               introHtml: custom.introHtml,
               name: order.buyerName,
@@ -257,32 +267,9 @@ export async function handleAutomation(event: DomainEvent) {
       return;
     }
 
-    case "customer.created": {
-      const customer = await prisma.customer.findUniqueOrThrow({ where: { id: event.customerId } });
-      const s = await setting(customer.creatorId, "WELCOME");
-      if (!s.enabled) return;
-      const custom = customEmail(s, { nombre: firstName(customer.name), mi_nombre: s.creator.displayName });
-      await enqueueEmail({
-        to: customer.email,
-        creatorId: customer.creatorId,
-        template: "WELCOME",
-        dedupeKey: `welcome:${customer.id}`,
-        sendAt: new Date(Date.now() + s.delayMinutes * 60000),
-        ...(await inMail(customer.email, async () => withCustomSubject(
-          // Sin pedido concreto: el login con su marca (enlace por email, sin contraseña).
-          T.welcomeCustomerEmail({
-            name: customer.name,
-            creatorName: s.creator.displayName,
-            accountUrl: `${base}${loginPath(s.creator.username)}?next=%2Farea`,
-            message: s.message,
-            messageFormat: s.messageFormat,
-            introHtml: custom.introHtml,
-          }),
-          custom.subject,
-        ))),
-      });
+    // Nueva clienta: solo queda apuntado (ya no hay email de bienvenida; le llega la confirmación de lo suyo).
+    case "customer.created":
       return;
-    }
 
     case "booking.confirmed": {
       await sendBookingConfirmation(event.bookingId, event.change);
@@ -320,19 +307,28 @@ export async function handleAutomation(event: DomainEvent) {
       const key = `meeting:${b.id}:${createHash("sha1").update(b.meetingUrl ?? "").digest("hex").slice(0, 12)}`;
       if (!(await emailAlreadyQueued(key))) {
         const a = await bookingAccess(b, base);
+        // Web personal: su texto (arriba), su asunto y su plantilla (Automatizaciones › «Enlace de la videollamada»).
+        const own = isPersonalMode() ? await setting(b.creatorId, "MEETING_LINK_CHANGED") : null;
+        const { theme } = own ?? (await setting(b.creatorId, "BOOKING_CONFIRMED"));
+        const when = sessionWhen(b.startAt!, b.customerTimezone, b.creator.timezone);
+        const custom = own ? customEmail(own, { nombre: firstName(b.customer.name), mi_nombre: b.creator.displayName, producto: b.product.title, fecha: when }) : null;
+        const mail = await inThemedMail(b.customer.email, theme, async () =>
+          BT.meetingLinkChangedEmail({
+            creatorName: b.creator.displayName,
+            productTitle: b.product.title,
+            when,
+            meetingUrl: b.meetingUrl,
+            meetingLabel: meetingLabel(b.meetingUrl),
+            introHtml: custom?.introHtml,
+            ...a,
+          }),
+        );
         await enqueueEmail({
           to: b.customer.email,
           creatorId: b.creatorId,
           template: "MEETING_LINK_CHANGED",
           dedupeKey: key,
-          ...(await inMail(b.customer.email, async () => BT.meetingLinkChangedEmail({
-            creatorName: b.creator.displayName,
-            productTitle: b.product.title,
-            when: sessionWhen(b.startAt!, b.customerTimezone, b.creator.timezone),
-            meetingUrl: b.meetingUrl,
-            meetingLabel: meetingLabel(b.meetingUrl),
-            ...a,
-          }))),
+          ...(custom?.subject ? { ...mail, subject: custom.subject } : mail),
         });
       }
       // Los recordatorios guardan su HTML al programarse: se vuelven a hacer con el enlace nuevo.
@@ -394,16 +390,21 @@ export async function handleAutomation(event: DomainEvent) {
       // A la miembro: su membresía de pago ha terminado (fin del periodo tras cancelar, o el último
       // cobro fallido). Con «Volver a unirme» si se puede comprar otra vez.
       const sub = await prisma.subscription.findUniqueOrThrow({ where: { id: event.subscriptionId }, include: { product: true, customer: true, creator: true } });
-      const s = await setting(sub.creatorId, "ACCESS_ENDING");
+      // Automatizaciones › «Tu acceso ha terminado»: su texto (arriba), su asunto y su plantilla.
+      const s = await setting(sub.creatorId, "ACCESS_ENDED");
       if (!s.enabled) return;
       const rejoin = sub.product.status === "PUBLISHED" ? `${base}${productPath(sub.creator.username, sub.product)}` : null;
+      const custom = customEmail(s, { nombre: firstName(sub.customer.name), mi_nombre: sub.creator.displayName, producto: sub.product.title });
+      const mail = await inThemedMail(sub.customer.email, s.theme, async () =>
+        T.membershipEndedEmail({ creatorName: sub.creator.displayName, productTitle: sub.product.title, reason: event.reason, rejoinUrl: rejoin, introHtml: custom.introHtml }),
+      );
       await enqueueEmail({
         to: sub.customer.email,
         creatorId: sub.creatorId,
         userId: sub.userId,
         template: "MEMBERSHIP_ENDED",
         dedupeKey: `sub-ended:${sub.id}`,
-        ...(await inMail(sub.customer.email, async () => T.membershipEndedEmail({ creatorName: sub.creator.displayName, productTitle: sub.product.title, reason: event.reason, rejoinUrl: rejoin }))),
+        ...(custom.subject ? { ...mail, subject: custom.subject } : mail),
       });
       return;
     }
@@ -425,7 +426,7 @@ export async function handleAutomation(event: DomainEvent) {
         dedupeKey: `abandoned:${order.id}`,
         // Botón «Cancelar suscripción» del propio gestor de correo (baja en un clic, RFC 8058).
         headers: optOutHeaders(order.id),
-        ...(await inMail(order.buyerEmail, async () => withCustomSubject(
+        ...(await inThemedMail(order.buyerEmail, s.theme, async () => withCustomSubject(
           T.abandonedCheckoutEmail({
             creatorName: s.creator.displayName,
             productTitle: order.productTitle,
@@ -459,7 +460,7 @@ async function sendCancelConfirmed(subscriptionId: string) {
     userId: sub.userId,
     template: "CANCEL_CONFIRMED",
     dedupeKey: `cancel-confirmed:${sub.id}:${sub.canceledAt.getTime()}`,
-    ...(await inMail(sub.customer.email, async () => withCustomSubject(
+    ...(await inThemedMail(sub.customer.email, s.theme, async () => withCustomSubject(
       T.cancelConfirmedEmail({
         creatorName: sub.creator.displayName,
         productTitle: sub.product.title,
@@ -528,7 +529,7 @@ export async function sendBookingConfirmation(bookingId: string, change?: Bookin
       creatorId: b.creatorId,
       template: "BOOKING_CONFIRMED",
       dedupeKey: confirmKey,
-      ...(await inMail(b.customer.email, async () => BT.manualSessionEmail({
+      ...(await inThemedMail(b.customer.email, s.theme, async () => BT.manualSessionEmail({
         creatorName: s.creator.displayName,
         productTitle: b.product.title,
         when: when(),
@@ -548,7 +549,7 @@ export async function sendBookingConfirmation(bookingId: string, change?: Bookin
     creatorId: b.creatorId,
     template: "BOOKING_CONFIRMED",
     dedupeKey: confirmKey,
-    ...(await inMail(b.customer.email, async () => {
+    ...(await inThemedMail(b.customer.email, s.theme, async () => {
           const custom = customEmail(s, { nombre: firstName(b.customer.name), mi_nombre: s.creator.displayName, producto: b.product.title, fecha: when() });
           return withCustomSubject(
       T.bookingConfirmedEmail({
@@ -599,7 +600,7 @@ export async function scheduleSessionReminders(bookingId: string) {
         template: "SESSION_REMINDER",
         dedupeKey: key,
         sendAt: at,
-        ...(await inMail(b.customer.email, async () => {
+        ...(await inThemedMail(b.customer.email, moon.theme, async () => {
           const custom = customEmail(moon, { nombre: firstName(b.customer.name), mi_nombre: moon.creator.displayName, producto: b.product.title, fecha: when(), luna: sky?.title ?? "luna" });
           return withCustomSubject(
           T.moonCircleReminderEmail({
@@ -612,30 +613,6 @@ export async function scheduleSessionReminders(bookingId: string) {
             meetingUrl: b.meetingUrl,
             ...(b.meetingUrl && meetingLabel(b.meetingUrl) !== "Enlace de la videollamada" ? { meetingLabel: meetingLabel(b.meetingUrl) } : {}),
           }),
-          custom.subject,
-        );
-        })),
-      });
-    }
-  }
-  // Gracias tras la sesión: al rato de terminar; si responde, le llega a la dueña.
-  const thanks = await setting(b.creatorId, "SESSION_THANKS");
-  if (thanks.enabled) {
-    const end = b.startAt.getTime() + (b.product.durationMin ?? 60) * 60000;
-    const at = new Date(end + thanks.delayMinutes * 60000);
-    const key = `reminder:${b.id}:${b.startAt.toISOString()}:thanks`;
-    if (at > new Date() && !(await emailAlreadyQueued(key))) {
-      await enqueueEmail({
-        to: b.customer.email,
-        creatorId: b.creatorId,
-        template: "SESSION_REMINDER",
-        dedupeKey: key,
-        sendAt: at,
-        replyTo: thanks.creator.contactEmail || thanks.creator.user.email,
-        ...(await inMail(b.customer.email, async () => {
-          const custom = customEmail(thanks, { nombre: firstName(b.customer.name), mi_nombre: thanks.creator.displayName, producto: b.product.title, fecha: when() });
-          return withCustomSubject(
-          T.sessionThanksEmail({ name: firstName(b.customer.name), creatorName: thanks.creator.displayName, productTitle: b.product.title, url: `${base}/area`, introHtml: custom.introHtml }),
           custom.subject,
         );
         })),
@@ -657,7 +634,7 @@ export async function scheduleSessionReminders(bookingId: string) {
       template: "SESSION_REMINDER",
       dedupeKey: key,
       sendAt: at,
-      ...(await inMail(b.customer.email, async () => {
+      ...(await inThemedMail(b.customer.email, r.theme, async () => {
           const custom = customEmail(r, { nombre: firstName(b.customer.name), mi_nombre: r.creator.displayName, producto: b.product.title, fecha: when() });
           return withCustomSubject(
         T.sessionReminderEmail({

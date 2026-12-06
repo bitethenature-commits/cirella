@@ -16,12 +16,15 @@ export function MagicLinkForm({
   defaultEmail,
   demo,
   variant = "cirella",
+  purpose,
 }: {
   next?: string;
   creatorUsername?: string;
   defaultEmail?: string;
   demo: boolean;
   variant?: "cirella" | "creator";
+  /** «reset»: el enlace es para poner una contraseña nueva («¿Has olvidado tu contraseña?»). */
+  purpose?: "reset";
 }) {
   const t = useT();
   const [state, action] = useActionState<FormState, FormData>(requestMagicLink, undefined);
@@ -31,6 +34,7 @@ export function MagicLinkForm({
       <Flash ok={state?.ok} error={state?.error} />
       <input type="hidden" name="next" value={next ?? ""} />
       <input type="hidden" name="c" value={creatorUsername ?? ""} />
+      {purpose && <input type="hidden" name="purpose" value={purpose} />}
       <div>
         <label className={creator ? "mb-1.5 block text-xs font-medium" : "field-label"} htmlFor="ml-email"><Tr s={"Tu email"} /></label>
         <input
@@ -44,7 +48,7 @@ export function MagicLinkForm({
           defaultValue={state?.email ?? defaultEmail}
         />
       </div>
-      <SubmitButton className={creator ? "cp-btn h-14 w-full text-base" : "btn btn-primary btn-lg w-full"} pendingLabel={t("Enviando…")}><Tr s={"Enviarme el enlace"} /></SubmitButton>
+      <SubmitButton className={creator ? "cp-btn h-14 w-full text-base" : "btn btn-primary btn-lg w-full"} pendingLabel={t("Enviando…")}><Tr s={purpose === "reset" ? "Enviarme el enlace para cambiarla" : "Enviarme el enlace"} /></SubmitButton>
       {state?.ok && demo && (
         <Link
           href="/dev/email"

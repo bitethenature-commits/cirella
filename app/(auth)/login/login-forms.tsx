@@ -26,7 +26,8 @@ export function LoginForms({
   defaultEmail?: string;
 }) {
   const t = useT();
-  const [mode, setMode] = useState<"password" | "magic">(defaultMode);
+  // «reset»: «¿Has olvidado tu contraseña?» (dentro de la pestaña Contraseña).
+  const [mode, setMode] = useState<"password" | "magic" | "reset">(defaultMode);
   const [pwState, pwAction] = useActionState<FormState, FormData>(signIn, undefined);
   return (
     <div>
@@ -36,7 +37,7 @@ export function LoginForms({
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`h-9 rounded-full font-medium transition ${mode === m ? "bg-white shadow-soft" : "text-muted"}`}
+            className={`h-9 rounded-full font-medium transition ${mode === m || (m === "password" && mode === "reset") ? "bg-white shadow-soft" : "text-muted"}`}
           >
             {m === "password" ? t("Contraseña") : t("Enlace por email")}
           </button>
@@ -55,11 +56,22 @@ export function LoginForms({
             <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
           </div>
           <SubmitButton className="btn btn-primary btn-lg w-full" pendingLabel={t("Entrando…")}><Tr s={"Entrar"} /></SubmitButton>
+          <p className="text-center text-sm">
+            <button type="button" onClick={() => setMode("reset")} className="font-medium text-ink underline underline-offset-4"><Tr s={"¿Has olvidado tu contraseña?"} /></button>
+          </p>
           <p className="text-center text-sm text-muted">
             {personal ? t("¿No tienes contraseña?") : t("¿Compraste sin contraseña?")}{" "}
             <button type="button" onClick={() => setMode("magic")} className="font-medium text-ink underline underline-offset-4"><Tr s={"Pide un enlace para entrar"} /></button>
           </p>
         </form>
+      ) : mode === "reset" ? (
+        <div className="space-y-4">
+          <p className="text-sm text-muted"><Tr s={"Escribe tu email y te enviamos un enlace: al abrirlo entras en tu cuenta y pones una contraseña nueva."} /></p>
+          <MagicLinkForm next={next} demo={demo} defaultEmail={pwState?.email ?? defaultEmail} purpose="reset" />
+          <p className="text-center text-sm">
+            <button type="button" onClick={() => setMode("password")} className="font-medium text-ink underline underline-offset-4"><Tr s={"Volver a entrar con mi contraseña"} /></button>
+          </p>
+        </div>
       ) : (
         <div className="space-y-4">
           <Flash error={initialError} ok={initialError ? null : notice} />

@@ -5,8 +5,11 @@ import { circleNoticeKey, circleRecipients } from "@/lib/circle-recordings";
 import { creatorBrief } from "@/lib/customer";
 import { appUrl } from "@/lib/env";
 import { enqueueEmail } from "@/lib/email/outbox";
-import { esc, layout, p } from "@/lib/email/templates";
-import { et, inMail } from "@/lib/i18n/email";
+import { circleRecordingEmail } from "@/lib/email/templates";
+import { inThemedMail } from "@/lib/email/mail-theme";
+import { inMail } from "@/lib/i18n/email";
+import { automationSetting, customEmail } from "@/lib/automations";
+import { isPersonalMode } from "@/lib/site-mode";
 import { tenantDb } from "@/lib/tenant";
 
 export type NotifyResult = { ok: true; message: string } | { ok: false; error: string };
@@ -31,47 +34,22 @@ export async function notifyCircleRecording(_prev: NotifyResult | null, form: Fo
 
   const brand = creatorBrief(creator).displayName;
   const url = `${appUrl()}/area/sessions/past`;
-  // En el idioma de cada alumna (lib/i18n/email.ts).
-  const mail = (name: string | undefined) => {
-    const what = video
-      ? pdf
-        ? et("la grabación y el workbook en PDF")
-        : et("la grabación")
-      : audio
-        ? pdf
-          ? et("el audio y el workbook en PDF")
-          : et("el audio")
-        : et("el workbook en PDF");
-    return {
-      subject: video
-        ? et("Ya tienes la grabación de «{title}»", { title: circle.title })
-        : audio
-          ? et("Ya tienes el audio de «{title}»", { title: circle.title })
-          : et("Ya tienes el workbook de «{title}»", { title: circle.title }),
-      html: layout({
-        brand,
-        title: name ? et("Hola, {name}", { name }) : et("Hola"),
-        body:
-          p(et("Ya está en tu área {what} del círculo <strong>«{title}»</strong>.", { what, title: esc(circle.title) })) +
-          p(
-            video || audio
-              ? et("Lo encuentras en tu área, en «Círculos anteriores», para verlo o escucharlo cuando quieras y todas las veces que quieras.")
-              : et("Lo encuentras en tu área, en «Círculos anteriores», para descargarlo cuando quieras y todas las veces que quieras."),
-          ),
-        cta: { label: video ? et("Ver la grabación") : audio ? et("Escuchar el audio") : et("Descargar el workbook"), url },
-      }),
-    };
-  };
+  // Web personal: su texto (arriba), su asunto y su plantilla (Automatizaciones › «Grabación del círculo»).
+  const s = isPersonalMode() ? await automationSetting(creator.id, "CIRCLE_RECORDING") : null;
   const stamp = Date.now();
   for (const r of people) {
-    const name = r.name?.split(" ")[0];
+    const name = r.name?.trim().split(" ")[0] || null;
+    const custom = s ? customEmail(s, { nombre: name, mi_nombre: brand, producto: circle.title }) : null;
+    // En el idioma de cada alumna (lib/i18n/email.ts).
+    const build = () => circleRecordingEmail({ creatorName: brand, name, title: circle.title, video, audio, pdf, url, introHtml: custom?.introHtml });
+    const mail = await (s ? inThemedMail(r.email, s.theme, build) : inMail(r.email, build));
     await enqueueEmail({
       to: r.email,
       creatorId: creator.id,
       userId: r.userId,
       template: "CIRCLE_RECORDING",
       dedupeKey: `${circleNoticeKey(circle.id)}${r.userId}:${stamp}`,
-      ...(await inMail(r.email, () => mail(name))),
+      ...(custom?.subject ? { ...mail, subject: custom.subject } : mail),
     });
   }
   revalidatePath(`/panel/productos/${circle.id}`);

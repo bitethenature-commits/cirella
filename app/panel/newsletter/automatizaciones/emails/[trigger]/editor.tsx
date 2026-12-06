@@ -7,8 +7,9 @@ import { useEffect, useState, useTransition } from "react";
 import { InlineEmailEditor } from "@/components/email-editor/inline-email-editor";
 import { EmailPreview } from "@/components/email-editor/email-preview";
 import type { AutomationTrigger } from "@/lib/automation-catalog";
-import type { EmailDesign, EmailVars, SocialNetwork } from "@/lib/email-blocks";
-import { previewAutomaticEmail, restoreOriginalEmail, saveAutomaticEmail, sendAutomaticTest } from "../actions";
+import type { EmailDesign, EmailStyle, EmailVars, SocialNetwork } from "@/lib/email-blocks";
+import { previewAutomaticEmail, restoreOriginalEmail, saveAutomaticEmail, saveEmailTemplate, sendAutomaticTest } from "../actions";
+import { CLASSIC, TemplatePicker } from "../../template-picker";
 import { Tr } from "@/lib/i18n/client-panel";
 
 /**
@@ -29,6 +30,10 @@ export function AutomaticEmailEditor(p: {
   siteUrl: string;
   /** Quién lo envía (su nombre, arriba del email). */
   brand: string;
+  /** Sus plantillas de la newsletter (con su estilo), la de este email (null = como todos) y la general (null = la de siempre). */
+  templates: { id: string; name: string; style: EmailStyle }[];
+  template: string | null;
+  general: string | null;
 }) {
   const router = useRouter();
   const [subject, setSubject] = useState(p.subject);
@@ -38,14 +43,18 @@ export function AutomaticEmailEditor(p: {
   const [preview, setPreview] = useState<{ html: string; subject: string; warnings: string[] } | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
+  // La plantilla con la que sale (se guarda al elegirla): la suya, la general o ninguna (la de siempre).
+  const [template, setTemplate] = useState(p.template);
+  const styleOf = (id: string | null | undefined) => (id ? p.templates.find((x) => x.id === id)?.style : undefined);
+  const theme = template === CLASSIC ? null : (styleOf(template) ?? styleOf(p.general) ?? null);
 
   useEffect(() => {
     const t = setTimeout(async () => {
-      const r = await previewAutomaticEmail(p.trigger, { subject, design });
+      const r = await previewAutomaticEmail(p.trigger, { subject, design, template });
       if ("html" in r) setPreview(r);
     }, 400);
     return () => clearTimeout(t);
-  }, [p.trigger, subject, design]);
+  }, [p.trigger, subject, design, template]);
 
   const act = (fn: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>, refresh = false) =>
     start(async () => {
@@ -79,6 +88,17 @@ export function AutomaticEmailEditor(p: {
           socials={p.socials}
           siteUrl={p.siteUrl}
           videoUploads
+          automatic
+          theme={theme}
+          aside={
+            <TemplatePicker
+              templates={p.templates}
+              value={template}
+              general={p.general}
+              onChange={setTemplate}
+              save={(v) => saveEmailTemplate(p.trigger, v)}
+            />
+          }
         />
       ) : (
         <div className="mx-auto max-w-3xl">
@@ -94,7 +114,7 @@ export function AutomaticEmailEditor(p: {
       <div className="mt-5 flex flex-wrap gap-2">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(() => saveAutomaticEmail(p.trigger, { subject, design }), true)}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{" "}<Tr s={"Guardar"} /></button>
-        <button type="button" className="btn btn-outline" disabled={busy} onClick={() => act(() => sendAutomaticTest(p.trigger, { subject, design }))}>
+        <button type="button" className="btn btn-outline" disabled={busy} onClick={() => act(() => sendAutomaticTest(p.trigger, { subject, design, template }))}>
           <TestTube2 className="h-4 w-4" />{" "}<Tr s={"Enviarme una prueba"} /></button>
         {p.custom && (
           <button

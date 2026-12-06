@@ -8,9 +8,10 @@ import { requestClient } from "@/lib/client-ip";
 import { prisma } from "@/lib/db";
 import { homeFor } from "@/lib/home";
 import { clearLoginLimit, limitLogin, limitMagicLink, limitSignup } from "@/lib/limits";
-import { isPersonalMode } from "@/lib/site-mode";
+import { getOwnerCreator, isPersonalMode } from "@/lib/site-mode";
 import { forgetDevices } from "@/lib/two-factor";
 import { notifyTwoFactorChange } from "@/lib/two-factor-notify";
+import { notifyPasswordChanged } from "@/lib/account-emails";
 
 export type FormState = { error?: string; ok?: string; email?: string } | undefined;
 
@@ -94,6 +95,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
 }
 
 const MAGIC_LINK_SENT = "Te hemos enviado un enlace. Ábrelo desde este móvil u ordenador y pulsa «Entrar».";
+const RESET_LINK_SENT = "Te hemos enviado un enlace para poner una contraseña nueva. Ábrelo desde este móvil u ordenador.";
 
 export async function requestMagicLink(_: FormState, form: FormData): Promise<FormState> {
   const parsed = z.string().trim().toLowerCase().email().safeParse(form.get("email"));
@@ -105,9 +107,15 @@ export async function requestMagicLink(_: FormState, form: FormData): Promise<Fo
   const { ipHash } = await requestClient();
   const limit = await limitMagicLink(parsed.data, ipHash);
   if (!limit.ok) return { error: limit.message, email: parsed.data };
+  // «¿Has olvidado tu contraseña?»: el enlace entra y lleva a poner una nueva (en la web personal, con la marca de la dueña).
+  const reset = form.get("purpose") === "reset";
+  const owner = reset && !creator && isPersonalMode() ? await getOwnerCreator() : null;
   // Respuesta idéntica exista o no la cuenta (no revelamos qué emails están registrados).
-  await sendMagicLink(parsed.data, next, { creatorId: creator?.id });
-  return { ok: MAGIC_LINK_SENT, email: parsed.data };
+  await sendMagicLink(parsed.data, reset ? `/password?motivo=olvido&next=${encodeURIComponent(next)}` : next, {
+    creatorId: creator?.id ?? owner?.id,
+    ...(reset ? { purpose: "RESET_PASSWORD" as const } : {}),
+  });
+  return { ok: reset ? RESET_LINK_SENT : MAGIC_LINK_SENT, email: parsed.data };
 }
 
 const passwordSchema = z.string().min(8, "La contraseña debe tener al menos 8 caracteres").max(100, "La contraseña es demasiado larga");
@@ -121,7 +129,9 @@ export async function setPassword(_: FormState, form: FormData): Promise<FormSta
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data) } });
   await revokeOtherSessions(user.id);
   // Una contraseña nueva olvida los dispositivos recordados de la verificación en dos pasos.
+  // Con la verificación en dos pasos ya le llega «Has cambiado tu contraseña» (con lo de los dispositivos); si no, el aviso de siempre.
   if ((await forgetDevices(user.id)) > 0 || user.totpEnabledAt) await notifyTwoFactorChange(user.id, "password");
+  else await notifyPasswordChanged(user.id, !user.passwordHash);
   redirect(safeNext(String(form.get("next") ?? ""), "") || (await homeFor(user.id)));
 }
 

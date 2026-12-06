@@ -16,10 +16,12 @@ export default async function CreatePasswordPage({ searchParams }: { searchParam
   const user = await getCurrentUser();
   if (!user?.sessionVerified) redirect("/login?motivo=confirmar");
   const next = safeNext(sp.next, "");
+  // Desde «¿Has olvidado tu contraseña?» (o si ya tiene una): poner una nueva.
+  const renew = sp.motivo === "olvido" || !!user.passwordHash;
   return (
     <>
-      <h1 className="display text-[2.6rem]"><Tr s={"Crea tu contraseña"} /></h1>
-      <p className="mt-2 text-sm text-muted"><Tr s={"Así podrás entrar con tu email y contraseña. También puedes seguir entrando con un enlace por email."} /></p>
+      <h1 className="display text-[2.6rem]"><Tr s={renew ? "Pon tu contraseña nueva" : "Crea tu contraseña"} /></h1>
+      <p className="mt-2 text-sm text-muted"><Tr s={renew ? "La anterior dejará de valer y cerraremos las demás sesiones abiertas. También puedes seguir entrando con un enlace por email." : "Así podrás entrar con tu email y contraseña. También puedes seguir entrando con un enlace por email."} /></p>
       <div className="mt-8">
         {sp.motivo === "seguridad" && (
           <Flash error="Por seguridad hemos borrado la contraseña anterior de esta cuenta: se creó antes de confirmar el email. Crea una nueva." />

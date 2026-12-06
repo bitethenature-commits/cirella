@@ -75,7 +75,8 @@ function block(b: EmailBlock, c: Ctx): string {
   const bandColor = "band" in b && b.band ? hexOr(b.band, "") : "";
   if (!bandColor || !("band" in b)) return blockInner(b, c);
   const pad = BAND_PAD[b.bandPad ?? "m"];
-  const html = blockInner(b, { ...c, inner: Math.max(120, c.inner - pad * 2) });
+  // La franja tiene de margen `pad` arriba y abajo y `pad + 4` a los lados.
+  const html = blockInner(b, { ...c, inner: Math.max(120, c.inner - (pad + 4) * 2) });
   if (!html) return "";
   const radius = b.bandRound ? `border-radius:${Math.max(8, Math.min(RADIUS_PX[c.s.radius], 16))}px;` : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px"><tr><td bgcolor="${bandColor}" style="background-color:${bandColor};${radius}padding:${pad}px ${pad + 4}px">${html}</td></tr></table>`;
@@ -186,7 +187,8 @@ function columns(b: Extract<EmailBlock, { t: "columns" }>, c: Ctx): string {
   const path = b.image ? emailImagePath(b.image) : null;
   if (!path && !b.title.trim() && !b.body.trim()) return "";
   const gap = 20;
-  const col = Math.floor((c.inner - gap) / 2);
+  // Un píxel de holgura por columna: si las dos más el hueco miden más que el sitio, la segunda baja debajo.
+  const col = Math.floor((c.inner - gap) / 2) - 1;
   const link = absHref(b.href, c.base);
   const img = path ? imageTag(path, b.alt, { width: col, radius: IMG_RADIUS.l, base: c.base }) : "";
   const pic = link && img ? `<a href="${esc(link)}">${img}</a>` : img;
@@ -194,15 +196,16 @@ function columns(b: Extract<EmailBlock, { t: "columns" }>, c: Ctx): string {
   const blink = absHref(b.buttonHref, c.base);
   const btn = blink && b.buttonLabel?.trim() ? button({ label: b.buttonLabel, href: blink, align: "left", style: "pill", margin: "12px 0 0" }, c) : "";
   const cell = (html: string) =>
-    `<div style="display:inline-block;width:100%;max-width:${col}px;vertical-align:top;font-size:15px;line-height:1.65;text-align:left" dir="ltr"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 16px">${html}</td></tr></table></div>`;
+    `<div class="col" style="display:inline-block;width:100%;max-width:${col}px;vertical-align:top;font-size:15px;line-height:1.65;text-align:left" dir="ltr"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 16px">${html}</td></tr></table></div>`;
   const text = `${title}${b.body.trim() ? rich(b.body, c) : ""}${btn}`;
+  if (!pic) return `<div style="margin:8px 0 12px">${text}</div>`;
   const dir = b.side === "right" ? "rtl" : "ltr";
   return (
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px"><tr><td dir="${dir}" style="font-size:0;text-align:center">` +
     `<!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="${dir}"><tr><td width="${col}" valign="top" dir="ltr"><![endif]-->` +
     cell(pic) +
     `<!--[if mso]></td><td width="${gap}">&nbsp;</td><td width="${col}" valign="top" dir="ltr"><![endif]-->` +
-    `<div style="display:inline-block;width:${gap}px;font-size:0;line-height:0">&nbsp;</div>` +
+    `<div class="col-gap" style="display:inline-block;width:${gap}px;font-size:0;line-height:0">&nbsp;</div>` +
     cell(text) +
     `<!--[if mso]></td></tr></table><![endif]-->` +
     `</td></tr></table>`
@@ -294,7 +297,8 @@ function blockInner(b: EmailBlock, c: Ctx): string {
 export function renderDesignParts(d: EmailDesign, o: { baseUrl: string; vars?: EmailVars }): { html: string; bleed: boolean }[] {
   const base = o.baseUrl.replace(/\/$/, "");
   const s = d.style ?? DEFAULT_EMAIL_STYLE;
-  const c: Ctx = { base, s, full: s.width, inner: s.width - BLOCK_PAD_X * 2, bleed: true };
+  // Lo de dentro de la tarjeta: su ancho menos sus márgenes y su borde (1 px a cada lado).
+  const c: Ctx = { base, s, full: s.width - 2, inner: s.width - BLOCK_PAD_X * 2 - 2, bleed: true };
   return d.blocks
     .map((b) => ({ html: applyVars(block(b, c), o.vars ?? {}, esc), bleed: b.t === "hero" }))
     .filter((p) => p.html);
@@ -309,7 +313,9 @@ export function renderDesignHtml(d: EmailDesign, o: { baseUrl: string; vars?: Em
   const s = d.style ?? DEFAULT_EMAIL_STYLE;
   // La tarjeta de layout(): 520 px menos los márgenes (24 + 28 a cada lado).
   const c: Ctx = { base, s, full: 416, inner: 416, bleed: false };
-  return applyVars(d.blocks.map((b) => block(b, c)).join(""), o.vars ?? {}, esc);
+  const html = applyVars(d.blocks.map((b) => block(b, c)).join(""), o.vars ?? {}, esc);
+  // Con su estilo, el color y la letra del texto son los suyos (como se ven en el editor); sin estilo, los del marco.
+  return d.style && html ? `<div class="bf" style="color:${s.text};font-family:${fontStack(s.bodyFont, "system")}">${html}</div>` : html;
 }
 
 /** El asunto con sus variables (texto plano: no se escapa). */

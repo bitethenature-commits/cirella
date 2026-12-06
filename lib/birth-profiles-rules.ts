@@ -23,7 +23,7 @@ export const BIRTH_RELATION_LABEL: Record<BirthRelation, string> = {
 };
 
 /** Casilla al guardar los datos propios. */
-export const OWN_CONSENT_TEXT = "Guardo estos datos para calcular cartas; puedes borrarlos cuando quieras.";
+export const OWN_CONSENT_TEXT = "Guardo estos datos para calcular cartas y felicitarte el día de tu cumpleaños; puedes borrarlos cuando quieras.";
 /** Casilla al guardar los datos de otra persona. */
 export const OTHER_CONSENT_TEXT = "Tengo permiso de esta persona para guardar sus datos.";
 
