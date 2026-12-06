@@ -46,9 +46,9 @@ import { followsDay15Rule, PAID_SESSION_MAX_NOTICE_DAYS, PAID_SESSION_MIN_NOTICE
 import { DEFAULT_CTA, PRODUCT_TYPES, type ProductType } from "@/lib/types";
 import { productListHref } from "./list-href";
 import { parseProductTestimonials } from "@/lib/product-testimonials";
-import { parsePageTexts, studioKindOf } from "@/lib/product-texts";
+import { parsePageTexts, readOwnCircle, studioKindOf } from "@/lib/product-texts";
 import { deleteCirclePost, syncCirclePost } from "@/lib/circle-post";
-import { applyCircleTemplate, circleMoon, circleTemplate } from "@/lib/circle-template";
+import { applyCircleTemplate, circleMoon, circleTemplate, joinCircleTemplate } from "@/lib/circle-template";
 import { circleTitle, CIRCLE_TITLE_PREFIX_DEFAULT } from "@/lib/circle-title";
 import { nextCircleDate } from "@/lib/circle-next";
 import { MOON_KIND_ICON, moonCircleSky } from "@/lib/moon-circle-sky";
@@ -386,10 +386,17 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
       joinLabel: String(form.get("joinLabel") ?? ""),
       pageTexts: form.get("pageTexts"),
     });
-    // Lo común (su página, su texto en la membresía y sus opiniones) pasa a todos los demás círculos.
-    const others = await applyCircleTemplate(creator.id, product.id);
-    for (const id of others) refresh(id);
-    if (others.length) notes.push(others.length === 1 ? "Lo común también está ya en el otro círculo." : `Lo común también está ya en los otros ${others.length} círculos.`);
+    // Lo común (su página, su texto en la membresía y sus opiniones) pasa a todos los demás círculos que van como
+    // todos. Si va a su aire, lo suyo se queda en él; si vuelve a ir como todos, toma lo común (lib/circle-template.ts).
+    if (moonTexts?.ownCircle) {
+      if (!readOwnCircle(product.pageTexts)) notes.push("Este círculo ya va a su aire: su página, su texto y sus opiniones son solo suyos.");
+    } else if (readOwnCircle(product.pageTexts) && (await joinCircleTemplate(creator.id, product.id))) {
+      notes.push("Este círculo vuelve a ser como todos: ya tiene lo común de los círculos.");
+    } else {
+      const others = await applyCircleTemplate(creator.id, product.id);
+      for (const id of others) refresh(id);
+      if (others.length) notes.push(others.length === 1 ? "Lo común también está ya en el otro círculo." : `Lo común también está ya en los otros ${others.length} círculos.`);
+    }
     revalidatePath("/area/membership", "layout");
   }
   if (product.type === "SESSION" && meetingUrl !== product.meetingUrl) {

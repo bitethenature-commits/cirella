@@ -75,25 +75,61 @@ export type StudioProduct = {
 const ROMAN = ["I", "II", "III", "IV"];
 
 /**
- * En un círculo de la luna, los pasos III, IV y V (su página, su texto en la membresía y sus opiniones) son iguales en
- * todos los círculos: van plegados, porque al crear uno solo se tocan el I y el II. Si se abren y se cambian, al guardar
- * cambian en todos. En lo demás (lecturas, sesiones), los pasos van tal cual.
+ * En un círculo de la luna, los pasos III, IV y V (su página, su texto en la membresía y sus opiniones) son, si no se
+ * dice otra cosa, iguales en todos los círculos: van plegados, porque al crear uno solo se tocan el I y el II, y si se
+ * cambian, al guardar cambian en todos. Arriba se elige «Solo este círculo»: entonces son solo suyos (ni cambian a los
+ * demás ni les llega lo de los demás; lib/circle-template.ts). En lo demás (lecturas, sesiones), los pasos van tal cual.
  */
-function SharedSteps({ on, children }: { on: boolean; children: ReactNode }) {
+function SharedSteps({ on, own, setOwn, wasOwn, children }: { on: boolean; own: boolean; setOwn: (v: boolean) => void; wasOwn: boolean; children: ReactNode }) {
+  const t_ = useT();
+  const [open, setOpen] = useState(wasOwn);
   if (!on) return <>{children}</>;
+  const hint = own
+    ? wasOwn
+      ? "Son solo de este círculo: lo que cambies aquí no toca a los demás, y lo de los demás no llega a este."
+      : "Al guardar, este círculo se queda con lo que ves aquí, solo para él: lo que cambies no toca a los demás, y lo de los demás no llega a este."
+    : wasOwn
+      ? "Al guardar, este círculo toma lo que tienen todos los círculos (su página, su texto y sus opiniones) y deja lo suyo."
+      : "Lo pones una vez para todos: si lo cambias aquí, al guardar cambia en todos los círculos que van como todos.";
   return (
-    <details className="group">
-      <summary className="cp-card mx-auto flex max-w-3xl cursor-pointer list-none items-center gap-4 p-5 transition hover:-translate-y-0.5 [&::-webkit-details-marker]:hidden">
-        <span className="cp-gold text-[1.4rem] leading-none" aria-hidden>✦</span>
-        <span className="min-w-0 flex-1">
-          <span className="cp-display block text-[1.5rem] leading-tight"><Tr s={"Igual en todos los círculos"} /></span>
-          <span className="cp-muted block text-sm"><Tr s={"Pasos III, IV y V: su página, su texto en la membresía y las opiniones. Lo pones una vez; si lo cambias aquí, al guardar cambia en todos los círculos."} /></span>
-        </span>
-        <span className="cp-gold shrink-0 text-sm font-semibold underline underline-offset-4 group-open:hidden"><Tr s={"Abrir"} /></span>
-        <span className="cp-gold hidden shrink-0 text-sm font-semibold underline underline-offset-4 group-open:inline"><Tr s={"Cerrar"} /></span>
-      </summary>
-      <div className="mt-20 space-y-20">{children}</div>
-    </details>
+    <div>
+      <div className="cp-card mx-auto max-w-3xl space-y-4 p-5">
+        <div className="flex items-start gap-4">
+          <span className="cp-gold mt-1 text-[1.4rem] leading-none" aria-hidden>✦</span>
+          <div className="min-w-0 flex-1">
+            <p className="cp-display text-[1.5rem] leading-tight"><Tr s={"Pasos III, IV y V"} /></p>
+            <p className="cp-muted text-sm"><Tr s={"Su página, su texto en la membresía y las opiniones."} /></p>
+          </div>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="cp-gold shrink-0 text-sm font-semibold underline underline-offset-4">
+            <Tr s={open ? "Cerrar" : "Abrir"} />
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t_("Cómo van los pasos III, IV y V")}>
+          {(
+            [
+              [false, "Como todos los círculos"],
+              [true, "Solo este círculo"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={own === v}
+              onClick={() => {
+                setOwn(v);
+                if (v) setOpen(true);
+              }}
+              className={`rounded-full border px-3.5 py-1.5 text-sm transition ${own === v ? "border-[var(--c-gold)] text-[var(--c-gold)]" : "cp-muted border-[color-mix(in_oklab,var(--c-gold)_25%,transparent)] hover:border-[var(--c-gold)]"}`}
+            >
+              <Tr s={label} />
+            </button>
+          ))}
+        </div>
+        <p className="cp-muted text-sm"><Tr s={hint} /></p>
+      </div>
+      {open && <div className="mt-20 space-y-20">{children}</div>}
+    </div>
   );
 }
 
@@ -220,6 +256,8 @@ export function ReadingStudio({
   };
   // Su título se escribe solo: lo de delante (igual en todos los círculos) y su luna (lib/circle-title.ts).
   const [prefix, setPrefix] = useState(product.texts.titlePrefix ?? CIRCLE_TITLE_PREFIX_DEFAULT);
+  // Círculo de la luna: «Solo este círculo» (sus pasos III, IV y V, solo suyos) o como todos (lib/circle-template.ts).
+  const [ownCircle, setOwnCircle] = useState(!!product.texts.ownCircle);
   const shownTitle = moonMode ? circleTitle(prefix, { phase: moonPhase, sign: moonSign }) : title;
   const moonLine = moonTitle({ phase: moonPhase, sign: moonSign });
   const chosenSky = moonSkyFor(moonPhase, moonSign, moonText, eventDate ? new Date(`${eventDate}T${eventTime || "19:00"}:00`) : null);
@@ -326,7 +364,7 @@ export function ReadingStudio({
           <input type="hidden" name="joinLabel" value={joinLabel} />
         </>
       )}
-      <input type="hidden" name="pageTexts" value={JSON.stringify({ perks, icons, steps, cardCta, ...(moonMode ? { moon: { phase: moonPhase, sign: moonSign, phrase: moonText.trim() === moonPhrase(moonPhase, moonSign) ? "" : moonText.trim() }, titlePrefix: prefix.trim() } : {}) })} />
+      <input type="hidden" name="pageTexts" value={JSON.stringify({ perks, icons, steps, cardCta, ...(moonMode ? { moon: { phase: moonPhase, sign: moonSign, phrase: moonText.trim() === moonPhrase(moonPhase, moonSign) ? "" : moonText.trim() }, titlePrefix: prefix.trim(), ...(ownCircle ? { ownCircle: true } : {}) } : {}) })} />
       {kind !== "reading" && (
         <>
           <input type="hidden" name="groupSession" value={circle ? "on" : ""} />
@@ -517,7 +555,7 @@ export function ReadingStudio({
             )}
 
             {/* III, IV y V: en un círculo de la luna, iguales en todos (lib/circle-template.ts), plegados. */}
-            <SharedSteps on={moonMode}>
+            <SharedSteps on={moonMode} own={ownCircle} setOwn={setOwnCircle} wasOwn={!!product.texts.ownCircle}>
             {/* III · La ficha */}
             <Step
               n={3}
@@ -549,7 +587,7 @@ export function ReadingStudio({
                   </div>
                   {moonMode ? (
                     <div className="relative z-[2] mt-5">
-                      <input value={prefix} onChange={(e) => setPrefix(e.target.value.slice(0, CIRCLE_TITLE_PREFIX_MAX))} placeholder={CIRCLE_TITLE_PREFIX_DEFAULT} className={`cp-display cp-thin w-full px-1 text-[2.5rem] leading-[1.05] ${inline}`} aria-label={t("El principio del título, igual en todos los círculos")} />
+                      <input value={prefix} onChange={(e) => setPrefix(e.target.value.slice(0, CIRCLE_TITLE_PREFIX_MAX))} placeholder={CIRCLE_TITLE_PREFIX_DEFAULT} className={`cp-display cp-thin w-full px-1 text-[2.5rem] leading-[1.05] ${inline}`} aria-label={t(ownCircle ? "El principio del título" : "El principio del título, igual en todos los círculos")} />
                       <p className="cp-display cp-gold mt-1 px-1 text-[1.7rem] leading-tight">· {moonLine}</p>
                       <p className="cp-muted mt-1 px-1 text-xs"><Tr s={"Lo de después del punto se pone solo: es la luna del paso II."} /></p>
                     </div>
@@ -715,7 +753,7 @@ export function ReadingStudio({
                         value={prefix}
                         onChange={(e) => setPrefix(e.target.value.slice(0, CIRCLE_TITLE_PREFIX_MAX))}
                         placeholder={CIRCLE_TITLE_PREFIX_DEFAULT}
-                        aria-label={t("El principio del título, igual en todos los círculos")}
+                        aria-label={t(ownCircle ? "El principio del título" : "El principio del título, igual en todos los círculos")}
                         className={`vip-gold display mx-auto mt-3 block w-full max-w-2xl px-2 text-center text-[2.3rem] leading-[1.05] sm:text-[3rem] ${inline}`}
                       />
                       <p className="vip-gold display mt-1 text-[1.6rem] leading-tight sm:text-[2rem]">· {moonLine}</p>

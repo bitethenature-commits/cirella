@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { circleTitle, readTitlePrefix } from "./circle-title";
 import { prisma } from "./db";
 import { moonCircleSky } from "./moon-circle-sky";
-import { readMoonChoice, type MoonChoice } from "./product-texts";
+import { readMoonChoice, readOwnCircle, type MoonChoice } from "./product-texts";
 
 /**
  * Lo que es igual en todos los círculos de la luna: su página (el texto breve, lo que incluye, las frases, los pasos,
@@ -12,6 +12,9 @@ import { readMoonChoice, type MoonChoice } from "./product-texts";
  *
  * Al guardar un círculo, lo común se copia a todos los demás (también a los que ya existen) y el título de cada uno se
  * vuelve a escribir con su propia luna. Un círculo nuevo nace con lo común del último que se guardó.
+ *
+ * Un círculo puede ir «a su aire» (pageTexts.ownCircle): entonces lo suyo es solo suyo; ni se copia a los demás ni le
+ * llega lo de los demás. Si vuelve a ir como todos, al guardar toma lo común.
  */
 
 const SHARED_SELECT = {
@@ -45,21 +48,14 @@ function sharedTexts(v: Prisma.JsonValue): Record<string, unknown> {
   return out;
 }
 
-/**
- * Copia lo común del círculo `fromId` a todos los demás círculos de la luna de la creadora (y a sus publicaciones en
- * la membresía de los círculos). Devuelve los que ha cambiado.
- */
-export async function applyCircleTemplate(creatorId: string, fromId: string): Promise<string[]> {
+/** Copia lo común del círculo `fromId` a los círculos `targets` (y a sus publicaciones en la membresía de los círculos). */
+async function copyShared(creatorId: string, fromId: string, targets: CircleRow[]) {
   const from = await prisma.product.findFirst({ where: { id: fromId, creatorId }, select: { ...SHARED_SELECT } });
-  if (!from) return [];
+  if (!from) return false;
   const post = await prisma.membershipPost.findFirst({ where: { circleProductId: fromId }, select: { body: true, joinLabel: true } });
-  const others: CircleRow[] = await prisma.product.findMany({
-    where: { creatorId, type: "SESSION", moonCircle: true, id: { not: fromId }, status: { not: "ARCHIVED" } },
-    select: { id: true, pageTexts: true, eventStartAt: true },
-  });
   const prefix = readTitlePrefix(from.pageTexts);
   const texts = sharedTexts(from.pageTexts);
-  for (const c of others) {
+  for (const c of targets) {
     const title = circleTitle(prefix, circleMoon(c));
     await prisma.product.update({
       where: { id: c.id },
@@ -80,16 +76,46 @@ export async function applyCircleTemplate(creatorId: string, fromId: string): Pr
       data: { title, ...(post ? { body: post.body, joinLabel: post.joinLabel } : {}) },
     });
   }
+  return true;
+}
+
+/** Los círculos de la luna que van como todos (no a su aire), del más reciente al más antiguo. */
+async function commonCircles(creatorId: string, exceptId?: string) {
+  const rows = await prisma.product.findMany({
+    where: { creatorId, type: "SESSION", moonCircle: true, status: { not: "ARCHIVED" }, ...(exceptId ? { id: { not: exceptId } } : {}) },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, pageTexts: true, eventStartAt: true },
+  });
+  return rows.filter((c) => !readOwnCircle(c.pageTexts));
+}
+
+/**
+ * Copia lo común del círculo `fromId` a todos los demás círculos de la luna de la creadora que van como todos. Si
+ * `fromId` va a su aire, no copia nada. Devuelve los que ha cambiado.
+ */
+export async function applyCircleTemplate(creatorId: string, fromId: string): Promise<string[]> {
+  const from = await prisma.product.findFirst({ where: { id: fromId, creatorId }, select: { pageTexts: true } });
+  if (!from || readOwnCircle(from.pageTexts)) return [];
+  const others = await commonCircles(creatorId, fromId);
+  await copyShared(creatorId, fromId, others);
   return others.map((c) => c.id);
 }
 
-/** Lo común para un círculo nuevo: el del último círculo que se guardó (o null si es el primero). */
+/**
+ * Un círculo que iba a su aire y vuelve a ir como todos: toma lo común del último círculo que va como todos. Si no
+ * hay ninguno, devuelve false (lo suyo pasa a ser lo común).
+ */
+export async function joinCircleTemplate(creatorId: string, id: string): Promise<boolean> {
+  const [source] = await commonCircles(creatorId, id);
+  const self = await prisma.product.findFirst({ where: { id, creatorId }, select: { id: true, pageTexts: true, eventStartAt: true } });
+  if (!source || !self) return false;
+  return copyShared(creatorId, source.id, [self]);
+}
+
+/** Lo común para un círculo nuevo: el del último círculo que va como todos (o null si no hay ninguno). */
 export async function circleTemplate(creatorId: string, exceptId?: string) {
-  const last = await prisma.product.findFirst({
-    where: { creatorId, type: "SESSION", moonCircle: true, status: { not: "ARCHIVED" }, ...(exceptId ? { id: { not: exceptId } } : {}) },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, ...SHARED_SELECT },
-  });
+  const [common] = await commonCircles(creatorId, exceptId);
+  const last = common ? await prisma.product.findFirst({ where: { id: common.id, creatorId }, select: { id: true, ...SHARED_SELECT } }) : null;
   if (!last) return null;
   const post = await prisma.membershipPost.findFirst({ where: { circleProductId: last.id }, select: { body: true, joinLabel: true } });
   return {

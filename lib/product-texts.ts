@@ -7,8 +7,17 @@
 export type StudioKind = "reading" | "session" | "circle";
 /** La luna de un círculo elegida a mano: nueva, llena o eclipse, su signo y su frase (lib/moon-circle-sky.ts). */
 export type MoonChoice = { phase: "new" | "full" | "eclipse"; sign: string; phrase: string };
-/** `titlePrefix` (solo círculos de la luna): lo de delante de su título, igual en todos (lib/circle-title.ts). */
-export type PageTexts = { perks: string[]; icons: string[]; steps: string[]; cardCta: string; moon?: MoonChoice | null; titlePrefix?: string };
+/**
+ * `titlePrefix` (solo círculos de la luna): lo de delante de su título, igual en todos (lib/circle-title.ts).
+ * `ownCircle` (solo círculos de la luna): su página, su texto en la membresía y sus opiniones son solo suyos, no los
+ * de todos los círculos (lib/circle-template.ts).
+ */
+export type PageTexts = { perks: string[]; icons: string[]; steps: string[]; cardCta: string; moon?: MoonChoice | null; titlePrefix?: string; ownCircle?: boolean };
+
+/** ¿Este círculo de la luna va a su aire (no como todos los círculos)? */
+export function readOwnCircle(v: unknown): boolean {
+  return !!v && typeof v === "object" && (v as Record<string, unknown>).ownCircle === true;
+}
 
 const ZODIAC = ["Aries", "Tauro", "Géminis", "Cáncer", "Leo", "Virgo", "Libra", "Escorpio", "Sagitario", "Capricornio", "Acuario", "Piscis"];
 
@@ -96,7 +105,7 @@ export function parsePageTexts(raw: FormDataEntryValue | null, kind: StudioKind)
     const r = readPageTexts(v, kind);
     const d = defaultPageTexts(kind);
     const prefix = kind === "circle" && v && typeof v.titlePrefix === "string" ? v.titlePrefix.trim().slice(0, 60) : "";
-    return { perks: r.perks ?? d.perks, icons: r.icons ?? d.icons, steps: r.steps ?? d.steps, cardCta: r.cardCta ?? d.cardCta, moon: kind === "circle" ? readMoonChoice(v) : null, ...(prefix ? { titlePrefix: prefix } : {}) };
+    return { perks: r.perks ?? d.perks, icons: r.icons ?? d.icons, steps: r.steps ?? d.steps, cardCta: r.cardCta ?? d.cardCta, moon: kind === "circle" ? readMoonChoice(v) : null, ...(prefix ? { titlePrefix: prefix } : {}), ...(kind === "circle" && readOwnCircle(v) ? { ownCircle: true } : {}) };
   } catch {
     return null;
   }
