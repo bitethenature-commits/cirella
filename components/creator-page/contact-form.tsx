@@ -1,0 +1,127 @@
+"use client";
+
+import { Loader2, Mail, Send } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useCreatorBranding, usePersonalMode } from "./branding-context";
+import { SiteText } from "./site-text";
+import { sendContactMessage, type ContactState } from "./contact-actions";
+import { Tr, useT } from "@/lib/i18n/client";
+
+/**
+ * «Escríbeme» de sus páginas (un botón de un bloque que lleva a un email): en lugar de abrir el programa de correo,
+ * abre aquí mismo una carta con nombre, email y mensaje que le llega a ella por email (contact-actions.ts). Al
+ * enviarla, las gracias en su sitio. `look`: el botón dorado de las páginas sin cajas o el sencillo de las cajas.
+ */
+export function ContactForm({ username, label, look, page }: { username: string; label: string; look: "sacred" | "ghost"; page?: string }) {
+  const t = useT();
+  const branding = useCreatorBranding();
+  const personal = usePersonalMode();
+  const texts = branding?.config.texts;
+  const owner = branding?.config.displayName ?? "";
+  const first = owner.trim().split(/\s+/)[0] || owner;
+  const [open, setOpen] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const [state, action, pending] = useActionState<ContactState, FormData>(sendContactMessage, undefined);
+  const box = useRef<HTMLDivElement>(null);
+  const legalHref = `${personal ? "/legal" : `/${username}/legal`}#privacidad`;
+
+  // Al abrirla, la carta a la vista y el cursor en el nombre.
+  useEffect(() => {
+    if (!open) return;
+    box.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    box.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus({ preventScroll: true });
+  }, [open]);
+
+  if (state?.sent)
+    return (
+      <div className="cp-letter mx-auto mt-8 max-w-lg px-6 py-10 text-center" role="status" data-contact-sent>
+        <p className="cp-eyebrow"><SiteText texts={texts} k="pg.sent.eyebrow" /></p>
+        <p className="cp-display mt-3 text-[2rem] leading-tight"><SiteText texts={texts} k="pg.contact.sentTitle" vars={{ nombre: state.sent.name.split(/\s+/)[0] }} /></p>
+        <p className="cp-muted mx-auto mt-3 max-w-sm leading-relaxed"><SiteText texts={texts} k="pg.contact.sentText" />{" "}<strong style={{ color: "var(--c-text)" }}>{state.sent.email}</strong>.</p>
+        <p className="cp-letter-greeting mt-5"><SiteText texts={texts} k="pg.request.signoff" />{" "}<Tr s={first} /></p>
+        <p className="cp-faint mt-5 text-xs"><SiteText texts={texts} k="pg.sent.spam" /></p>
+      </div>
+    );
+
+  return (
+    <>
+      {!open && (
+        <div className={look === "sacred" ? "mt-8 flex justify-center" : ""}>
+          <button type="button" onClick={() => setOpen(true)} aria-expanded={false} className={look === "sacred" ? "cp-sacred-btn" : "cp-btn-ghost mt-5"}>
+            {look === "sacred" ? (
+              <span className="cp-sacred-label">
+                <Mail className="h-5 w-5" strokeWidth={1.3} />
+                <Tr s={label} />
+              </span>
+            ) : (
+              <>
+                <Mail className="h-4 w-4 opacity-70" />
+                <Tr s={label} />
+              </>
+            )}
+          </button>
+        </div>
+      )}
+      {open && (
+        <div ref={box} className="mx-auto mt-8 max-w-lg text-left" data-contact-form>
+          <form action={action} className="space-y-4">
+            <input type="hidden" name="username" value={username} />
+            {page && <input type="hidden" name="page" value={page} />}
+            {/* Solo para robots: escondido para las personas. */}
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-px w-px opacity-0" />
+            <section className="cp-letter space-y-6 px-5 py-7 sm:px-8">
+              <div>
+                {/* Sin «Querida…»: cada una escribe como quiere. */}
+                <label htmlFor="contact-message" className="block"><span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu mensaje"} /></span></label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  required
+                  rows={5}
+                  maxLength={3000}
+                  className="cp-letter-text mt-2"
+                  placeholder={t("Cuéntame en qué momento estás y en qué te puedo acompañar…")}
+                />
+              </div>
+              <div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu nombre"} /></span>
+                    <input name="name" required minLength={2} maxLength={80} autoComplete="name" className="cp-letter-field" placeholder={t("Cómo te llamas")} />
+                  </label>
+                  <label className="block">
+                    <span className="cp-faint text-[0.7rem] uppercase tracking-[0.18em]"><Tr s={"Tu email"} /></span>
+                    <input name="email" type="email" required autoComplete="email" className="cp-letter-field" placeholder={t("Donde te respondo")} />
+                  </label>
+                </div>
+              </div>
+            </section>
+            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 px-1 py-1 text-xs leading-relaxed" style={{ color: "var(--c-muted)" }}>
+              <input type="checkbox" name="privacy" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--c-accent)]" />
+              <span><Tr s={"Acepto que"} />{" "}{owner}{" "}<Tr s={"use mis datos para responder a este mensaje."} />{" "}
+                <a href={legalHref} target="_blank" rel="noopener" className="underline underline-offset-2" style={{ color: "var(--c-text)" }}><Tr s={"Privacidad"} /></a>
+              </span>
+            </label>
+            {state?.error && (
+              <p role="alert" className="rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "#e8b4ab", background: "color-mix(in oklab, #e05a47 12%, transparent)" }}>
+                <Tr s={state.error} />
+              </p>
+            )}
+            <button type="submit" disabled={pending || !privacy} className="cp-btn h-14 w-full text-base disabled:opacity-60">
+              {pending ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />{" "}<Tr s={"Enviando tu mensaje…"} />
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />{" "}<SiteText texts={texts} k="pg.contact.send" vars={{ nombre: first }} />
+                </>
+              )}
+            </button>
+            {!privacy && <p className="cp-faint text-center text-xs"><Tr s={"Marca la casilla de privacidad para poder enviarlo."} /></p>}
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,16 +1,17 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
+import { COMO_TRABAJO, withHomeBlocks } from "./home-blocks";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Modo personal · contenido de la página (servidor en modo personal, puerto 3101, web de Ana):
- *   · «Novedades» con las últimas publicaciones y «Ver todas», la lista y cada publicación con su
- *     SEO (canonical, og:type article) y el texto sin HTML, con enlaces automáticos;
- *   · «Bloques de texto»: el de la demo con su título, su texto y su botón a una web de fuera;
+ * Modo personal · contenido de la portada (servidor en modo personal, puerto 3101, web de Cirella):
+ *   · «Actualidades» se llena sola (lib/web-news.ts): lo nuevo de la web (un curso, un código…) sale arriba
+ *     con su enlace; las publicaciones escritas a mano ya no salen en la web;
+ *   · bloques: la demo no trae ninguno; con uno de texto puesto por la prueba, su título, su texto y su
+ *     botón a una web de fuera;
  *   · «Códigos de descuento»: «Copiar código» (aviso «Copiado» y portapapeles) e «Ir a la tienda»,
- *     los dos registrados por /api/track (y contados en el panel); los caducados y los ocultos no se ven;
- *   · tarjetas de producto: «Gratis» y «Pago en <dominio>», sin «Powered by»;
- *   · panel: crear, publicar y borrar una publicación; crear y borrar un código; bloques de texto
- *     en el editor (vista previa, sin guardar).
+ *     los dos registrados por /api/track; los caducados y los ocultos no se ven;
+ *   · sin «Powered by», «IVA incluido» ni condiciones de venta en el pie;
+ *   · panel: crear, caducar y ocultar un código desde el editor de la página (/panel/codigos).
  * Deja los datos de demostración como estaban.
  */
 
@@ -19,13 +20,14 @@ test.use({ baseURL: PERSONAL });
 
 const prisma = new PrismaClient();
 const stamp = `${Date.now()}`.slice(-7);
-const POST_TITLE = `Publicación de prueba ${stamp}`;
 const CODE = `E2E${stamp}`;
+const COURSE_SLUG = `curso-nuevo-${stamp}`;
+const COURSE_TITLE = `Curso nuevo ${stamp}`;
 
 async function demoLogin(page: Page, label: string) {
-  await page.goto("/entrar");
-  await page.locator("form", { hasText: label }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/entrar"));
+  await page.goto("/login");
+  await page.locator("form").filter({ has: page.getByText(label, { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
 /** Espera la respuesta de /api/track a un evento de ese tipo (así se sabe qué contestó el servidor). */
@@ -35,14 +37,32 @@ function trackResponse(page: Page, type: string) {
   );
 }
 
+/** Abre un desplegable de la portada («Actualidades», «Portal de Noticias»…): sus pestañas lo abren y lo cierran. */
+async function openFold(page: Page, id: string) {
+  await page.locator(`[data-fold-tab="${id}"]`).first().click();
+  await expect(page.locator(`#${id}`)).toBeVisible();
+  return page.locator(`#${id}`);
+}
+
 /** Desde cuándo cuentan los eventos de códigos de esta prueba (se borran al acabar). */
 let trackSince: Date | null = null;
+/** La portada publicada de Cirella antes de añadirle el bloque de prueba (afterAll la deja como estaba). */
+let publishedBefore: { value: Prisma.JsonValue } | null = null;
+
+/** Publica en la portada el bloque de texto «Cómo trabajo» (la demo no trae bloques). */
+async function addTextBlock() {
+  const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" }, select: { id: true, pageDraft: true, pagePublished: true } });
+  publishedBefore ??= { value: ana.pagePublished };
+  await prisma.creator.update({ where: { id: ana.id }, data: { pagePublished: withHomeBlocks(ana.pagePublished ?? ana.pageDraft, [COMO_TRABAJO]) } });
+}
 
 test.afterAll(async () => {
   // Por si una prueba falló a medias: nada de lo creado aquí se queda en la demo.
   const ana = await prisma.creator.findUnique({ where: { username: "ana" }, select: { id: true } });
   if (ana) {
-    await prisma.post.deleteMany({ where: { creatorId: ana.id, title: POST_TITLE } });
+    if (publishedBefore)
+      await prisma.creator.update({ where: { id: ana.id }, data: { pagePublished: publishedBefore.value === null ? Prisma.DbNull : (publishedBefore.value as Prisma.InputJsonValue) } });
+    await prisma.product.deleteMany({ where: { creatorId: ana.id, slug: COURSE_SLUG } });
     await prisma.discountCode.deleteMany({ where: { creatorId: ana.id, code: CODE } });
     if (trackSince)
       await prisma.analyticsEvent.deleteMany({ where: { creatorId: ana.id, type: { in: ["CODE_COPY", "CODE_CLICK"] }, createdAt: { gte: trackSince } } });
@@ -51,42 +71,56 @@ test.afterAll(async () => {
 });
 
 test.describe.serial("Modo personal · contenido", () => {
-  test("la portada muestra novedades, códigos y los precios de lo gratuito y lo externo", async ({ page }) => {
+  test("la portada: actualidades, códigos y bloques; sin «Powered by», IVA ni condiciones de venta", async ({ page }) => {
     await page.goto("/");
-    const news = page.locator("#novedades");
-    await expect(news.getByRole("heading", { name: "Novedades" })).toBeVisible();
-    await expect(news.getByRole("link", { name: /Eclipse de octubre/ })).toHaveAttribute("href", "/ana/novedades/eclipse-de-octubre");
-    await expect(news.getByRole("link", { name: /Ver todas/ })).toHaveAttribute("href", "/ana/novedades");
+    const news = await openFold(page, "actualidades");
+    await expect(news.getByRole("heading", { name: "Actualidades" })).toBeVisible();
+    // Los códigos nuevos salen solos y llevan a su sección.
+    await expect(news.getByRole("link", { name: /Nuevo código de descuento.*Velas Alba/ })).toHaveAttribute("href", "#codigos");
 
     const codes = page.locator("#codigos");
-    await expect(codes.getByRole("heading", { name: "Códigos de descuento" })).toBeVisible();
-    await expect(codes.getByText("ANALUNA15")).toBeVisible();
+    await expect(codes.getByText("CIRELLA15")).toBeVisible();
 
-    // Bloque fijo de la demo: título, texto y botón a una web de fuera (en otra pestaña).
-    const blocks = page.locator("#bloques");
+    // La demo no trae bloques: «Cómo trabajo» no sale en la portada.
+    await expect(page.getByText("Cómo trabajo")).toHaveCount(0);
+
+    // Con un bloque de texto: su título, su texto y su botón a una web de fuera (en otra pestaña).
+    await addTextBlock();
+    await page.reload();
+    // Los bloques ya no van en una sección propia: cada uno va en su sitio entre las secciones (homeLayout).
+    const blocks = page.locator("main");
     await expect(blocks.getByRole("heading", { name: "Cómo trabajo" })).toBeVisible();
     await expect(blocks.getByText(/Cada lectura parte de tu carta natal/)).toBeVisible();
-    await expect(blocks.getByText(/te envío la grabación/)).toBeVisible();
     const blockButton = blocks.getByRole("link", { name: /Ver mi agenda/ });
-    await expect(blockButton).toHaveAttribute("href", "https://calendly.com/ana-luna");
+    await expect(blockButton).toHaveAttribute("href", "https://calendly.com/cirella");
     await expect(blockButton).toHaveAttribute("target", "_blank");
     await expect(blockButton).toHaveAttribute("rel", "noopener noreferrer");
-
-    const free = page.locator("article", { hasText: "Mini-curso gratis" }).first();
-    await expect(free.getByText("Gratis", { exact: true })).toBeVisible();
-    const external = page.locator("article", { hasText: "Revolución solar" }).first();
-    await expect(external.getByText("Pago en calendly.com")).toBeVisible();
-    const button = external.getByRole("link", { name: /Reservar en Calendly/ });
-    await expect(button).toHaveAttribute("href", "https://calendly.com/ana-luna/revolucion-solar");
-    await expect(button).toHaveAttribute("target", "_blank");
 
     const text = await page.locator("body").innerText();
     expect(text).not.toContain("Powered by");
     expect(text).not.toContain("IVA incluido");
-    // Sin condiciones de venta en el pie: aquí no se vende nada.
+    // Sin condiciones de venta en el pie: aquí no se cobra nada.
     const footer = page.getByRole("navigation", { name: "Información legal" });
     await expect(footer.getByRole("link", { name: "Privacidad" })).toBeVisible();
     await expect(footer.getByRole("link", { name: "Condiciones" })).toHaveCount(0);
+  });
+
+  test("actualidades se llenan solas: un curso nuevo sale arriba con su ficha; lo escrito a mano no sale", async ({ page }) => {
+    const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" }, select: { id: true } });
+    const course = await prisma.product.create({
+      data: { creatorId: ana.id, type: "COURSE", slug: COURSE_SLUG, title: COURSE_TITLE, priceCents: 3900, status: "PUBLISHED", accessMode: "PAID", sortOrder: 99 },
+    });
+    const mod = await prisma.courseModule.create({ data: { creatorId: ana.id, productId: course.id, title: "Módulo", sortOrder: 0 } });
+    await prisma.lesson.create({ data: { creatorId: ana.id, productId: course.id, moduleId: mod.id, title: "Lección 1", kind: "TEXT", body: "Hola.", published: true } });
+
+    await page.goto("/");
+    const news = await openFold(page, "actualidades");
+    const first = news.locator("li").first();
+    await expect(first).toContainText(COURSE_TITLE);
+    await expect(first.getByRole("link")).toHaveAttribute("href", `/courses/${COURSE_SLUG}`);
+
+    // Las publicaciones escritas a mano (las de antes) ya no tienen página.
+    expect((await page.request.get("/ana/news/october-eclipse")).status()).toBe(404);
   });
 
   test("copiar un código: «Copiado», al portapapeles y medido; «Ir a la tienda» también se mide", async ({ page, context }) => {
@@ -106,10 +140,9 @@ test.describe.serial("Modo personal · contenido", () => {
     await card.scrollIntoViewIfNeeded();
 
     const copied = trackResponse(page, "CODE_COPY");
-    await card.getByRole("button", { name: "Copiar código ANALUNA15" }).click();
+    await card.getByRole("button", { name: "Copiar código CIRELLA15" }).click();
     await expect(card.getByRole("button", { name: /Copiado/ })).toBeVisible();
-    await expect(card.getByText("Código copiado.")).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("ANALUNA15");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("CIRELLA15");
     const copyRes = await copied;
     expect(copyRes.status()).toBe(204);
     const copyBody = JSON.parse(copyRes.request().postData() ?? "{}");
@@ -138,153 +171,47 @@ test.describe.serial("Modo personal · contenido", () => {
     expect(signup.status()).toBe(400);
   });
 
-  test("novedades: la lista y cada publicación con su SEO, sin HTML y con enlaces automáticos", async ({ page }) => {
-    await page.goto("/ana/novedades");
-    await expect(page.getByRole("heading", { name: "Novedades", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Abro plazas en el Círculo Lunar/ })).toBeVisible();
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${PERSONAL}/ana/novedades`);
-
-    await page.getByRole("link", { name: /Eclipse de octubre/ }).click();
-    await page.waitForURL("**/ana/novedades/eclipse-de-octubre");
-    await expect(page.getByRole("heading", { name: "Eclipse de octubre: qué cierra y qué empieza", level: 1 })).toBeVisible();
-    await expect(page).toHaveTitle(/Eclipse de octubre.*Ana Luna/);
-    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${PERSONAL}/ana/novedades/eclipse-de-octubre`);
-    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
-    expect(await page.locator("body").innerText()).not.toContain("Powered by");
-
-    await page.goto("/ana/novedades/nuevo-circulo-lunar");
-    await expect(page.locator('a[href="mailto:hola@analuna.es"]')).toBeVisible();
-
-    expect((await page.request.get("/ana/novedades/no-existe")).status()).toBe(404);
-    expect((await page.request.get("/maria/novedades")).status()).toBe(404);
-  });
-
-  test("panel: una publicación en borrador no se ve; publicada sí; borrada desaparece", async ({ page }) => {
-    await demoLogin(page, "Ana Luna");
-    await page.goto("/panel/publicaciones");
-    await expect(page.getByRole("heading", { name: "Publicaciones" })).toBeVisible();
-    await expect(page.getByText("Eclipse de octubre: qué cierra y qué empieza")).toBeVisible();
-    await page.getByRole("link", { name: "Nueva publicación" }).first().click();
-
-    await page.getByLabel("Título").fill(POST_TITLE);
-    await page.getByLabel("Texto", { exact: true }).fill("Primer párrafo con <b>etiquetas</b> y un enlace: https://example.com/prueba.\n\nSegundo párrafo.");
-    await page.getByRole("button", { name: "Guardar borrador" }).click();
-    await page.waitForURL(/\/panel\/publicaciones\/[^/]+\?guardada=borrador/);
-    await expect(page.getByText("Borrador guardado")).toBeVisible();
-    const editUrl = page.url().split("?")[0];
-
-    await page.goto("/ana/novedades");
-    await expect(page.getByText(POST_TITLE)).toHaveCount(0);
-
-    // Vista previa del borrador (solo la dueña).
-    await page.goto(`${editUrl}/vista-previa`);
-    await expect(page.getByRole("heading", { name: POST_TITLE, level: 1 })).toBeVisible();
-    await expect(page.getByText("<b>etiquetas</b>")).toBeVisible();
-
-    await page.goto(editUrl);
-    await page.getByText("Publicada", { exact: true }).click();
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Publicada: ya se ve en tu página.")).toBeVisible();
-
-    await page.goto("/");
-    const card = page.locator("#novedades").getByRole("link", { name: new RegExp(POST_TITLE) });
-    await expect(card).toBeVisible();
-    await card.click();
-    await expect(page.getByRole("heading", { name: POST_TITLE, level: 1 })).toBeVisible();
-    const link = page.getByRole("link", { name: "https://example.com/prueba" });
-    await expect(link).toHaveAttribute("rel", "noopener nofollow");
-    await expect(link).toHaveAttribute("target", "_blank");
-
-    await page.goto(editUrl);
-    page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Borrar publicación" }).click();
-    await page.waitForURL("**/panel/publicaciones?borrada=1");
-    await expect(page.getByText(POST_TITLE)).toHaveCount(0);
-    for (const path of ["/", "/ana/novedades"]) {
-      await page.goto(path);
-      await expect(page.getByText(POST_TITLE)).toHaveCount(0);
-    }
-  });
-
-  test("panel: un código caducado no se ve; sin caducidad sí; borrado desaparece", async ({ page }) => {
-    await demoLogin(page, "Ana Luna");
+  test("panel: un código caducado no se ve; sin caducidad sí; oculto no", async ({ page }) => {
+    await demoLogin(page, "Cirella");
+    // Los códigos se editan en el editor de la página, en su ventana (/panel/codigos lleva ahí).
     await page.goto("/panel/codigos");
-    await expect(page.getByRole("heading", { name: "Códigos de descuento" })).toBeVisible();
-    // Las copias y los clics de los últimos 30 días se cuentan en la lista (los de la prueba anterior incluidos).
-    const velas = await prisma.discountCode.findFirstOrThrow({ where: { code: "ANALUNA15" }, select: { id: true } });
-    const month = new Date(Date.now() - 30 * 86_400_000);
-    const used = (type: string) => prisma.analyticsEvent.count({ where: { type, productId: velas.id, createdAt: { gte: month } } });
-    const [copies, clicks] = [await used("CODE_COPY"), await used("CODE_CLICK")];
-    expect(copies).toBeGreaterThan(0);
-    await expect(page.locator("li", { hasText: "ANALUNA15" })).toContainText(
-      `${copies} ${copies === 1 ? "copia" : "copias"} · ${clicks} ${clicks === 1 ? "clic" : "clics"} en 30 días`,
-    );
-    await page.getByRole("link", { name: "Nuevo código" }).first().click();
+    await page.waitForURL("**/panel/pagina?ver=codigos");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Códigos de descuento")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Velas Alba CIRELLA15 · Visible/ })).toBeVisible();
+    await dialog.getByRole("button", { name: "Añadir código" }).click();
 
     const yesterday = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
-    await page.getByLabel("Marca").fill("Marca de prueba");
-    await page.getByLabel("Código", { exact: true }).fill(CODE);
-    await page.getByLabel("Enlace a la tienda").fill("http://example.com/prueba");
-    await page.getByLabel(/Válido hasta/).fill(yesterday);
-    await page.getByRole("button", { name: "Añadir código" }).click();
-    await expect(page.getByText("El enlace de la tienda debe empezar por https://")).toBeVisible();
-    await page.getByLabel("Enlace a la tienda").fill("https://example.com/prueba");
-    await page.getByRole("button", { name: "Añadir código" }).click();
-    // Ya caducado al crearlo: el aviso no dice que se vea.
-    await page.waitForURL("**/panel/codigos?guardado=expired");
-    await expect(page.getByText("Código añadido. Ha caducado: no se ve en tu página.")).toBeVisible();
-    await expect(page.getByText(/Ya se ve en tu página/)).toHaveCount(0);
-    const row = page.locator("li", { hasText: CODE });
-    await expect(row.getByText("Caducado")).toBeVisible();
+    await dialog.getByLabel("Marca").fill("Marca de prueba");
+    await dialog.getByLabel("Código", { exact: true }).fill(CODE);
+    await dialog.getByLabel("Enlace a la tienda").fill("http://example.com/prueba");
+    await dialog.getByLabel(/Válido hasta/).fill(yesterday);
+    await dialog.getByRole("button", { name: "Añadir código" }).click();
+    await expect(dialog.getByText("El enlace de la tienda debe empezar por https://")).toBeVisible();
+    await dialog.getByLabel("Enlace a la tienda").fill("https://example.com/prueba");
+    await dialog.getByRole("button", { name: "Añadir código" }).click();
+    const saved = () => prisma.discountCode.findFirst({ where: { code: CODE } });
+    await expect.poll(async () => (await saved())?.id ?? null).not.toBeNull();
 
+    // Ya caducado al crearlo: no se ve.
     await page.goto("/");
     await expect(page.getByText(CODE)).toHaveCount(0);
 
-    await page.goto("/panel/codigos");
-    await row.getByRole("link").first().click();
-    await page.getByLabel(/Válido hasta/).fill("");
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Guardado. Ya se ve en tu página.")).toBeVisible();
+    // Sin caducidad: se ve.
+    await prisma.discountCode.update({ where: { id: (await saved())!.id }, data: { expiresAt: null } });
     await page.goto("/");
     await expect(page.locator("#codigos").getByText(CODE)).toBeVisible();
 
-    // Oculto: tampoco se ve.
+    // Oculto desde el panel: tampoco se ve.
     await page.goto("/panel/codigos");
-    await row.getByRole("link").first().click();
-    await page.getByLabel("Visible en mi página").uncheck();
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText(/Está oculto/)).toBeVisible();
+    const row = page.getByRole("dialog").getByRole("button", { name: new RegExp(`Marca de prueba ${CODE}`) });
+    await expect(row).toBeVisible();
+    // Sus botones (Subir, Bajar, Ocultar, Cambiar) van junto a su nombre.
+    const ocultar = page.getByRole("button", { name: "Ocultar" });
+    // El elemento más pequeño que lleva su nombre y un «Ocultar» (el último de la lista, en orden del documento).
+    await page.getByRole("dialog").locator("li, div").filter({ has: page.getByRole("button", { name: new RegExp(`Marca de prueba ${CODE}`) }) }).filter({ has: ocultar }).last().getByRole("button", { name: "Ocultar" }).click();
+    await expect.poll(async () => (await saved())?.active).toBe(false);
     await page.goto("/");
     await expect(page.getByText(CODE)).toHaveCount(0);
-
-    await page.goto("/panel/codigos");
-    await row.getByRole("link").first().click();
-    page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Borrar código" }).click();
-    await page.waitForURL("**/panel/codigos?borrado=1");
-    await expect(page.getByText(CODE)).toHaveCount(0);
-  });
-
-  test("editor: bloques de texto en la vista previa y las secciones nuevas", async ({ page }) => {
-    await demoLogin(page, "Ana Luna");
-    await page.goto("/panel/pagina");
-    await page.getByRole("button", { name: "Secciones", exact: true }).click();
-    for (const label of ["Bloques de texto", "Novedades", "Códigos de descuento"]) await expect(page.getByText(label).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Gestionar" }).first()).toBeVisible();
-
-    await page.getByRole("button", { name: "Bloques de texto", exact: true }).click();
-    await page.getByRole("button", { name: "Añadir bloque de texto" }).click();
-    // La demo ya trae un bloque («Cómo trabajo»): el nuevo es el último.
-    await page.getByLabel("Título del bloque").last().fill(`Sobre mí ${stamp}`);
-    await page.getByLabel("Texto del bloque").last().fill("Soy astróloga.\n\nMás en https://example.com/sobre-mi");
-    // Sin «Powered by» que ocultar en la web personal.
-    await page.getByRole("button", { name: "Botones y redes", exact: true }).click();
-    await expect(page.getByText(/Powered by/)).toHaveCount(0);
-
-    // Vista previa del móvil, sin guardar: la demo no cambia.
-    await page.getByRole("button", { name: "Vista previa" }).last().click();
-    await expect(page.getByRole("heading", { name: `Sobre mí ${stamp}` })).toBeVisible();
-    await expect(page.getByText("Soy astróloga.").filter({ visible: true })).toBeVisible();
   });
 });

@@ -11,9 +11,9 @@ import sharp from "sharp";
 const stamp = Date.now().toString().slice(-6);
 
 async function demoLogin(page: Page, label: string) {
-  await page.goto("/entrar");
-  await page.locator("form", { hasText: label }).getByRole("button").click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/entrar"));
+  await page.goto("/login");
+  await page.locator("form").filter({ has: page.getByText(label, { exact: true }) }).getByRole("button").click();
+  await page.waitForURL((u) => !u.pathname.endsWith("/login"));
 }
 
 /** Avisos de la CSP en la consola (o errores de la página) mientras se navega. */
@@ -32,7 +32,7 @@ async function demoData() {
   const prisma = new PrismaClient();
   try {
     const ana = await prisma.creator.findUniqueOrThrow({ where: { username: "ana" } });
-    const astro = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, slug: "lectura-astrologia" } });
+    const astro = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, slug: "astrology" } });
     const course = await prisma.product.findFirstOrThrow({ where: { creatorId: ana.id, type: "COURSE", accessMode: "PAID" } });
     const video = await prisma.productFile.findFirst({ where: { creatorId: ana.id, kind: "VIDEO" } });
     return { ana, astro, course, video };
@@ -54,22 +54,22 @@ test.describe.serial("Infraestructura", () => {
     }
   });
 
-  test("la CSP no bloquea nada: página, producto, pago simulado y reproductor del curso", async ({ page }) => {
+  test("la CSP no bloquea nada: página, producto, solicitud y reproductor del curso", async ({ page }) => {
     const problems = watchCsp(page);
     const { course } = await demoData();
     await page.goto("/ana");
-    await expect(page.getByRole("heading", { name: "Ana Luna" }).first()).toBeVisible();
-    await page.goto("/ana/lectura-astrologia");
-    await page.goto("/ana/lectura-astrologia/checkout");
-    await page.fill("#name", "Prueba CSP");
-    await page.fill("#email", `csp${stamp}@example.com`);
-    await page.getByLabel(/He leído y acepto/).check();
-    await page.getByLabel(/Quiero acceder ya/).check();
-    await page.getByRole("button", { name: /Pagar/ }).click();
-    await page.waitForURL("**/ana/gracias**");
-    await page.context().clearCookies();
+    await expect(page.getByRole("heading", { name: "Cirella" }).first()).toBeVisible();
+    await page.goto("/ana/astrology");
+    // La web no cobra: la carta de solicitud (lib/requests.ts).
+    await page.goto("/ana/astrology/request");
+    await page.locator('input[name="name"]').fill("Prueba CSP");
+    await page.locator('input[name="email"]').fill(`csp${stamp}@example.com`);
+    await page.locator('input[name="privacy"]').check();
+    await page.getByRole("button", { name: /Enviar mi mensaje a/ }).click();
+    await expect(page.getByRole("heading", { name: "Te escribiré pronto" })).toBeVisible();
+    await page.context().clearCookies({ name: /^(?!cirella_lang$)/ }); // todo menos el idioma (español)
     await demoLogin(page, "Laura Martín");
-    await page.goto(`/cuenta/cursos/${course.id}`);
+    await page.goto(`/area/courses/${course.id}`);
     await page.waitForLoadState("networkidle");
     expect(problems).toEqual([]);
   });
@@ -89,31 +89,29 @@ test.describe.serial("Infraestructura", () => {
     expect(await cover.getAttribute("srcset")).toContain("-w800.webp");
   });
 
-  test("la página pública está cacheada y la vista previa del borrador vive aparte", async ({ page, request }) => {
+  test("la página pública se hace en cada visita (por el idioma), sin cookies, y la vista previa del borrador vive aparte", async ({ page, request }) => {
+    // Se hace en cada visita: el idioma llega con cada petición (app/[username]/page.tsx), así que no hay una copia
+    // compartida en caché. Pero no deja cookies: nada personal en la página de una visitante.
     for (let i = 0; i < 2; i++) {
       const res = await request.get("/ana");
-      expect(res.headers()["cache-control"]).toContain("s-maxage");
+      expect(res.status()).toBe(200);
+      expect(res.headers()["cache-control"]).not.toContain("public");
       expect(res.headers()["set-cookie"]).toBeUndefined();
     }
-    await demoLogin(page, "Ana Luna");
+    await demoLogin(page, "Cirella");
     await page.goto("/ana");
     await expect(page.getByText("Vista previa del borrador")).toHaveCount(0);
     await page.goto("/vista-previa");
     await expect(page.getByText(/Vista previa del borrador/)).toBeVisible();
-
-    // El botón que abre /vista-previa en otra pestaña es el de escritorio (≥ sm); en el móvil,
-    // «Vista previa» abre la vista previa dentro del propio editor.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/panel/pagina");
-    const popup = page.waitForEvent("popup");
-    await page.getByRole("button", { name: "Vista previa", exact: true }).first().click();
-    const preview = await popup;
-    await preview.waitForLoadState();
-    expect(new URL(preview.url()).pathname).toBe("/vista-previa");
+    // Desde el panel, «Ver la web» abre la página publicada en otra pestaña.
+    await page.goto("/panel");
+    const view = page.getByRole("link", { name: "Ver la web" }).first();
+    await expect(view).toHaveAttribute("target", "_blank");
+    await expect(view).toHaveAttribute("href", /^\/ana$|^\/vista-previa$/);
   });
 
   test("«vista-previa» no se puede usar como nombre de usuario", async ({ page }) => {
-    await page.goto("/registro");
+    await page.goto("/signup");
     await page.fill("#email", `reservado${stamp}@example.com`);
     await page.fill("#password", "secreto123");
     await page.getByRole("button", { name: "Crear mi cuenta" }).click();
@@ -124,7 +122,7 @@ test.describe.serial("Infraestructura", () => {
 
   test("subir una foto: se endereza, se le quita el GPS y se guarda en WebP con variantes", async ({ page }) => {
     const { ana, astro } = await demoData();
-    await demoLogin(page, "Ana Luna");
+    await demoLogin(page, "Cirella");
     await page.goto(`/panel/productos/${astro.id}`);
     const photo = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: { r: 200, g: 150, b: 220 } } })
       .jpeg({ quality: 85 })
@@ -157,12 +155,13 @@ test.describe.serial("Infraestructura", () => {
   });
 
   test("subir un PDF y descargarlo con un enlace temporal", async ({ page }) => {
-    const { astro } = await demoData();
-    await demoLogin(page, "Ana Luna");
-    await page.goto(`/panel/productos/${astro.id}`);
+    // A los materiales de un curso (las lecturas ya no llevan archivos: se preparan a mano).
+    const { course } = await demoData();
+    await demoLogin(page, "Cirella");
+    await page.goto(`/panel/productos/${course.id}`);
     const name = `material-${stamp}.pdf`;
     const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200_000, 32), Buffer.from("\n%%EOF")]);
-    await page.locator('input[type=file][accept^=".pdf"]').setInputFiles({ name, mimeType: "application/pdf", buffer: pdf });
+    await page.locator('input[type=file][accept^=".pdf"]').first().setInputFiles({ name, mimeType: "application/pdf", buffer: pdf });
     const row = page.locator("li", { hasText: name });
     await expect(row).toBeVisible();
 
@@ -182,6 +181,13 @@ test.describe.serial("Infraestructura", () => {
     const i = Math.floor(t.length / 3);
     url.searchParams.set("t", t.slice(0, i) + (t[i] === "a" ? "b" : "a") + t.slice(i + 1));
     expect((await page.request.get(url.pathname + url.search)).status()).toBe(403);
+
+    // Se borra al acabar: no se queda entre los materiales del curso (otras pruebas buscan los suyos).
+    await row.getByRole("button", { name: /Eliminar/ }).click();
+    // (Solo pregunta si el archivo está en alguna lección.)
+    const confirm = page.getByRole("dialog", { name: "Confirmar" });
+    if (await confirm.isVisible().catch(() => false)) await confirm.getByRole("button").last().click();
+    await expect(page.locator("li", { hasText: name })).toHaveCount(0);
   });
 
   test("el vídeo del curso se puede adelantar (Range → 206)", async ({ page }) => {
@@ -192,7 +198,9 @@ test.describe.serial("Infraestructura", () => {
     expect(redirect.status()).toBe(302);
     const res = await page.request.get(redirect.headers()["location"], { headers: { Range: "bytes=0-99" } });
     expect(res.status()).toBe(206);
-    expect(res.headers()["content-length"]).toBe("100");
     expect(res.headers()["content-range"]).toMatch(/^bytes 0-99\/\d+$/);
+    // Justo los 100 bytes pedidos. (Con el almacenamiento local llega sin Content-Length, por trozos: en producción
+    // los vídeos salen de R2 con sus cabeceras.)
+    expect((await res.body()).length).toBe(100);
   });
 });

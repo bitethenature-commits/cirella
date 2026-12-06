@@ -13,12 +13,16 @@ import { eq, ok, test } from "./harness";
 const facts = (f: Partial<DeliveryFacts>): DeliveryFacts => ({ type: "DIGITAL", deliveryMode: "AUTOMATIC", instructions: null, files: 0, lessons: 0, posts: 0, ...f });
 
 // Qué falta para poder publicar, por tipo
-test("deliveryIssue: digital sin archivos → NO_CONTENT bloqueante", () =>
-  eq(deliveryIssue(facts({ files: 0 })), { code: "NO_CONTENT", blocking: true, anchor: "entrega" }));
-test("deliveryIssue: digital con un archivo → nada", () => eq(deliveryIssue(facts({ files: 1 })), null));
+// Las lecturas (DIGITAL) se preparan siempre a mano y se envían por email (lib/delivery.ts): lo que
+// falta son las instrucciones, y es un aviso, no bloquea. Los archivos subidos no cuentan.
+test("deliveryIssue: digital sin instrucciones → aviso NO_INSTRUCTIONS (no bloquea), con o sin archivos", () => {
+  eq(deliveryIssue(facts({ files: 0 })), { code: "NO_INSTRUCTIONS", blocking: false, anchor: "entrega" });
+  eq(deliveryIssue(facts({ files: 1 })), { code: "NO_INSTRUCTIONS", blocking: false, anchor: "entrega" });
+});
+test("deliveryIssue: digital con instrucciones → nada", () => eq(deliveryIssue(facts({ instructions: "Te lo envío por email en 3 días" })), null));
 for (const instructions of [null, "", "corto", "         .  "])
   test(`deliveryIssue: entrega personal con instrucciones ${JSON.stringify(instructions)} → NO_INSTRUCTIONS`, () =>
-    eq(deliveryIssue(facts({ deliveryMode: "PERSONAL", instructions })), { code: "NO_INSTRUCTIONS", blocking: true, anchor: "entrega" }));
+    eq(deliveryIssue(facts({ deliveryMode: "PERSONAL", instructions })), { code: "NO_INSTRUCTIONS", blocking: false, anchor: "entrega" }));
 test("deliveryIssue: entrega personal explicada → nada", () =>
   eq(deliveryIssue(facts({ deliveryMode: "PERSONAL", instructions: "Te lo envío por email en 3 días" })), null));
 test("deliveryIssue: entrega personal con archivos pero sin instrucciones → NO_INSTRUCTIONS", () =>
@@ -33,11 +37,11 @@ test("deliveryIssue: sesión con modo PERSONAL (no válido) → nada", () => eq(
 test("deliveryIssue: curso con modo PERSONAL se trata como automático", () =>
   eq(deliveryIssue(facts({ type: "COURSE", deliveryMode: "PERSONAL", instructions: "Te lo envío todo por email" }))?.code, "NO_LESSONS"));
 
-test("normalizeDeliveryMode: solo un digital puede ser PERSONAL", () => {
+test("normalizeDeliveryMode: un digital siempre es PERSONAL (se envía por email); lo demás, AUTOMATIC", () => {
   eq(normalizeDeliveryMode("DIGITAL", "PERSONAL"), "PERSONAL");
   eq(normalizeDeliveryMode("COURSE", "PERSONAL"), "AUTOMATIC");
-  eq(normalizeDeliveryMode("DIGITAL", "otro"), "AUTOMATIC");
-  eq(normalizeDeliveryMode("DIGITAL", null), "AUTOMATIC");
+  eq(normalizeDeliveryMode("DIGITAL", "otro"), "PERSONAL");
+  eq(normalizeDeliveryMode("DIGITAL", null), "PERSONAL");
 });
 
 // Lo que se promete en la ficha
@@ -56,7 +60,7 @@ for (const [files, want] of [
   });
 
 for (const [type, mode, badge, instant] of [
-  ["DIGITAL", "AUTOMATIC", "Acceso inmediato", true],
+  ["DIGITAL", "AUTOMATIC", "Preparado para ti", false],
   ["DIGITAL", "PERSONAL", "Preparado para ti", false],
   ["SESSION", "AUTOMATIC", "Confirmación inmediata", false],
   ["COURSE", "AUTOMATIC", "Acceso inmediato", true],
@@ -67,8 +71,10 @@ for (const [type, mode, badge, instant] of [
     eq(isInstantDelivery(type, mode), instant);
   });
 
-test("deliveryIssueHref lleva a la sección que falta", () =>
-  eq(deliveryIssueHref("p1", { code: "NO_LESSONS", blocking: true, anchor: "lecciones" }), "/panel/productos/p1#lecciones"));
+test("deliveryIssueHref lleva a la sección que falta (las lecciones, al estudio de cursos)", () => {
+  eq(deliveryIssueHref("p1", { code: "NO_LESSONS", blocking: true, anchor: "lecciones" }), "/panel/cursos/p1");
+  eq(deliveryIssueHref("p1", { code: "NO_CONTENT", blocking: true, anchor: "entrega" }), "/panel/productos/p1#entrega");
+});
 test("deliveryIssueCopy: título con el nombre del producto entre comillas", () =>
   eq(deliveryIssueCopy({ code: "NO_CONTENT", blocking: true, anchor: "entrega" }, "Tirada de 3 cartas").title, "«Tirada de 3 cartas» no tiene nada que entregar"));
 test("deliveryIssueCopy: todo aviso bloqueante explica por qué no se publica", () => {

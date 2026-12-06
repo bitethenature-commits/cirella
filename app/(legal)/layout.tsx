@@ -5,7 +5,7 @@ import { getSettings } from "@/lib/settings";
 export default async function LegalLayout({ children }: { children: React.ReactNode }) {
   const { platformName } = await getSettings();
   return (
-    <div className="flex min-h-dvh flex-col bg-cream">
+    <div className="site-night flex min-h-dvh flex-col">
       <MarketingHeader dark={false} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-28 sm:pt-32">{children}</main>
       <MarketingFooter platformName={platformName} />

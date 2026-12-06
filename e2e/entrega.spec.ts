@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * No publicar productos que no tienen nada que entregar (lib/delivery.ts).
- *   · Paso 8 del onboarding «¿Cómo lo entregas?»: subir el archivo, poner un enlace, «Lo preparo yo
- *     para cada clienta» o «Lo añado más tarde» (borrador, fuera de la página y con aviso).
- *   · El editor del panel no publica un producto sin entrega ni deja borrar lo último que entrega.
- *   · La ficha, el checkout y la página de gracias prometen lo que de verdad se entrega.
+ * Entrega de una lectura (producto digital) desde el onboarding (lib/delivery.ts). Las lecturas se preparan siempre a
+ * mano y se envían por email, y la web no cobra (lib/requests.ts): su ficha lo dice («Preparada personalmente para ti»,
+ * «Escríbeme para pedirlo») elija lo que elija en el paso 8 «¿Cómo lo entregas?». Lo que cambia es el resumen y lo que
+ * enseña la ficha:
+ *   · «Lo añado más tarde»: «Entrega pendiente» en el resumen, y se publica igual (es un aviso, no bloquea);
+ *   · «Subir el archivo ahora»: «1 archivo descargable» en el resumen y el archivo en la ficha;
+ *   · «Lo preparo yo para cada clienta»: sus instrucciones en «Cómo lo recibes», y se pide con la carta de solicitud.
  */
 
 let seq = 0;
@@ -23,7 +25,7 @@ const INSTRUCTIONS = "Te envío la interpretación en PDF por email en 3 días";
  * cobros conectados. En el paso 8 ejecuta `delivery`.
  */
 async function onboard(page: Page, username: string, email: string, delivery: (page: Page) => Promise<void>) {
-  await page.goto("/registro");
+  await page.goto("/signup");
   await page.fill("#email", email);
   await page.fill("#password", "secreto123");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
@@ -36,11 +38,11 @@ async function onboard(page: Page, username: string, email: string, delivery: (p
   await next.click();
   await expect(page.getByText("Sube tu foto")).toBeVisible();
   await next.click();
-  await page.getByPlaceholder("Ana Luna").fill("Vera Tarot");
+  await page.getByPlaceholder("Cirella").fill("Vera Tarot");
   await next.click();
   await page.getByRole("button", { name: /Tarot y oráculos/ }).click();
   await next.click();
-  await expect(page.getByText("Elige tu estilo")).toBeVisible();
+  await expect(page.getByText("Tus colores")).toBeVisible();
   await next.click();
   await page.getByPlaceholder("Lectura de Astrología").fill(TITLE);
   await page.getByPlaceholder("Qué recibe tu clienta").fill("Pasado, presente y futuro con su interpretación.");
@@ -60,7 +62,7 @@ async function onboard(page: Page, username: string, email: string, delivery: (p
   await page.getByLabel("Código postal").fill("28004");
   await page.getByLabel("Ciudad").fill("Madrid");
   await page.getByRole("button", { name: "Conectar con Stripe" }).click();
-  await page.waitForURL("**/pago-simulado/cuenta**");
+  await page.waitForURL("**/test-payment/account**");
   await page.getByRole("button", { name: "Verificar al instante" }).click();
   await page.waitForURL("**/onboarding");
   await expect(page.getByRole("heading", { name: /Todo listo/ })).toBeVisible();
@@ -73,66 +75,29 @@ async function publish(page: Page) {
 }
 
 test.describe("Entrega de productos", () => {
-  test("«Lo añado más tarde»: borrador fuera de la página, avisos y el editor no lo publica vacío", async ({ page }) => {
+  /** La ficha de la lectura, vista por otra visitante (sin la sesión de la creadora). */
+  async function productPage(page: Page, username: string) {
+    const buyer = await (await page.context().browser()!.newContext()).newPage();
+    await buyer.goto(`/${username}/${SLUG}`);
+    await expect(buyer.getByRole("heading", { name: TITLE }).first()).toBeVisible();
+    await expect(buyer.getByText("Preparada personalmente para ti")).toBeVisible();
+    await expect(buyer.getByText(/Sin pagar nada aquí/)).toBeVisible();
+    await expect(buyer.getByText("Acceso inmediato tras el pago")).toHaveCount(0);
+    return buyer;
+  }
+
+  test("«Lo añado más tarde»: «Entrega pendiente» en el resumen, y se publica igual", async ({ page }) => {
     const { username, email } = uniqueUser();
     await onboard(page, username, email, async (p) => {
       await p.getByRole("button", { name: "Lo añado más tarde" }).click();
-      await expect(p.getByText("Lo guardaremos como borrador")).toBeVisible();
     });
     await expect(page.getByText("Entrega pendiente")).toBeVisible();
-    await expect(page.getByText(`«${TITLE}» se guardará como borrador`)).toBeVisible();
     await publish(page);
-
-    // «Tu página está lista» no promete ventas y dice qué falta.
-    await expect(page.getByText("ya pueden comprarte")).toHaveCount(0);
-    await expect(page.getByText(`«${TITLE}» no tiene nada que entregar`)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Añadir lo que entregas" })).toBeVisible();
-
-    // La página pública no lo enseña y su ficha no existe.
-    await page.goto(`/${username}`);
-    await expect(page.getByRole("heading", { name: "Vera Tarot" })).toBeVisible();
-    await expect(page.getByText(TITLE)).toHaveCount(0);
-    expect((await page.request.get(`/${username}/${SLUG}`)).status()).toBe(404);
-
-    // Panel: aviso en Inicio y «Sin entrega» en la lista.
-    await page.goto("/panel");
-    await expect(page.getByText(`«${TITLE}» no tiene nada que entregar`)).toBeVisible();
-    await page.goto("/panel/productos");
-    await expect(page.getByText("Sin entrega")).toBeVisible();
-    await page.getByRole("link", { name: new RegExp(TITLE) }).first().click();
-    await page.waitForURL("**/panel/productos/**");
-
-    // Publicar sin nada que entregar → error, nada se guarda.
-    const status = page.locator('select[name="status"]');
-    const save = page.getByRole("button", { name: "Guardar", exact: true });
-    await status.selectOption("PUBLISHED");
-    await save.click();
-    await expect(page.getByText(/No se puede publicar todavía/)).toBeVisible();
-
-    // Con un enlace sí.
-    await page.getByPlaceholder(/Nombre del enlace/).fill("Tirada en PDF");
-    // Enviar con Intro: en el iPhone emulado el botón queda pegado al final de la página, bajo la barra inferior.
-    await page.getByPlaceholder("https://…").fill("https://example.com/x.pdf");
-    await page.getByPlaceholder("https://…").press("Enter");
-    const linkRow = page.locator("li", { hasText: "Tirada en PDF" });
-    await expect(linkRow).toBeVisible();
-    await status.selectOption("PUBLISHED");
-    await save.click();
-    await expect(page.getByText("Guardado y publicado en tu página")).toBeVisible();
-
-    // Borrar lo único que entrega un producto publicado → no se borra.
-    await page.reload();
-    await linkRow.getByRole("button", { name: "Eliminar" }).click();
-    await expect(page.getByText(/Es lo último que entregas/)).toBeVisible();
-    await expect(linkRow).toBeVisible();
-
-    // La ficha cuenta los enlaces como enlaces.
-    await page.goto(`/${username}/${SLUG}`);
-    await expect(page.getByText("1 enlace", { exact: true })).toBeVisible();
-    await expect(page.getByText("Contenido archivos descargables")).toHaveCount(0);
+    const buyer = await productPage(page, username);
+    await buyer.context().close();
   });
 
-  test("«Subir el archivo ahora» en el onboarding: publicado y a la venta", async ({ page }) => {
+  test("«Subir el archivo ahora»: «1 archivo descargable» y el archivo en la ficha", async ({ page }) => {
     const { username, email } = uniqueUser();
     await onboard(page, username, email, async (p) => {
       await p.getByRole("button", { name: /Subir el archivo ahora/ }).click();
@@ -143,14 +108,12 @@ test.describe("Entrega de productos", () => {
     });
     await expect(page.getByText("1 archivo descargable")).toBeVisible();
     await publish(page);
-    await expect(page.getByText("Tus seguidoras ya pueden comprarte")).toBeVisible();
-
-    await page.goto(`/${username}/${SLUG}`);
-    await expect(page.getByText("1 archivo descargable", { exact: true })).toBeVisible();
-    await expect(page.getByText("Acceso inmediato tras el pago")).toBeVisible();
+    const buyer = await productPage(page, username);
+    await expect(buyer.getByText("tirada.pdf")).toBeVisible();
+    await buyer.context().close();
   });
 
-  test("«Lo preparo yo para cada clienta»: la ficha, el checkout y la compra lo dicen", async ({ page }) => {
+  test("«Lo preparo yo para cada clienta»: sus instrucciones en la ficha y se pide con la carta", async ({ page }) => {
     const { username, email } = uniqueUser();
     await onboard(page, username, email, async (p) => {
       await p.getByRole("button", { name: /Lo preparo yo para cada clienta/ }).click();
@@ -158,30 +121,18 @@ test.describe("Entrega de productos", () => {
     });
     await expect(page.getByText("Entrega: lo preparas tú")).toBeVisible();
     await publish(page);
-    await expect(page.getByText("Tus seguidoras ya pueden comprarte")).toBeVisible();
 
-    // Otra visitante (sin la sesión de la creadora).
-    const buyer = await page.context().browser()!.newPage();
-    await buyer.goto(`/${username}/${SLUG}`);
-    await expect(buyer.getByText("Preparado personalmente para ti")).toBeVisible();
+    const buyer = await productPage(page, username);
     await expect(buyer.getByRole("heading", { name: "Cómo lo recibes" })).toBeVisible();
     await expect(buyer.getByText(INSTRUCTIONS)).toBeVisible();
-    await expect(buyer.getByText("Acceso inmediato tras el pago")).toHaveCount(0);
-
-    await buyer.goto(`/${username}/${SLUG}/checkout`);
-    await expect(buyer.getByText("Preparado para ti", { exact: true })).toBeVisible();
-    await expect(buyer.getByText("Acceso inmediato", { exact: true })).toHaveCount(0);
-    await buyer.fill("#name", "Irene Compradora");
-    await buyer.fill("#email", `irene-${username}@example.com`);
-    await buyer.getByLabel(/He leído y acepto/).check();
-    // Hecho para ella: no hay acceso inmediato al que renunciar, así que no se pide la renuncia.
-    await expect(buyer.getByLabel(/Quiero acceder ya/)).toHaveCount(0);
-    await buyer.getByRole("button", { name: /Pagar 19/ }).click();
-    await buyer.waitForURL(`**/${username}/gracias**`);
-    await expect(buyer.getByRole("heading", { name: "Compra completada" })).toBeVisible();
-    await expect(buyer.getByText(/lo prepara personalmente para ti/)).toBeVisible();
-    await expect(buyer.getByText("Siguientes pasos")).toBeVisible();
-    await expect(buyer.getByText(INSTRUCTIONS)).toBeVisible();
-    await buyer.close();
+    // Se pide escribiéndole: la carta de solicitud, sin pago.
+    await buyer.getByRole("link", { name: /Escríbeme para pedirlo/ }).first().click();
+    await buyer.waitForURL(`**/${username}/${SLUG}/request`);
+    await buyer.locator('input[name="name"]').fill("Irene Pide");
+    await buyer.locator('input[name="email"]').fill(`irene-${username}@example.com`);
+    await buyer.locator('input[name="privacy"]').check();
+    await buyer.getByRole("button", { name: /Enviar mi mensaje a/ }).click();
+    await expect(buyer.getByRole("heading", { name: "Te escribiré pronto" })).toBeVisible();
+    await buyer.context().close();
   });
 });

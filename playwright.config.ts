@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
-/** Segundo servidor, mismo build, en modo personal (la web de Ana): lo usa e2e/personal.spec.ts. */
+/** Segundo servidor, en modo personal (la web de Cirella): lo usan las pruebas e2e/personal*.spec.ts y otras. */
 const PERSONAL_PORT = Number(process.env.E2E_PERSONAL_PORT ?? 3101);
 
 // `next start` valida la configuración al arrancar (instrumentation.ts): entorno de pruebas con
@@ -14,10 +14,16 @@ const testEnv = {
 };
 
 /**
- * Prueba de extremo a extremo del flujo principal.
- *   npm run build && npm run test:e2e
- * Usa una BD de demo recién sembrada (npm run db:reset) y arranca dos `next start` sobre el mismo
- * build: la plataforma (puerto 3100, la de todas las pruebas) y el modo personal (3101).
+ * Pruebas de extremo a extremo.
+ *   npm run build:e2e && npm run db:reset && npm run test:e2e
+ * Las pruebas leen la BD con Prisma: DATABASE_URL tiene que estar en el entorno (p. ej. `set -a; . ./.env.example;
+ * set +a` antes), y el build de la plataforma se hace con un .env sin SITE_MODE=personal.
+ * Usa una BD de demo recién sembrada y arranca dos `next start`. El modo del sitio queda fijado al compilar
+ * (NEXT_PUBLIC_SITE_MODE, next.config.ts), así que hay dos builds: .next para la plataforma (puerto 3100, la de
+ * casi todas las pruebas) y .next-personal para la web personal (3101); npm run build:e2e hace los dos.
+ * La web no cobra (lib/requests.ts): lo que se pide va por solicitud, sin pasarela.
+ * ffmpeg tiene que estar en el PATH al sembrar (npm run db:reset): hace los vídeos y audios de la demo que usan
+ * e2e/paginas.spec.ts y otras (sin él, las lecciones de vídeo se quedan sin archivo).
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -30,7 +36,15 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     ...devices["iPhone 13"],
     browserName: "chromium",
+    // Las horas del calendario se enseñan en la zona del navegador: la de Cirella, como en la demo.
+    timezoneId: "Europe/Madrid",
     trace: "retain-on-failure",
+    // La web va en alemán por defecto (lib/i18n/config.ts) y las pruebas leen los textos en español: como
+    // una visitante que eligió «Español» (cookie de idioma). El panel ya va en español por defecto.
+    storageState: {
+      cookies: [{ name: "cirella_lang", value: "es", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }],
+      origins: [],
+    },
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : undefined,
   },
   webServer: [
@@ -42,12 +56,12 @@ export default defineConfig({
       env: { ...testEnv, APP_URL: `http://localhost:${PORT}`, SITE_MODE: "platform", PAYMENT_PROVIDER: "simulated" },
     },
     {
-      // Modo personal: la web de una sola dueña (Ana, de la demo), sin cobros en la web.
+      // Modo personal: la web de una sola dueña (Cirella, de la demo).
       command: `npx next start -p ${PERSONAL_PORT}`,
       url: `http://localhost:${PERSONAL_PORT}`,
       reuseExistingServer: true,
       timeout: 120_000,
-      env: { ...testEnv, APP_URL: `http://localhost:${PERSONAL_PORT}`, SITE_MODE: "personal", OWNER_USERNAME: "ana", PAYMENT_PROVIDER: "none" },
+      env: { ...testEnv, NEXT_DIST_DIR: ".next-personal", APP_URL: `http://localhost:${PERSONAL_PORT}`, SITE_MODE: "personal", OWNER_USERNAME: "ana", PAYMENT_PROVIDER: "none" },
     },
   ],
 });
