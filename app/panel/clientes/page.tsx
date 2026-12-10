@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarRange, Gift, Inbox, UserPlus, UserRound } from "lucide-react";
+import { Gift, Inbox, UserPlus, UserRound } from "lucide-react";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -10,7 +10,6 @@ import { tenantDb } from "@/lib/tenant";
 import { formatDate } from "@/lib/tz";
 import { Badge, PersonDot } from "../ui";
 import { PeopleList } from "./people-list";
-import { ReadingsChecklist } from "./lecturas";
 import { PENDING_INCLUDE, RequestCard, type PendingRequest } from "./solicitudes";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
@@ -24,7 +23,7 @@ const HERE = "/panel/clientes";
 
 /**
  * Personas (en la plataforma, «Clientes»). Arriba, las Solicitudes nuevas (para contestar aquí) y, a la
- * derecha, «Dar acceso» y las Lecturas por enviar (una lista para marcar). Debajo, todas las personas como
+ * derecha, «Dar acceso» y «Dar una plaza» (en un taller o un círculo). Debajo, todas las personas como
  * mensajes: la de lo último que ha pedido o hecho arriba (o por nombre, A–Z). Lo de cada una, con su
  * historial, está en su ficha.
  */
@@ -47,19 +46,17 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       <h1 className="sr-only"><Tr s={label} /></h1>
       <Flash ok={sp.borrada ? "Borrada, con todo lo suyo." : sp.ok} error={sp.error} />
 
-      {/* Móvil: los botones, las solicitudes y las lecturas, uno detrás de otro. Escritorio: solicitudes a la
-          izquierda; a la derecha, los botones y las lecturas. */}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr]">
+      {/* Móvil: los botones y las solicitudes, uno detrás de otro. Escritorio: solicitudes a la izquierda; a la
+          derecha, los botones. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-end">
           <Link href="/panel/solicitudes/dar" className="btn btn-primary">
             <UserPlus className="h-4 w-4" />{" "}<Tr s={"Dar acceso"} /></Link>
           <Link href="/panel/solicitudes/dar/sesion" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-            <Gift className="h-4 w-4" />{" "}<Tr s={"Dar una sesión o lectura"} /></Link>
-          <Link href="/panel/solicitudes/horario" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-            <CalendarRange className="h-4 w-4" />{" "}<Tr s={"Tu horario"} /></Link>
+            <Gift className="h-4 w-4" />{" "}<Tr s={"Dar una plaza en un círculo"} /></Link>
         </div>
 
-        <section className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1" aria-label={t("Solicitudes")}>
+        <section className="min-w-0 lg:col-start-1 lg:row-start-1" aria-label={t("Solicitudes")}>
           <h2 className="mb-4 flex items-center gap-2.5 font-serif text-[1.5rem] font-semibold leading-tight">
             <span className="panel-emblem h-10 w-10">
               <Inbox className="h-5 w-5" />
@@ -71,10 +68,6 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <NewRequests people={people} creatorId={creator.id} tz={tz} />
           )}
         </section>
-
-        <div className="lg:col-start-2 lg:row-start-2">
-          <ReadingsChecklist creatorId={creator.id} tz={tz} />
-        </div>
       </div>
 
       <PeopleList creatorId={creator.id} tz={tz} q={sp.q?.trim() || ""} az={sp.orden === "az"} page={Math.max(1, Number(sp.p) || 1)} label={t(label)} />

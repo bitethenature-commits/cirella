@@ -1,28 +1,20 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { day15ViolationFor, hasBookingClash, isGroupSession, lockProductSeats, seatsTaken, SESSION_DEFAULTS } from "./booking";
+import { isGroupSession, lockProductSeats, seatsTaken } from "./booking";
 import type { IntakeAnswers } from "./intake";
 import { fulfillOrder, type SessionOrderMeta } from "./orders";
 import { tenantDb } from "./tenant";
 import { canonicalTimezone } from "./timezones";
-import { formatSessionDate, labelToMinutes, zonedTimeToUtc } from "./tz";
 
 /**
- * «Dar una sesión o lectura» (/panel/solicitudes/dar/sesion): la dueña regala una sesión, o la apunta porque se
- * la pagaron fuera (Bizum, transferencia), con la fecha que ella elija (un hueco de su agenda, cualquier
- * otra hora o «que la elija ella»).
+ * «Dar una plaza» (/panel/solicitudes/dar/sesion): la dueña regala una plaza de un taller o de un círculo de la
+ * luna, o la apunta porque se la pagaron fuera (Bizum, transferencia). La fecha es la del taller.
  *
  * Crea un pedido de 0 € («manual») y lo entrega por el mismo camino que una compra (fulfillOrder):
- * clienta, acceso, reserva, emails, su área y los cambios de fecha hasta 24 h antes, sin código aparte.
- * La hora que pone la dueña se salta su horario (ownerPlaced) pero nunca el cerrojo ni la regla de
- * solapes. Repetir el envío del formulario no duplica nada (requestId).
- *
- * grantManualAccess (lib/free-access.ts) sigue sin dar sesiones a propósito: su «un pedido por email y
- * producto» no sirve para una clienta que reserva muchas sesiones.
+ * clienta, acceso, su plaza, emails y su área, sin código aparte. Repetir el envío del formulario no duplica
+ * nada (requestId). Las sesiones 1:1 y las lecturas no se dan aquí: van por email, fuera de la web.
  */
-export type ManualWhen = { kind: "slot"; start: string } | { kind: "custom"; date: string; time: string } | { kind: "later" };
-
 export type ManualOrderInput = {
   creatorId: string;
   grantedByUserId: string;
@@ -31,7 +23,6 @@ export type ManualOrderInput = {
   email: string;
   payment: "gift" | "paid_elsewhere";
   paidNote?: string | null;
-  when: ManualWhen;
   clientTimezone?: string | null;
   intake?: IntakeAnswers | null;
   message?: string | null;
@@ -40,7 +31,7 @@ export type ManualOrderInput = {
 };
 
 export type ManualOrderResult =
-  | { ok: true; orderId: string; bookingId: string | null; status: "CONFIRMED" | "PENDING_SCHEDULE" | "DELIVERY" }
+  | { ok: true; orderId: string; bookingId: string | null }
   | { ok: false; error: string };
 
 export async function createManualOrder(i: ManualOrderInput): Promise<ManualOrderResult> {
@@ -48,25 +39,7 @@ export async function createManualOrder(i: ManualOrderInput): Promise<ManualOrde
   const email = i.email.trim().toLowerCase();
   const db = tenantDb(i.creatorId);
   const product = await db.product.findFirst({ where: { id: i.productId, status: { not: "ARCHIVED" } }, include: { creator: { select: { timezone: true } } } });
-  const isSession = product?.type === "SESSION";
-  const isReading = product?.type === "DIGITAL" && product.deliveryMode === "PERSONAL";
-  if (!product || (!isSession && !isReading)) return { ok: false, error: "Elige una sesión o una lectura «Lo preparo yo»" };
-  const group = isGroupSession(product);
-  const tz = product.creator.timezone;
-
-  let start: Date | null = null;
-  if (isSession && !group) {
-    if (i.when.kind === "slot") start = new Date(i.when.start);
-    else if (i.when.kind === "custom") {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(i.when.date) || !/^\d{2}:\d{2}$/.test(i.when.time)) return { ok: false, error: "Escribe la fecha y la hora" };
-      start = zonedTimeToUtc(i.when.date, labelToMinutes(i.when.time), tz);
-    }
-    if (start && (Number.isNaN(start.getTime()) || start <= new Date())) return { ok: false, error: "Elige una fecha y hora futuras" };
-    // Pagada fuera: a partir del día 15 desde hoy, para que la regla de cancelar hasta 3 días antes valga siempre.
-    // Un regalo no la sigue (no hay nada que devolver).
-    const early = start && i.payment === "paid_elsewhere" ? day15ViolationFor(product, start, tz) : null;
-    if (early) return { ok: false, error: `Si te la pagó, la fecha tiene que ser a partir del día 15: elige el ${formatSessionDate(early, tz)} o después, o «que la elija ella».` };
-  }
+  if (!product || !isGroupSession(product)) return { ok: false, error: "Elige un taller o un círculo" };
 
   const meta: SessionOrderMeta & Record<string, unknown> = {
     grantedByUserId: i.grantedByUserId,
@@ -74,7 +47,6 @@ export async function createManualOrder(i: ManualOrderInput): Promise<ManualOrde
     ...(i.payment === "paid_elsewhere" && i.paidNote?.trim() ? { paidNote: i.paidNote.trim().slice(0, 120) } : {}),
     ...(i.message?.trim() ? { message: i.message.trim().slice(0, 1000) } : {}),
     requestId: i.requestId,
-    ...(start ? { slotStart: start.toISOString(), ownerPlaced: true } : {}),
     ...(canonicalTimezone(i.clientTimezone) ? { buyerTz: canonicalTimezone(i.clientTimezone)! } : {}),
   };
 
@@ -85,13 +57,9 @@ export async function createManualOrder(i: ManualOrderInput): Promise<ManualOrde
       select: { id: true },
     });
     if (existing) return { orderId: existing.id, fresh: false };
-    if (start && (await hasBookingClash(tx, i.creatorId, start, new Date(start.getTime() + (product.durationMin ?? SESSION_DEFAULTS.durationMin) * 60000), product.bufferMin ?? SESSION_DEFAULTS.bufferMin)))
-      return { error: "Ya tienes otra sesión a esa hora" };
-    if (group) {
-      if (!product.eventStartAt) return { error: "Pon primero la fecha del taller" };
-      await lockProductSeats(tx, product.id);
-      if (!i.allowOverCapacity && product.capacity != null && (await seatsTaken(tx, product.id)) >= product.capacity) return { error: "No quedan plazas en este taller" };
-    }
+    if (!product.eventStartAt) return { error: "Pon primero la fecha del taller" };
+    await lockProductSeats(tx, product.id);
+    if (!i.allowOverCapacity && product.capacity != null && (await seatsTaken(tx, product.id)) >= product.capacity) return { error: "No quedan plazas en este taller" };
     const order = await tx.order.create({
       data: {
         creatorId: i.creatorId,
@@ -117,7 +85,6 @@ export async function createManualOrder(i: ManualOrderInput): Promise<ManualOrde
   });
   if ("error" in created) return { ok: false, error: created.error! };
   if (created.fresh) await fulfillOrder(created.orderId, "");
-  const booking = await prisma.booking.findFirst({ where: { orderId: created.orderId }, orderBy: { createdAt: "asc" }, select: { id: true, status: true } });
-  if (!isSession) return { ok: true, orderId: created.orderId, bookingId: null, status: "DELIVERY" };
-  return { ok: true, orderId: created.orderId, bookingId: booking?.id ?? null, status: booking?.status === "CONFIRMED" ? "CONFIRMED" : "PENDING_SCHEDULE" };
+  const booking = await prisma.booking.findFirst({ where: { orderId: created.orderId }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  return { ok: true, orderId: created.orderId, bookingId: booking?.id ?? null };
 }

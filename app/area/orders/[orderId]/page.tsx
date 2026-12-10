@@ -71,7 +71,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
       : order.productType === "MEMBERSHIP"
         ? { label: "Entrar en la comunidad", href: orderTargetPath(order) }
         : order.productType === "SESSION" && booking
-          ? { label: booking.startAt ? "Ver mi reserva" : "Elegir fecha y hora", href: orderTargetPath(order, booking.id) }
+          ? { label: booking.startAt ? "Ver mi reserva" : "Ver mi plaza", href: orderTargetPath(order, booking.id) }
           : null;
   // Lectura «Lo preparo yo»: la prepara la creadora y la entrega aquí (mensaje y archivos).
   const prepared = order.productType === "DIGITAL" && order.product.deliveryMode === "PERSONAL";

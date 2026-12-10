@@ -4,21 +4,14 @@ import { lockCreatorBookings, SESSION_DEFAULTS, workshopIntervals } from "./book
 import { releaseBookingEmails } from "./booking-changes";
 import { emit } from "./events";
 import { tenantDb } from "./tenant";
-import { formatSessionDate } from "./tz";
 
 /**
  * Talleres en directo: una sesión con fecha fija para varias personas (Product.groupSession). Cada
- * plaza es una Booking con groupSeat. La hora del taller ocupa la agenda 1:1 de la dueña (lib/booking.ts).
+ * plaza es una Booking con groupSeat. Dos talleres de la dueña no pueden coincidir (lib/booking.ts).
  */
 
-/** ¿Choca [start, end) con una sesión 1:1 confirmada o con otro taller de la dueña? */
+/** ¿Choca [start, end) con otro taller de la dueña? */
 export async function workshopClash(creatorId: string, start: Date, end: Date, excludeProductId?: string): Promise<{ label: string } | null> {
-  const tz = (await prisma.creator.findUniqueOrThrow({ where: { id: creatorId }, select: { timezone: true } })).timezone;
-  const one = await prisma.booking.findFirst({
-    where: { creatorId, status: "CONFIRMED", groupSeat: false, startAt: { lt: end }, endAt: { gt: start } },
-    include: { customer: { select: { name: true, email: true } } },
-  });
-  if (one?.startAt) return { label: `la sesión de ${one.customer.name ?? one.customer.email} del ${formatSessionDate(one.startAt, tz)}` };
   const other = await workshopIntervals(prisma, creatorId, start, end, excludeProductId);
   if (other.some((w) => w.start < end.getTime() && w.end > start.getTime())) return { label: "otro de tus talleres" };
   return null;
@@ -27,7 +20,7 @@ export async function workshopClash(creatorId: string, start: Date, end: Date, e
 /**
  * «Cambiar fecha del taller»: mueve el taller y todas sus plazas (bajo el cerrojo de reservas), cancela
  * sus recordatorios y avisa a cada asistente con «Tu taller cambia de fecha». No se mueve encima de
- * una sesión 1:1.
+ * otro taller.
  */
 export async function moveWorkshop(i: { creatorId: string; productId: string; startAt: Date }): Promise<{ ok: true; moved: number } | { ok: false; error: string }> {
   const p = await tenantDb(i.creatorId).product.findFirst({ where: { id: i.productId, groupSession: true } });

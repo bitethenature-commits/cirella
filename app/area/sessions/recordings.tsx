@@ -1,11 +1,14 @@
-import { Download, FileText, Moon, Plus, Video } from "lucide-react";
+import { Download, Moon, Plus, Video } from "lucide-react";
 import { MediaView } from "@/components/media/media-view";
 import type { MyCircleRecording } from "@/lib/circle-recordings";
 import { capitalize, formatDate } from "@/lib/tz";
 import { Tr } from "@/lib/i18n/client";
 import { getT } from "@/lib/i18n/server";
 
-/** «Círculos anteriores»: lo de cada círculo ya celebrado. El vídeo y el audio se ven y se escuchan aquí, y se pueden descargar; el PDF y lo demás, para descargar. */
+/**
+ * «Círculos anteriores»: lo de cada círculo ya celebrado. El vídeo y el audio se ven y se escuchan aquí, con su botón
+ * para descargarlos; el PDF se lee aquí (su visor ya lleva «Abrir» y «Descargar»); lo demás, para descargar.
+ */
 export async function Recordings({ items }: { items: MyCircleRecording[] }) {
   const t = await getT();
   return (
@@ -23,7 +26,8 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
       <div className="space-y-5">
         {items.map((c, i) => {
           const media = c.files.filter((f) => f.kind === "VIDEO" || f.kind === "AUDIO");
-          const others = c.files.filter((f) => f.kind !== "VIDEO" && f.kind !== "AUDIO");
+          const pdfs = c.files.filter((f) => f.kind === "PDF");
+          const others = c.files.filter((f) => f.kind !== "VIDEO" && f.kind !== "AUDIO" && f.kind !== "PDF");
           return (
             <details key={c.id} open={i === 0} className="card group overflow-hidden border-l-4 border-l-gold">
               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
@@ -41,7 +45,12 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
                     <MediaView file={f} title={t("{name} · grabación", { name: c.title })} />
                   </div>
                 ))}
-                {c.files.length > 0 && (
+                {pdfs.map((f) => (
+                  <div key={f.id} data-post-file="PDF">
+                    <MediaView file={f} title={f.name} />
+                  </div>
+                ))}
+                {media.length + others.length > 0 && (
                   <div className="flex flex-wrap gap-2.5">
                     {media.map((f) => (
                       <a key={f.id} href={`/api/download/${f.id}`} className="inline-flex items-center gap-2 rounded-full border border-gold/50 px-4 py-2 text-sm font-semibold text-gold transition hover:bg-gold/10">
@@ -51,7 +60,7 @@ export async function Recordings({ items }: { items: MyCircleRecording[] }) {
                     ))}
                     {others.map((f) => (
                       <a key={f.id} href={`/api/download/${f.id}`} className="inline-flex items-center gap-2 rounded-full border border-gold/50 px-4 py-2 text-sm font-semibold text-gold transition hover:bg-gold/10">
-                        {f.kind === "PDF" ? <FileText className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+                        <Download className="h-4 w-4" />
                         {t("Descargar «{name}»", { name: f.name })}
                       </a>
                     ))}

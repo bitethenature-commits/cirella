@@ -8,9 +8,9 @@ import { intakeLines, readIntakeAnswers } from "@/lib/intake";
 import { formatPrice } from "@/lib/money";
 import { DECLINED, type RequestMeta } from "@/lib/requests";
 import { PRODUCT_TYPE_LABEL, type ProductType } from "@/lib/types";
-import { dateKeyInTz, formatInTz, formatSessionDate } from "@/lib/tz";
+import { formatSessionDate } from "@/lib/tz";
 import { Badge, PersonDot } from "../ui";
-import { clearRequestSlotAction, confirmRequestAction, declineRequestAction, deleteRequestAction, reopenRequestAction, rescheduleRequestAction } from "../solicitudes/actions";
+import { confirmRequestAction, declineRequestAction, deleteRequestAction, reopenRequestAction } from "../solicitudes/actions";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -42,15 +42,14 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 const Back = ({ to }: { to: string }) => <input type="hidden" name="back" value={to} />;
 
 /**
- * Una solicitud por contestar, en 3 pasos: quién es y qué dice, el día y la hora (solo sesiones) y
+ * Una solicitud por contestar, en 3 pasos: quién es y qué dice, cuándo es (solo talleres y círculos) y
  * Confirmar / Escribir / Descartar / Borrar. Sale en Clientes › Nuevas y en la ficha de la persona.
  */
 export async function RequestCard({ o, tz, back }: { o: PendingRequest; tz: string; back: string }) {
   const t = await getT();
   const meta = (o.metadata ?? {}) as RequestMeta;
-  const slot = meta.slotStart ? new Date(meta.slotStart) : null;
+  // Las sesiones que llegan aquí son talleres o círculos (las 1:1 se piden por email: lib/contact-only.ts).
   const isSession = o.productType === "SESSION";
-  const workshop = isSession && o.product.groupSession;
   const answers = readIntakeAnswers(o.intake);
   const lines = answers ? intakeLines(answers) : [];
   const price = meta.priceCents ? formatPrice(meta.priceCents, o.product.currency, o.product.billingInterval) : null;
@@ -62,7 +61,7 @@ export async function RequestCard({ o, tz, back }: { o: PendingRequest; tz: stri
         <span className="panel-emblem h-11 w-11 shrink-0">{isSession ? <CalendarClock className="h-5 w-5" /> : <MessageSquareText className="h-5 w-5" />}</span>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">
-            {workshop ? t("Taller") : PRODUCT_TYPE_LABEL[o.productType as ProductType]} · {ago(o.createdAt)}
+            {isSession ? t("Taller") : PRODUCT_TYPE_LABEL[o.productType as ProductType]} · {ago(o.createdAt)}
           </p>
           <h2 className="display text-[1.35rem] leading-tight"><Tr s={o.productTitle} /></h2>
           {price && <p className="text-sm font-semibold">{price}</p>}
@@ -100,51 +99,26 @@ export async function RequestCard({ o, tz, back }: { o: PendingRequest; tz: stri
 
         {isSession && (
           <div className="space-y-3">
-            <Step n={2}><Tr s={"Día y hora de la sesión"} /></Step>
-            {workshop ? (
-              <p className="text-sm font-semibold">{o.product.eventStartAt ? formatSessionDate(o.product.eventStartAt, tz) : t("Sin fecha")}</p>
-            ) : (
-              <>
-                <p className="text-sm">{slot ? <strong>{formatSessionDate(slot, tz)}</strong> : <span className="text-muted"><Tr s={"Sin hora: prefiere hablarla por email."} /></span>}</p>
-                <form action={rescheduleRequestAction} className="flex flex-wrap items-end gap-2">
-                  <input type="hidden" name="orderId" value={o.id} />
-                  <Back to={back} />
-                  <label className="text-xs text-muted"><Tr s={"Día"} /><input type="date" name="date" required defaultValue={slot ? dateKeyInTz(slot, tz) : ""} className="input mt-1 h-10 w-40" />
-                  </label>
-                  <label className="text-xs text-muted"><Tr s={"Hora"} /><input type="time" name="time" required step={300} defaultValue={slot ? formatInTz(slot, tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : ""} className="input mt-1 h-10 w-28" />
-                  </label>
-                  <SubmitButton className="btn btn-outline btn-sm h-10" pendingLabel={t("Guardando…")}>
-                    {slot ? t("Cambiar") : t("Poner hora")}
-                  </SubmitButton>
-                </form>
-                {slot && (
-                  <form action={clearRequestSlotAction}>
-                    <input type="hidden" name="orderId" value={o.id} />
-                    <Back to={back} />
-                    <button className="text-xs text-muted underline-offset-2 hover:text-ink hover:underline"><Tr s={"Quitar la hora (que la elija ella al confirmar)"} /></button>
-                  </form>
-                )}
-                <p className="text-xs text-muted"><Tr s={"Hora de tu zona ("} /><Tr s={tz} /><Tr s={"). Mientras está pendiente, esa hora no se ofrece a nadie más."} /></p>
-              </>
-            )}
+            <Step n={2}><Tr s={"Cuándo es"} /></Step>
+            <p className="text-sm font-semibold">{o.product.eventStartAt ? formatSessionDate(o.product.eventStartAt, tz) : t("Sin fecha")}</p>
           </div>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-line bg-sand/40 px-5 py-3">
         <span className="mr-1 grid h-6 w-6 place-items-center rounded-full bg-ink text-[0.72rem] font-semibold text-cream">{isSession ? 3 : 2}</span>
-        <ConfirmForm action={confirmRequestAction} message={`¿Confirmar la solicitud de ${o.buyerName ?? o.buyerEmail}? Recibirá ${isSession ? "la reserva" : "el acceso"} y un email ahora mismo.`}>
+        <ConfirmForm action={confirmRequestAction} message={`¿Confirmar la solicitud de ${o.buyerName ?? o.buyerEmail}? Recibirá ${isSession ? "su plaza" : "el acceso"} y un email ahora mismo.`}>
           <input type="hidden" name="orderId" value={o.id} />
           <Back to={back} />
           <SubmitButton className="btn btn-primary btn-sm" pendingLabel={t("Confirmando…")}>
-            <Check className="h-4 w-4" />{" "}<Tr s={"Confirmar y dar"} />{" "}{isSession ? t("la reserva") : t("el acceso")}
+            <Check className="h-4 w-4" />{" "}<Tr s={"Confirmar y dar"} />{" "}{isSession ? t("su plaza") : t("el acceso")}
           </SubmitButton>
         </ConfirmForm>
         <a href={mailto} className="btn btn-outline btn-sm">
           <Mail className="h-4 w-4" />{" "}<Tr s={"Escribir a"} />{" "}<Tr s={first} />
         </a>
         <span className="flex-1" />
-        <ConfirmForm action={declineRequestAction} message={t("¿Descartar esta solicitud? Su hora quedará libre. No se le envía nada.")}>
+        <ConfirmForm action={declineRequestAction} message={t("¿Descartar esta solicitud? No se le envía nada.")}>
           <input type="hidden" name="orderId" value={o.id} />
           <Back to={back} />
           <SubmitButton className="btn btn-ghost btn-sm text-muted" pendingLabel={t("Descartando…")}>
@@ -188,7 +162,7 @@ export function AnsweredRow({ o, back, inFicha = false }: { o: AnsweredRequest; 
         </form>
       ) : booking ? (
         <Link href={`/panel/solicitudes/reserva/${booking.id}`} className="btn btn-ghost btn-sm">
-          <CalendarClock className="h-3.5 w-3.5" />{" "}<Tr s={"Ver la reserva"} /></Link>
+          <CalendarClock className="h-3.5 w-3.5" />{" "}<Tr s={"Ver su plaza"} /></Link>
       ) : o.customer && !inFicha ? (
         <Link href={`/panel/clientes/${o.customer.id}`} className="btn btn-ghost btn-sm"><Tr s={"Ver su ficha"} /></Link>
       ) : null}
@@ -197,7 +171,7 @@ export function AnsweredRow({ o, back, inFicha = false }: { o: AnsweredRequest; 
         id={o.id}
         what={o.productTitle}
         fields={{ back }}
-        message={declined ? `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Desaparece del todo. No se puede deshacer.` : `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Se borra también lo que le diste (acceso o reserva). No se puede deshacer.`}
+        message={declined ? `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Desaparece del todo. No se puede deshacer.` : `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Se borra también lo que le diste (acceso o plaza). No se puede deshacer.`}
       />
     </li>
   );

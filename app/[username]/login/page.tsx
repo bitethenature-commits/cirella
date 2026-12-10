@@ -2,6 +2,7 @@ import { loginPath } from "@/lib/public-paths";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { DemoAccounts } from "@/components/auth/demo-accounts";
 import { MagicLinkForm } from "@/components/auth/magic-link-form";
 import { CreatorShell } from "@/components/creator-page/creator-shell";
 import { SiteText } from "@/components/creator-page/site-text";
@@ -157,6 +158,8 @@ export default async function CreatorLoginPage({
                 <Link href={q("alta")} className="cp-muted underline-offset-4 hover:underline"><SiteText texts={data.config.texts} k="account.signup" /></Link>
               )}
             </div>
+            {/* Demo: entrar con un clic (nunca dentro de Mi página, donde la dueña cambia sus textos). */}
+            {isDemoMode() && sp["diseno-vivo"] === undefined && <DemoAccounts personal={data.personal} next={sp.next ? next : ""} />}
           </>
         )}
       </main>

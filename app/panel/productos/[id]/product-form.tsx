@@ -3,7 +3,6 @@ import { Loader2 } from "lucide-react";
 import { startTransition, useActionState, useCallback, useDeferredValue, useEffect, useRef, useState, type ReactNode } from "react";
 import { Flash } from "@/components/ui/flash";
 import { productPath } from "@/lib/public-paths";
-import { PAID_SESSION_MAX_NOTICE_DAYS, PAID_SESSION_MIN_NOTICE_DAYS, paidSessionNoticeDays } from "@/lib/withdrawal";
 import { ImageUpload } from "@/components/ui/image-upload";
 import {
   ACCESS_MODE_HINT,
@@ -22,7 +21,6 @@ import { computeSaleAmounts } from "@/lib/sale-amounts";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { IntakeConfigEditor } from "@/components/booking/intake-config-editor";
 import type { IntakeConfig } from "@/lib/intake";
-import { HORIZON_CHOICES, HORIZON_DEFAULT_DAYS, horizonLabel } from "@/lib/slots";
 import { COURSE_CATEGORIES, COURSE_CATEGORY_LABEL, COURSE_CATEGORY_SEP, courseCategoriesOf, type CourseCategory } from "@/lib/course-categories";
 import { SALE_LABEL_MAX } from "@/lib/offers";
 import { addDaysToKey, labelToMinutes, zonedTimeToUtc } from "@/lib/tz";
@@ -50,15 +48,12 @@ export type EditableProduct = {
   instructions: string | null;
   slug: string;
   durationMin: number | null;
-  bufferMin: number | null;
-  minNoticeHours: number | null;
   meetingUrl: string | null;
   billingInterval: string | null;
   deliveryMode: string;
   accessMode: string;
   externalUrl: string | null;
   externalLabel: string | null;
-  horizonDays: number | null;
   groupSession: boolean;
   /** Fecha y hora del taller en la zona de la dueña (YYYY-MM-DD, HH:MM). */
   eventDate: string;
@@ -141,7 +136,7 @@ export function ProductForm({
   const external = access === "EXTERNAL";
   const [externalUrl, setExternalUrl] = useState(product.externalUrl ?? "");
   const externalSession = external && isSession;
-  const [group, setGroup] = useState(product.groupSession);
+  const group = product.groupSession;
   const asksData = isSession || personal;
   const [saleOn, setSaleOn] = useState(product.salePriceCents != null);
   const [salePrice, setSalePrice] = useState(product.salePrice);
@@ -377,11 +372,9 @@ export function ProductForm({
           <section id="sesion" className="card scroll-mt-24 space-y-4 p-5 sm:p-6">
             <h3 className="font-semibold">{circle ? <Tr s={"El círculo"} /> : <Tr s={"La sesión"} />}</h3>
             <input type="hidden" name="groupSession" value={circle ? "on" : ""} />
-            <input type="hidden" name="bufferMin" value={product.bufferMin ?? 15} />
             {circle ? (
               <>
                 <input type="hidden" name="moonCircle" value={product.moonCircle ? "on" : ""} />
-                <input type="hidden" name="minNoticeHours" value={0} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="field-label" htmlFor="event-date"><Tr s={"Día"} /></label>
@@ -407,13 +400,6 @@ export function ProductForm({
               </>
             ) : (
               <>
-                {access === "PAID" ? (
-                  <input type="hidden" name="minNoticeDays" value={paidSessionNoticeDays(product)} />
-                ) : (
-                  <input type="hidden" name="minNoticeHours" value={Math.min(product.minNoticeHours ?? 24, 720)} />
-                )}
-                <input type="hidden" name="horizonDays" value={String(product.horizonDays ?? HORIZON_DEFAULT_DAYS)} />
-                <input type="hidden" name="meetingUrl" value={product.meetingUrl ?? ""} />
                 <div className="sm:max-w-[12rem]">
                   <label className="field-label" htmlFor="session-duration"><Tr s={"Duración (min)"} /></label>
                   <input id="session-duration" name="durationMin" type="number" min={10} max={480} defaultValue={product.durationMin ?? 60} className="input h-11" />
@@ -432,102 +418,6 @@ export function ProductForm({
               <input name="durationMin" type="number" min={10} max={480} defaultValue={product.durationMin ?? 60} className="input" />
             </div>
             <p className="field-hint"><Tr s={"La fecha, la hora y la videollamada las gestiona la web de reservas."} /></p>
-          </section>
-        )}
-
-        {isSession && !externalSession && !simple && (
-          <section id="sesion" className="card scroll-mt-24 space-y-4 p-5 sm:p-6">
-            <h3 className="font-semibold">{group ? <Tr s={"Taller en directo"} /> : <Tr s={"Sesión"} />}</h3>
-            <input type="hidden" name="groupSession" value={group ? "on" : ""} />
-            <div role="radiogroup" aria-label="Tipo de sesión" className="inline-flex rounded-full bg-sand p-1 text-sm">
-              {[
-                { v: false, label: "Individual" },
-                { v: true, label: "Taller en grupo" },
-              ].map((o) => (
-                <button
-                  key={String(o.v)}
-                  type="button"
-                  role="radio"
-                  aria-checked={group === o.v}
-                  disabled={product.hasBookings && group !== o.v}
-                  onClick={() => setGroup(o.v)}
-                  className={`h-9 rounded-full px-4 font-medium transition disabled:opacity-40 ${group === o.v ? "bg-white shadow-soft" : "text-muted"}`}
-                >
-                  <Tr s={o.label} />
-                </button>
-              ))}
-            </div>
-            {product.hasBookings && <p className="field-hint"><Tr s={"Ya tiene reservas: no se puede cambiar entre individual y taller."} /></p>}
-            {group ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="field-label" htmlFor="event-date"><Tr s={"Fecha"} /></label>
-                  <input id="event-date" name="eventDate" type="date" defaultValue={product.eventDate} className="input h-11" />
-                </div>
-                <div>
-                  <label className="field-label" htmlFor="event-time"><Tr s={"Hora (tu zona:"} />{" "}{product.ownerTimezone.split("/").pop()?.replace(/_/g, " ")})</label>
-                  <input id="event-time" name="eventTime" type="time" step={300} defaultValue={product.eventTime} className="input h-11" />
-                </div>
-                <div>
-                  <label className="field-label" htmlFor="event-duration"><Tr s={"Duración (min)"} /></label>
-                  <input id="event-duration" name="durationMin" type="number" min={10} max={480} defaultValue={product.durationMin ?? 90} className="input h-11" />
-                </div>
-                <div>
-                  <label className="field-label" htmlFor="event-capacity"><Tr s={"Plazas"} />{" "}<span className="font-normal text-muted"><Tr s={"(vacío = sin límite)"} /></span></label>
-                  <input id="event-capacity" name="capacity" type="number" min={1} max={500} defaultValue={product.capacity ?? ""} className="input h-11" />
-                </div>
-                <input type="hidden" name="bufferMin" value={product.bufferMin ?? 15} />
-                <input type="hidden" name="minNoticeHours" value={0} />
-                <label className="flex items-center gap-2.5 text-sm sm:col-span-2">
-                  <input type="checkbox" name="moonCircle" defaultChecked={product.moonCircle} className="h-4 w-4 accent-[#0A0B1C]" /><Tr s={"Es un círculo de la luna (sale en tu portada para apuntarse sin ser miembro)"} /></label>
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="field-label"><Tr s={"Duración (min)"} /></label>
-                  <input name="durationMin" type="number" min={10} max={480} defaultValue={product.durationMin ?? 60} className="input h-11" />
-                </div>
-                <div>
-                  <label className="field-label"><Tr s={"Margen entre sesiones"} /></label>
-                  <input name="bufferMin" type="number" min={0} max={240} defaultValue={product.bufferMin ?? 15} className="input h-11" />
-                </div>
-                {access === "PAID" ? (
-                  <div>
-                    <label className="field-label" htmlFor="notice-days"><Tr s={"Antelación mínima (días desde la compra)"} /></label>
-                    <input
-                      id="notice-days"
-                      name="minNoticeDays"
-                      type="number"
-                      min={PAID_SESSION_MIN_NOTICE_DAYS}
-                      max={PAID_SESSION_MAX_NOTICE_DAYS}
-                      defaultValue={paidSessionNoticeDays(product)}
-                      className="input h-11"
-                    />
-                  </div>
-                ) : (
-                  <div>
-                    <label className="field-label"><Tr s={"Antelación mínima (h)"} /></label>
-                    <input name="minNoticeHours" type="number" min={0} max={720} defaultValue={Math.min(product.minNoticeHours ?? 24, 720)} className="input h-11" />
-                  </div>
-                )}
-                {access === "PAID" && (
-                  <p className="field-hint sm:col-span-2"><Tr s={"Las sesiones que se pagan en la web se pueden reservar a partir del día"} />{" "}{PAID_SESSION_MIN_NOTICE_DAYS}{" "}<Tr s={"desde la compra: así nunca caen dentro de los 14 días en los que tu clienta puede desistir. Las que das tú a mano no siguen esta regla."} /></p>
-                )}
-                <div>
-                  <label className="field-label" htmlFor="horizon"><Tr s={"Se puede reservar hasta"} /></label>
-                  <select id="horizon" name="horizonDays" defaultValue={String(product.horizonDays ?? HORIZON_DEFAULT_DAYS)} className="input h-11">
-                    {HORIZON_CHOICES.map((d) => (
-                      <option key={d} value={d}>{horizonLabel(d)}{" "}<Tr s={"por delante"} /></option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-            <div>
-              <label className="field-label" htmlFor="meeting"><Tr s={"Enlace de Zoom"} /></label>
-              <input id="meeting" name="meetingUrl" type="url" inputMode="url" defaultValue={product.meetingUrl ?? ""} className="input h-11" placeholder="https://us02web.zoom.us/j/…" />
-              <p className="field-hint"><Tr s={"Ella lo ve en su sesión, en su área. Puedes poner otro en cada reserva."} />{" "}{group ? "" : <Tr s={"Tus días y horarios se configuran en Solicitudes → Tu horario."} />}</p>
-            </div>
           </section>
         )}
 

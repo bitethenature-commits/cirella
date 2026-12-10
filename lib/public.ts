@@ -20,6 +20,7 @@ import { localizeConfig } from "./i18n/localize-config";
 import { getLocale } from "./i18n/server";
 import { getContentTranslator } from "./i18n/content";
 import { mapTexts, txField } from "./i18n/content-walk";
+import { contactEmailOf } from "./contact-only";
 
 /** La dueña de la web personal tiene todo desbloqueado (sin planes): lo que pinta su página. */
 const ALL_FEATURES: PlanFeatures = {
@@ -85,6 +86,7 @@ export const getPublicCreator = cache(async (username: string, draft = false) =>
       orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
     }),
   ]);
+  const contactEmail = contactEmailOf(config, creator);
   const products: PublicProduct[] = rows
     .filter((p) => features.productTypes.includes(p.type as ProductType))
     // Un taller ya celebrado no se ofrece en la página.
@@ -95,6 +97,7 @@ export const getPublicCreator = cache(async (username: string, draft = false) =>
         timeZone: creator.timezone,
         now,
         updatedAt: p.updatedAt,
+        contactEmail,
       }),
     );
   const posts = postRows.map((p) => toPublicPost(translatePost(p, tx), creator.timezone));

@@ -32,7 +32,7 @@ const prisma = new PrismaClient();
         summary: "Un círculo en directo por Zoom para vivir esta luna juntas. Sin ser miembro.",
         description: "Nos juntamos por Zoom para un ritual guiado, un rato de escritura y una ronda para compartir.\n\nIncluye:\n• Una hora en directo\n• La grabación en tu área",
         imageUrl: model?.imageUrl ?? null, priceCents: 2200, ctaLabel: "Apuntarme", sortOrder: 20 + i,
-        durationMin: 60, bufferMin: 15, minNoticeHours: 0, meetingUrl: ANA_ZOOM, eventStartAt: zonedTimeToUtc(m.date, labelToMinutes(m.time), DEMO_TZ), capacity: 20,
+        durationMin: 60, meetingUrl: ANA_ZOOM, eventStartAt: zonedTimeToUtc(m.date, labelToMinutes(m.time), DEMO_TZ), capacity: 20,
       },
     });
     console.log(`Creado: Círculo de ${m.title.toLowerCase()} (${m.date})`);

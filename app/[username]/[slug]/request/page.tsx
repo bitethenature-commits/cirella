@@ -16,7 +16,9 @@ import { productPath } from "@/lib/public-paths";
 import { renamedProductSlug } from "@/lib/renamed-slugs";
 import { getRequestableProduct } from "@/lib/requests";
 import { RequestForm } from "./request-form";
+import { isContactOnly } from "@/lib/contact-only";
 import { getT } from "@/lib/i18n/server";
+import { productTopics } from "@/lib/course-categories";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -38,7 +40,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   // La ficha, en su dirección (en la web personal, en su sección: /sessions/<sesión>…).
   const productHref = productPath(username, data.product);
   // Lo gratuito con email y lo que se paga fuera se consiguen desde la ficha.
-  if (asAccessMode(data.product.accessMode) !== "PAID") redirect(productHref);
+  // Las lecturas y las sesiones 1:1 se piden por email desde la ficha (lib/contact-only.ts).
+  if (asAccessMode(data.product.accessMode) !== "PAID" || isContactOnly(data.product)) redirect(productHref);
   const user = await getCurrentUser();
   const isOwner = user?.id === data.creator.userId;
   const requestable = await getRequestableProduct(data.product.id);
@@ -77,6 +80,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             courseCategory: p.courseCategory,
             emoji: p.emoji,
             imageUrl: p.imageUrl,
+            topics: p.moonCircle ? ["LUNA"] : productTopics(p).filter((c) => c !== "ESPECIAL"),
             priceCents: effectivePriceCents(p),
             sale: orderSaleMeta(p),
             currency: p.currency,

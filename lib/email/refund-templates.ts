@@ -2,27 +2,13 @@ import { esc, layout, p } from "./templates";
 import { et } from "@/lib/i18n/email";
 
 /**
- * Emails de cambios de una compra: otra fecha, sesión cancelada, reembolso y desistimiento.
+ * Emails de cambios de una compra: plaza cancelada, reembolso y desistimiento.
  * Todo lo que escribe una persona (mensaje, motivo, nombres) se escapa.
  */
 
 const muted = (s: string) => `<span style="color:#ABA6BC;font-size:13px">${s}</span>`;
 const quote = (who: string, text: string) => p(et("Mensaje de {who}: <em>«{text}»</em>", { who: esc(who), text: esc(text) }));
 const arrives = () => et("Lo verás en tu tarjeta en 5-10 días hábiles.");
-
-export function rescheduleProposalEmail(o: { creatorName: string; productTitle: string; previousWhen: string; note: string | null; url: string }) {
-  return {
-    subject: et("{creatorName} te propone cambiar la fecha de tu sesión", { creatorName: o.creatorName }),
-    html: layout({
-      brand: o.creatorName,
-      title: et("Elige una nueva fecha"),
-      body:
-        p(et("Tu sesión «{productTitle}» del {previousWhen} ha quedado libre. Tu pago sigue en pie: solo tienes que elegir otro hueco que te venga bien.", { productTitle: esc(o.productTitle), previousWhen: esc(o.previousWhen) })) +
-        (o.note ? quote(o.creatorName, o.note) : ""),
-      cta: { label: et("Elegir nueva fecha"), url: o.url },
-    }),
-  };
-}
 
 export function bookingCancelledEmail(o: { creatorName: string; productTitle: string; when: string | null; reason: string | null; refundAmount: string | null; url: string }) {
   return {
@@ -93,17 +79,6 @@ export function refundFailedCreatorEmail(o: { buyer: string; productTitle: strin
         p(`Motivo: ${esc(o.error)}`) +
         p(et("Puedes volver a intentarlo desde el pedido. Si el acceso ya se había retirado, sigue retirado.")),
       cta: { label: et("Ver el pedido"), url: o.url },
-    }),
-  };
-}
-
-export function rescheduledCreatorEmail(o: { buyer: string; productTitle: string; when: string; url: string }) {
-  return {
-    subject: et("{buyer} ha elegido nueva fecha", { buyer: o.buyer }),
-    html: layout({
-      title: et("Nueva fecha elegida"),
-      body: p(et("{buyer} ha elegido nueva fecha para «{productTitle}»: <strong>{when}</strong>.", { buyer: esc(o.buyer), productTitle: esc(o.productTitle), when: esc(o.when) })),
-      cta: { label: et("Ver mis reservas"), url: o.url },
     }),
   };
 }

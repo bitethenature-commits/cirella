@@ -1,8 +1,8 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { asAccessMode } from "./access-mode";
-import { day15ViolationFor, hasBookingClash, isGroupSession, isSlotAvailable, lockCreatorBookings, lockProductSeats, SESSION_DEFAULTS, seatsTaken } from "./booking";
-import { requestPurchaseAt } from "./withdrawal";
+import { isContactOnly } from "./contact-only";
+import { isGroupSession, lockProductSeats, seatsTaken } from "./booking";
 import type { PersonalWaiverKind } from "./legal";
 import { personalWaiverConsent } from "./personal-waiver";
 import { prisma } from "./db";
@@ -18,19 +18,20 @@ import { effectivePriceCents } from "./offers";
 import { firstPeriodEnd } from "./membership-renewal";
 import { fulfillOrder, type SessionOrderMeta } from "./orders";
 import { canonicalTimezone } from "./timezones";
-import { formatSessionDate, labelToMinutes, zonedTimeToUtc } from "./tz";
+import { formatSessionDate } from "./tz";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/config";
 import { et, inMail, recipientLocale, requestLocale, withMailLocale } from "@/lib/i18n/email";
 import { withMailTheme } from "@/lib/email/mail-theme";
 
 /**
- * Solicitudes: la web no cobra. En vez de pagar, la clienta rellena un formulario (sus datos, un
- * mensaje y, en una sesión, el día y la hora que quiere) y le llega a la dueña por email y a
+ * Solicitudes: la web no cobra. En vez de pagar, la clienta rellena un formulario (sus datos y un
+ * mensaje; en un taller o un círculo, su plaza) y le llega a la dueña por email y a
  * /panel/clientes (pestaña «Nuevas»). Lo hablan por email y, cuando la dueña confirma, se entrega como un acceso dado
  * a mano: cuenta de la clienta, acceso al curso, reserva, emails y su área (fulfillOrder).
  *
- * Una solicitud es un pedido de 0 € («manual») con status REQUESTED: su hora queda guardada
- * (lib/booking.ts → holdWhere) hasta que la dueña la confirma o la descarta (DECLINED).
+ * Una solicitud es un pedido de 0 € («manual») con status REQUESTED: la plaza de un taller queda guardada
+ * (lib/booking.ts → holdWhere) hasta que la dueña la confirma o la descarta (DECLINED). Las lecturas
+ * y las sesiones 1:1 no se solicitan aquí: se piden por email (lib/contact-only.ts).
  */
 export const REQUESTED = "REQUESTED";
 export const DECLINED = "DECLINED";
@@ -45,6 +46,8 @@ export async function getRequestableProduct(productId: string) {
   if (!product || product.status !== "PUBLISHED" || asAccessMode(product.accessMode) !== "PAID") return null;
   if (product.creator.status !== "ACTIVE" || !product.creator.published) return null;
   if (isGroupSession(product) && (!product.eventStartAt || product.eventStartAt <= new Date())) return null;
+  // Las lecturas y las sesiones 1:1 se piden por email, fuera de la web (lib/contact-only.ts).
+  if (isContactOnly(product)) return null;
   return product;
 }
 
@@ -54,7 +57,6 @@ export async function createRequest(input: {
   email: string;
   phone?: string | null;
   message?: string | null;
-  slotStart?: string | null;
   buyerTz?: string | null;
   intake?: IntakeAnswers | null;
   marketingOptIn?: boolean;
@@ -67,7 +69,6 @@ export async function createRequest(input: {
   const locale = await requestLocale();
   if (!product) throw new RequestError("Este producto no está disponible ahora mismo.");
   const group = isGroupSession(product);
-  const slotStart = product.type === "SESSION" && !group ? input.slotStart || null : null;
   const buyerTz = product.type === "SESSION" ? canonicalTimezone(input.buyerTz) : null;
   const meta: RequestMeta = {
     request: true,
@@ -75,18 +76,13 @@ export async function createRequest(input: {
     priceCents: effectivePriceCents(product),
     ...(input.phone?.trim() ? { phone: input.phone.trim().slice(0, 40) } : {}),
     ...(input.message?.trim() ? { message: input.message.trim().slice(0, 2000) } : {}),
-    ...(slotStart ? { slotStart } : {}),
     ...(buyerTz ? { buyerTz } : {}),
   };
   const order = await prisma.$transaction(async (tx) => {
-    // La hora (o la plaza) se comprueba y se guarda bajo el cerrojo: dos personas no piden la misma.
+    // La plaza se comprueba y se guarda bajo el cerrojo: dos personas no piden la última.
     if (group) {
       await lockProductSeats(tx, product.id);
       if (product.capacity != null && (await seatsTaken(tx, product.id, { holds: true })) >= product.capacity) throw new RequestError("No quedan plazas en este taller.");
-    } else if (slotStart) {
-      await lockCreatorBookings(tx, product.creatorId);
-      // Desde el día 15 contando desde que se confirmará (lib/withdrawal.ts → REQUEST_CONFIRM_DAYS).
-      if (!(await isSlotAvailable(product, slotStart, { client: tx, holds: true, purchaseAt: requestPurchaseAt() }))) throw new RequestError("Ese horario acaba de ocuparse. Elige otro, por favor.");
     }
     return tx.order.create({
       data: {
@@ -118,7 +114,7 @@ export async function createRequest(input: {
   // Avisos: a la dueña (con todo) y a la clienta (recibido; se habla por email).
   const tz = product.creator.timezone;
   // La fecha y las líneas, en el idioma de cada email: se escriben dentro de inMail/withMailLocale.
-  const when = () => (slotStart ? formatSessionDate(new Date(slotStart), tz) : group && product.eventStartAt ? formatSessionDate(product.eventStartAt, tz) : null);
+  const when = () => (group && product.eventStartAt ? formatSessionDate(product.eventStartAt, tz) : null);
   const price = meta.priceCents ? formatPrice(meta.priceCents, product.currency, product.billingInterval) : null;
   const lines = () => [
     { label: "Nombre", value: order.buyerName ?? "" },
@@ -139,11 +135,7 @@ export async function createRequest(input: {
       body:
         p(et("<strong>{buyer}</strong> quiere <strong>{productTitle}</strong>.", { buyer: esc(buyer), productTitle: esc(product.title) })) +
         detailsTable(lines()) +
-        p(
-          slotStart
-            ? et("Respóndele a este email para hablar del pago. Cuando esté, confírmalo en el panel y recibirá el acceso y la reserva.")
-            : et("Respóndele a este email para hablar del pago. Cuando esté, confírmalo en el panel y recibirá el acceso."),
-        ),
+        p(et("Respóndele a este email para hablar del pago. Cuando esté, confírmalo en el panel y recibirá el acceso.")),
       cta: { label: et("Ver la solicitud"), url: `${appUrl()}/panel/clientes` },
     }),
   }));
@@ -236,54 +228,14 @@ async function pendingRequest(creatorId: string, orderId: string) {
 }
 
 /**
- * Cambiar el día y la hora de una solicitud de sesión (hora de la dueña). Puede salirse de su horario,
- * pero no chocar con otra reserva confirmada ni con un taller.
- */
-export async function rescheduleRequest(creatorId: string, orderId: string, date: string, time: string) {
-  const order = await pendingRequest(creatorId, orderId);
-  if (order.productType !== "SESSION" || isGroupSession(order.product)) throw new RequestError("Esta solicitud no lleva hora.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) throw new RequestError("Escribe el día y la hora.");
-  const start = zonedTimeToUtc(date, labelToMinutes(time), order.creator.timezone);
-  if (Number.isNaN(start.getTime()) || start <= new Date()) throw new RequestError("Elige un día y una hora futuros.");
-  // Es de pago: a partir del día 15 desde que la confirmes, para que la regla de los 3 días valga siempre.
-  const early = day15ViolationFor(order.product, start, order.creator.timezone);
-  if (early) throw new RequestError(`Elige el ${formatSessionDate(early, order.creator.timezone)} o después: una sesión de pago es a partir del día 15 desde que la confirmas.`);
-  const end = new Date(start.getTime() + (order.product.durationMin ?? SESSION_DEFAULTS.durationMin) * 60000);
-  await prisma.$transaction(async (tx) => {
-    if (await hasBookingClash(tx, creatorId, start, end, order.product.bufferMin ?? SESSION_DEFAULTS.bufferMin)) throw new RequestError("Ya tienes otra sesión a esa hora.");
-    const meta = { ...((order.metadata ?? {}) as RequestMeta), slotStart: start.toISOString(), ownerPlaced: true };
-    await tx.order.update({ where: { id: order.id }, data: { metadata: meta as Prisma.InputJsonObject } });
-  });
-  return start;
-}
-
-/** Quitar la hora: se confirmará como «pendiente de fecha» y la clienta la elige desde su área. */
-export async function clearRequestSlot(creatorId: string, orderId: string) {
-  const order = await pendingRequest(creatorId, orderId);
-  const { slotStart: _s, ownerPlaced: _o, ...meta } = (order.metadata ?? {}) as RequestMeta;
-  await prisma.order.update({ where: { id: order.id }, data: { metadata: meta as Prisma.InputJsonObject } });
-}
-
-/**
  * Confirmar: ya lo habéis hablado y ha pagado. Se entrega como un acceso dado a mano (fulfillOrder):
- * acceso, reserva con su hora (si sigue libre; si no, pendiente de fecha) y los emails de siempre.
+ * acceso, su plaza (en un taller o un círculo) y los emails de siempre.
  */
 export async function confirmRequest(creatorId: string, orderId: string) {
   const order = await pendingRequest(creatorId, orderId);
-  // La compra se cierra ahora: su hora tiene que caer a partir del día 15 desde hoy (sus 14 días de desistimiento
-  // terminan antes y la regla de cancelar hasta 3 días antes vale siempre).
-  const slot = (order.metadata as RequestMeta | null)?.slotStart;
-  if (order.productType === "SESSION" && slot && !isGroupSession(order.product)) {
-    const early = day15ViolationFor(order.product, new Date(slot), order.creator.timezone);
-    if (early)
-      throw new RequestError(
-        `Su hora cae antes del día 15 desde hoy. Cámbiala al ${formatSessionDate(early, order.creator.timezone)} o después, o quita la hora para que ella la elija desde su área.`,
-      );
-  }
   const meta = {
     ...((order.metadata ?? {}) as RequestMeta),
     confirmedAt: new Date().toISOString(),
-    ...((order.metadata as RequestMeta | null)?.slotStart ? { ownerPlaced: true } : {}),
     // Membresía: un periodo (mes o año). 5 días antes le llega el aviso para renovar.
     ...(order.productType === "MEMBERSHIP" ? { accessUntil: firstPeriodEnd(order.product.billingInterval, order.creator.timezone).toISOString() } : {}),
   };
@@ -293,7 +245,7 @@ export async function confirmRequest(creatorId: string, orderId: string) {
   return { bookingId: booking?.id ?? null, bookingStatus: booking?.status ?? null, productType: order.productType };
 }
 
-/** Descartar: no sigue adelante. Su hora queda libre. */
+/** Descartar: no sigue adelante. Su plaza queda libre. */
 export async function declineRequest(creatorId: string, orderId: string) {
   const order = await pendingRequest(creatorId, orderId);
   const meta = { ...((order.metadata ?? {}) as RequestMeta), declinedAt: new Date().toISOString() };

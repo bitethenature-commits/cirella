@@ -45,13 +45,6 @@ export async function createCreatorSpace(input: {
       ...(input.termsVersion ? { termsAcceptedAt: new Date(), termsVersion: input.termsVersion } : {}),
     },
   });
-  // Disponibilidad por defecto: L–V 10:00–14:00 y 16:00–19:00 (editable en Reservas)
-  await tenantDb(creator.id).availabilityRule.createMany({
-    data: [1, 2, 3, 4, 5].flatMap((weekday) => [
-      { weekday, startMinute: 600, endMinute: 840, creatorId: creator.id },
-      { weekday, startMinute: 960, endMinute: 1140, creatorId: creator.id },
-    ]),
-  });
   await attachReferral(creator.id, input.referralCode);
   return creator;
 }

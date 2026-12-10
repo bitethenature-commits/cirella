@@ -940,7 +940,7 @@ async function seedAnaPortada(o: {
         summary: "Un círculo en directo por Zoom para vivir esta luna juntas. Sin ser miembro.",
         description: "Nos juntamos por Zoom para un ritual guiado, un rato de escritura y una ronda para compartir.\n\nIncluye:\n• Una hora en directo\n• La grabación en tu área",
         imageUrl: await demoImage(anaId, "/demo/comunidad.webp"), priceCents: 2200, ctaLabel: "Apuntarme", sortOrder: 20 + i,
-        durationMin: 60, bufferMin: 15, minNoticeHours: 0, meetingUrl: ANA_ZOOM, eventStartAt: at, capacity: 20, createdAt: daysAgo(3),
+        durationMin: 60, meetingUrl: ANA_ZOOM, eventStartAt: at, capacity: 20, createdAt: daysAgo(3),
       },
     });
     circles.push({ id: c.id, slug: c.slug, title: c.title, at });
@@ -1134,9 +1134,6 @@ async function reset() {
     prisma.post.deleteMany(),
     prisma.discountCode.deleteMany(),
     prisma.sitePage.deleteMany(),
-    prisma.availabilityRule.deleteMany(),
-    prisma.blockedDate.deleteMany(),
-    prisma.availabilityOverride.deleteMany(),
     prisma.calendarNote.deleteMany(),
     prisma.referral.deleteMany(),
     prisma.creator.deleteMany(),
@@ -1299,8 +1296,7 @@ async function main() {
       summary: "75 minutos por videollamada para descubrir tu tipo, estrategia y autoridad.",
       description: "Una sesión en directo para leer juntas tu carta de Human Design (bodygraph) y aterrizarla a tu día a día: trabajo, relaciones y decisiones.\n\nIncluye:\n• Sesión de 75 minutos por videollamada\n• Grabación de la sesión\n• Resumen escrito con tus claves",
       imageUrl: await demoImage(ana.id, "/demo/human-design.webp"), priceCents: 7900, ctaLabel: "Reservar", sortOrder: 2,
-      // Se paga en la web: se reserva a partir del día 15 desde la compra (15 días = 360 h).
-      durationMin: 75, bufferMin: 15, minNoticeHours: 360, meetingUrl: ANA_ZOOM, horizonDays: 56,
+      durationMin: 75, meetingUrl: ANA_ZOOM,
       // Calendario propio: pide los datos de nacimiento (obligatorios) y una pregunta suya.
       intake: { birth: "required", questions: [{ id: "tema", label: "¿Qué te gustaría explorar?", long: true, required: false }] },
       instructions: "Antes de la sesión, envíame tu fecha, hora y lugar de nacimiento.", createdAt: daysAgo(70),
@@ -1328,7 +1324,7 @@ async function main() {
       summary: "Una hora a solas para tu pregunta: tránsitos, decisiones, relaciones o propósito.",
       description: "Una sesión abierta para trabajar el tema que más te importa ahora, combinando astrología, Human Design y Gene Keys.\n\nIncluye:\n• 60 minutos por videollamada\n• Grabación de la sesión",
       imageUrl: await demoImage(ana.id, "/demo/sesion.webp"), priceCents: 12000, ctaLabel: "Reservar", sortOrder: 5,
-      durationMin: 60, bufferMin: 15, minNoticeHours: 360, meetingUrl: ANA_ZOOM, createdAt: daysAgo(70),
+      durationMin: 60, meetingUrl: ANA_ZOOM, createdAt: daysAgo(70),
     },
   });
   // Comunidad en tres niveles (lib/tiers.ts): «Esencia» → «Plena» (incluye Esencia) → «Luna completa»
@@ -1576,17 +1572,6 @@ async function main() {
   // Disponibilidad: L–J 10–14 y 17–20 · V 10–14. Dos días bloqueados dentro de dos semanas y las
   // dos reservas en los próximos días con horario (prisma/demo-dates.ts).
   const schedule = DEMO_SCHEDULE;
-  await prisma.availabilityRule.createMany({ data: ANA_AVAILABILITY.map((r) => ({ creatorId: ana.id, ...r })) });
-  await prisma.blockedDate.createMany({ data: schedule.blocked.map((date) => ({ creatorId: ana.id, date, reason: "Retiro de otoño" })) });
-  // Calendario propio: un viaje a Bali dentro de tres semanas (esos días trabaja de 9:00 a 13:00 hora
-  // de Bali, que en Madrid es de madrugada) y una hora bloqueada (médico) dentro de diez días.
-  await prisma.availabilityOverride.createMany({
-    data: [
-      ...[21, 22, 23].map((d) => ({ creatorId: ana.id, date: addDaysToKey(TODAY, d), kind: "HOURS", startMinute: 540, endMinute: 780, timezone: "Asia/Makassar", note: "Bali" })),
-      { creatorId: ana.id, date: addDaysToKey(TODAY, 10), kind: "BLOCK", startMinute: 11 * 60, endMinute: 12 * 60, timezone: TZ, note: "Médico" },
-    ],
-  });
-
   // Calendario de Reservas: unas notas del diario este mes y el siguiente, una en la próxima luna
   // nueva y otra en la próxima luna llena.
   const phases = moonPhasesBetween(NOW, new Date(NOW.getTime() + 40 * DAY));
@@ -1922,9 +1907,8 @@ async function main() {
     data: { creatorId: maria.id, productId: mRespira.id, name: "Las 21 prácticas (vídeo)", kind: "LINK", url: "https://example.com/respira-21" },
   });
   const mSes = await prisma.product.create({
-    data: { creatorId: maria.id, type: "SESSION", status: "PUBLISHED", slug: "therapeutic-yoga", title: "Yoga terapéutico 1:1", emoji: "🧘", summary: "Sesión individual adaptada a tu cuerpo y tu momento.", imageUrl: await demoImage(maria.id, "/demo/maria-sesion.webp"), priceCents: 5500, durationMin: 60, bufferMin: 15, minNoticeHours: 360, sortOrder: 3 },
+    data: { creatorId: maria.id, type: "SESSION", status: "PUBLISHED", slug: "therapeutic-yoga", title: "Yoga terapéutico 1:1", emoji: "🧘", summary: "Sesión individual adaptada a tu cuerpo y tu momento.", imageUrl: await demoImage(maria.id, "/demo/maria-sesion.webp"), priceCents: 5500, durationMin: 60, sortOrder: 3 },
   });
-  await prisma.availabilityRule.createMany({ data: [2, 4].map((wd) => ({ creatorId: maria.id, weekday: wd, startMinute: 540, endMinute: 780 })) });
   // Carmen compró la meditación de María.
   const { order: mOrder } = await buy({
     creator: maria, plan: creatorPlan, user: carmen, product: mMed, at: daysAgo(8), visitor: "m_8_1", source: null, marketingOptIn: false,

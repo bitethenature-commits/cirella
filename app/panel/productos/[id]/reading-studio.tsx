@@ -60,10 +60,6 @@ export type StudioProduct = {
   testimonials: ProductTestimonial[];
   texts: PageTexts;
   durationMin: number;
-  bufferMin: number;
-  // Sesión 1:1: lo que no se toca aquí viaja tal cual.
-  notice: { name: "minNoticeDays" | "minNoticeHours"; value: number };
-  horizonDays: string;
   meetingUrl: string;
   // Círculo: su fecha y sus plazas.
   moonCircle: boolean;
@@ -369,14 +365,7 @@ export function ReadingStudio({
         <>
           <input type="hidden" name="groupSession" value={circle ? "on" : ""} />
           <input type="hidden" name="durationMin" value={duration} />
-          <input type="hidden" name="bufferMin" value={product.bufferMin} />
-          <input type="hidden" name="meetingUrl" value={meetingUrl} />
-        </>
-      )}
-      {session && (
-        <>
-          <input type="hidden" name={product.notice.name} value={product.notice.value} />
-          <input type="hidden" name="horizonDays" value={product.horizonDays} />
+          {circle && <input type="hidden" name="meetingUrl" value={meetingUrl} />}
         </>
       )}
       {circle && (

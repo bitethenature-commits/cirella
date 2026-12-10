@@ -5,7 +5,7 @@ import { asAccessMode, isNoChargeOrder } from "./access-mode";
 import { prisma } from "./db";
 import { dispatchEvents, recordEvents, type DomainEvent } from "./events";
 import { accessUntil } from "./free-access-rules";
-import { hasBookingClash, isBookingOverlapError, isGroupSession, isSlotAvailable, lockCreatorBookings, lockProductSeats, seatsTaken } from "./booking";
+import { isGroupSession, lockProductSeats, seatsTaken } from "./booking";
 import { appUrl } from "./env";
 import { legalIdentityComplete, WAIVER_TEXT, waiverKindFor } from "./legal";
 import { WAIVER_REQUIRED_ERROR } from "./checkout-consents";
@@ -45,15 +45,14 @@ export async function getPurchasableProduct(productId: string) {
   return product;
 }
 
-/** Lo que guarda Order.metadata de una sesión. ownerPlaced y manual solo cuentan en pedidos «manual». */
-export type SessionOrderMeta = { slotStart?: string; buyerTz?: string; ownerPlaced?: boolean; manual?: string; message?: string; sale?: OrderSaleMeta };
+/** Lo que guarda Order.metadata de una plaza (taller o círculo). manual solo cuenta en pedidos «manual». */
+export type SessionOrderMeta = { buyerTz?: string; manual?: string; message?: string; sale?: OrderSaleMeta };
 
 /** Paso 1: crea el pedido pendiente (permite medir abandonos y recuperarlos). */
 export async function createPendingOrder(input: {
   productId: string;
   buyerEmail: string;
   buyerName: string;
-  slotStart?: string | null;
   visitorId?: string | null;
   /** HMAC de la IP de quien paga (límites y antiabuso del email de recuperación); nunca la IP. */
   ipHash?: string | null;
@@ -83,18 +82,14 @@ export async function createPendingOrder(input: {
   const sale = orderSaleMeta(product, now);
   const amounts = computeSaleAmounts(priceCents, commissionBps);
   const group = isGroupSession(product);
-  const slotStart = product.type === "SESSION" && !group ? input.slotStart || null : null;
   const buyerTz = product.type === "SESSION" ? canonicalTimezone(input.buyerTimezone) : null;
-  const metadata: SessionOrderMeta = { ...(slotStart ? { slotStart } : {}), ...(buyerTz ? { buyerTz } : {}), ...(sale ? { sale } : {}) };
-  // La comprobación del hueco (o de las plazas) y el pedido van juntos bajo el cerrojo: en la web
-  // personal el pedido guarda la hora mientras se paga, así que dos personas no pagan la misma.
+  const metadata: SessionOrderMeta = { ...(buyerTz ? { buyerTz } : {}), ...(sale ? { sale } : {}) };
+  // La comprobación de las plazas y el pedido van juntos bajo el cerrojo: el pedido guarda la plaza
+  // mientras se paga, así que dos personas no pagan la última.
   return prisma.$transaction(async (tx) => {
     if (group) {
       await lockProductSeats(tx, product.id);
       if (product.capacity != null && (await seatsTaken(tx, product.id)) >= product.capacity) throw new CheckoutError("No quedan plazas en este taller.");
-    } else if (slotStart) {
-      await lockCreatorBookings(tx, product.creatorId);
-      if (!(await isSlotAvailable(product, slotStart, { client: tx }))) throw new CheckoutError("Ese horario acaba de ocuparse. Elige otro, por favor.");
     }
     return tx.order.create({
     data: {
@@ -252,16 +247,7 @@ const FULFILLABLE = ["PENDING", "PROCESSING", "FAILED", "ABANDONED", "REQUESTED"
  */
 export async function fulfillOrder(orderId: string, paymentRef: string, opts: SavedPayment = {}) {
   const events: DomainEvent[] = [];
-  let result: Awaited<ReturnType<typeof fulfillInTransaction>>;
-  try {
-    result = await fulfillInTransaction(orderId, paymentRef, opts, events, { confirmSlot: true });
-  } catch (e) {
-    // La regla Booking_no_overlap de la BD ha rechazado la reserva (otra compra confirmó el
-    // mismo hueco por un camino sin cerrojo): la venta sigue adelante y la reserva queda
-    // pendiente de elegir fecha, igual que cuando el hueco ya estaba ocupado.
-    if (!isBookingOverlapError(e)) throw e;
-    result = await fulfillInTransaction(orderId, paymentRef, opts, events, { confirmSlot: false });
-  }
+  const result = await fulfillInTransaction(orderId, paymentRef, opts, events);
 
   // Los avisos (recibo, acceso, reserva, calendario) se guardan en la misma transacción que el
   // pedido y se envían ya, tras el commit. Si el proceso cae justo después, /api/cron los envía.
@@ -299,9 +285,8 @@ async function refundDuplicateMembership(orderId: string) {
   }
 }
 
-async function fulfillInTransaction(orderId: string, paymentRef: string, saved: SavedPayment, events: DomainEvent[], opts: { confirmSlot: boolean }) {
-  // Tiempo máximo amplio (15 s): con dos compras a la vez de la misma creadora, la segunda
-  // espera el cerrojo de reservas (hasBookingClash) hasta que la primera termina.
+async function fulfillInTransaction(orderId: string, paymentRef: string, saved: SavedPayment, events: DomainEvent[]) {
+  // Tiempo máximo amplio (15 s): con dos entregas a la vez del mismo pedido, la segunda espera a la primera.
   return prisma.$transaction(async (tx) => {
     events.length = 0;
     // Bloquea la fila del pedido: dos entregas simultáneas (aviso de la pasarela + vuelta de la
@@ -437,43 +422,19 @@ async function fulfillInTransaction(orderId: string, paymentRef: string, saved: 
       expiresAt = end;
       events.push({ type: "subscription.created", subscriptionId: sub.id });
     }
-    if (p.type === "SESSION") {
+    // Plaza de un taller o de un círculo. Las sesiones 1:1 no se reservan en la web (lib/contact-only.ts).
+    if (isGroupSession(p)) {
       const meta = (order.metadata ?? {}) as SessionOrderMeta;
-      // Lo que la dueña decide al dar una sesión a mano solo vale en pedidos «manual»: el checkout
-      // nunca escribe esas claves, pero tampoco se leen en un pedido de pago.
       const manual = order.paymentProvider === "manual";
-      const ownerPlaced = manual && !!meta.ownerPlaced;
       const customerTimezone = canonicalTimezone(meta.buyerTz);
       let status = "PENDING_SCHEDULE";
       let start: Date | null = null;
-      let groupSeat = false;
-      if (isGroupSession(p)) {
-        // Plaza de un taller: siempre se confirma (nunca se rechaza una plaza pagada). Si una carrera
-        // supera el aforo, la dueña lo ve en su aviso y en la lista de asistentes.
-        groupSeat = true;
-        if (p.eventStartAt) {
-          status = "CONFIRMED";
-          start = p.eventStartAt;
-        } else captureAlert("Plaza de un taller sin fecha: queda pendiente", { area: "payments", level: "warning", fingerprint: ["taller-sin-fecha"], extra: { orderId } });
-      } else {
-        const slotStart = meta.slotStart;
-        const wanted = slotStart ? new Date(slotStart) : null;
-        // Bajo el cerrojo de reservas de la creadora (lo toma hasBookingClash): el hueco no
-        // choca con otra reserva ni con un taller y sigue dentro de su horario (salvo una hora que
-        // la dueña puso a mano). Si otra compra lo ha ocupado mientras tanto, esta reserva queda
-        // pendiente de elegir fecha. La antelación mínima cuenta desde que se hizo el pedido.
-        const stillFree =
-          opts.confirmSlot &&
-          !!slotStart &&
-          !!wanted &&
-          !Number.isNaN(wanted.getTime()) &&
-          !(await hasBookingClash(tx, order.creatorId, wanted, new Date(wanted.getTime() + (p.durationMin ?? 60) * 60000), p.bufferMin ?? 15)) &&
-          (ownerPlaced ? wanted > now : await isSlotAvailable(p, slotStart, { client: tx, ignoreOrderId: order.id, noticeFrom: order.createdAt }));
-        if (wanted && stillFree) {
-          status = "CONFIRMED";
-          start = wanted;
-        }
-      }
+      // Siempre se confirma (nunca se rechaza una plaza pagada). Si una carrera supera el aforo, la dueña lo ve
+      // en su aviso y en la lista de asistentes.
+      if (p.eventStartAt) {
+        status = "CONFIRMED";
+        start = p.eventStartAt;
+      } else captureAlert("Plaza de un taller sin fecha: queda pendiente", { area: "payments", level: "warning", fingerprint: ["taller-sin-fecha"], extra: { orderId } });
       const booking = await tx.booking.create({
         data: {
           creatorId: order.creatorId,
@@ -486,7 +447,7 @@ async function fulfillInTransaction(orderId: string, paymentRef: string, saved: 
           endAt: start ? new Date(start.getTime() + (p.durationMin ?? 60) * 60000) : null,
           meetingUrl: p.meetingUrl,
           customerTimezone,
-          groupSeat,
+          groupSeat: true,
         },
       });
       events.push({ type: "booking.confirmed", bookingId: booking.id, change: manual ? "manual" : "new" });

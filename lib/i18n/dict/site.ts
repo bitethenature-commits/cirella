@@ -102,23 +102,14 @@ export const SITE: DictEntries = {
     en: "Not in the list: type it as is (city and country) and we'll carry on.",
   },
   "Cargando disponibilidad…": { de: "Verfügbarkeit wird geladen …", en: "Loading availability…" },
-  "No hemos podido cargar los horarios. Recarga la página en unos segundos.": {
-    de: "Die Zeiten konnten nicht geladen werden. Lade die Seite in ein paar Sekunden neu.",
-    en: "We couldn't load the times. Reload the page in a few seconds.",
-  },
   "Horas en tu zona:": { de: "Uhrzeiten in deiner Zeitzone:", en: "Times in your time zone:" },
   "Horas en": { de: "Uhrzeiten in", en: "Times in" },
   Cambiar: { de: "Ändern", en: "Change" },
   "Fechas a partir del": { de: "Termine ab dem", en: "Dates from" },
-  ": las sesiones que se pagan en la web se reservan desde el día 15 tras la compra, así nunca caen dentro de los 14 días en los que puedes desistir.": {
-    de: ": Sitzungen, die auf der Website bezahlt werden, können ab dem 15. Tag nach dem Kauf gebucht werden – so fallen sie nie in die 14 Tage, in denen du widerrufen kannst.",
-    en: ": sessions paid on the website are booked from day 15 after purchase, so they never fall within the 14 days in which you can withdraw.",
-  },
   "Horas libres el": { de: "Freie Zeiten am", en: "Free times on" },
   "Tu móvil está en hora de": { de: "Dein Handy ist auf die Zeit von", en: "Your phone is set to the time in" },
   "). En el panel las horas son de": { de: " eingestellt). Im Dashboard sind die Zeiten von", en: "). In the dashboard the times are in" },
   ". ¿Estás de viaje?": { de: ". Bist du auf Reisen?", en: ". Are you travelling?" },
-  "Añade un horario especial": { de: "Füge besondere Zeiten hinzu", en: "Add special hours" },
 
   // Lecciones
   Capítulo: { de: "Kapitel", en: "Chapter" },

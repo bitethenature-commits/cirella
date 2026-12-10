@@ -117,7 +117,6 @@ export function manualSessionEmail(o: {
     (o.message ? p(et("«{message}»", { message: esc(o.message) })) : "") +
     (o.when && o.meetingUrl ? p(`${esc(o.meetingLabel ?? et("Enlace de la videollamada"))}: <a href="${esc(o.meetingUrl)}">${esc(o.meetingUrl)}</a>`) : "") +
     (o.intakeUrl ? p(et("<strong>Completa tus datos para la lectura.</strong> <a href=\"{intakeUrl}\">Enviar mis datos</a>", { intakeUrl: esc(o.intakeUrl) })) : "") +
-    (o.when ? p(muted(et("Si no te viene bien, puedes elegir otra fecha desde el enlace (hasta 24 horas antes)."))) : "") +
     (o.icsUrl ? p(et("<a href=\"{icsUrl}\" style=\"color:#d6bc88\">Añadir a mi calendario</a>", { icsUrl: esc(o.icsUrl) })) : "");
   return {
     subject,

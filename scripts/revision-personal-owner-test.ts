@@ -39,7 +39,6 @@ async function cleanup() {
   const users = await prisma.user.findMany({ where: { email: { startsWith: `duena-${stamp}` } }, select: { id: true } });
   const creators = await prisma.creator.findMany({ where: { username: { startsWith: `duena${stamp}` } }, select: { id: true } });
   const ids = creators.map((c) => c.id);
-  await prisma.availabilityRule.deleteMany({ where: { creatorId: { in: ids } } });
   await prisma.creator.deleteMany({ where: { id: { in: ids } } });
   await prisma.session.deleteMany({ where: { userId: { in: users.map((u) => u.id) } } });
   await prisma.user.deleteMany({ where: { id: { in: users.map((u) => u.id) } } });

@@ -80,8 +80,12 @@ export default async function MyMemberships() {
     ...included.filter((i) => !inPortals.has(i.productId)).map((i) => ({ id: i.productId, product: i.product })),
   ];
 
-  // Los círculos de la luna a los que se apuntó sueltos: los próximos y los ya celebrados (con lo guardado).
-  const seats = [...upcoming, ...past].filter((b) => b.product.moonCircle && b.status !== "CANCELLED");
+  // Los círculos de la luna a los que se apuntó sueltos: aquí solo los que vienen (del más cercano al más lejano;
+  // el que está en curso sigue aquí hasta dos horas después, con su enlace). Los ya celebrados, solo en «Lo guardado».
+  const seats = upcoming
+    .filter((b) => b.product.moonCircle && b.status !== "CANCELLED")
+    .sort((a, b) => (a.startAt?.getTime() ?? Infinity) - (b.startAt?.getTime() ?? Infinity));
+  const hasPastCircles = past.some((b) => b.product.moonCircle && b.status !== "CANCELLED");
   // Los portales, a lo ancho según cuántos son (uno solo, centrado).
   const grid = portals.length >= 3 ? "md:grid-cols-3 lg:-mx-10" : portals.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "mx-auto max-w-md";
 
@@ -123,10 +127,11 @@ export default async function MyMemberships() {
         </div>
       )}
 
-      {seats.length > 0 && (
+      {(seats.length > 0 || hasPastCircles) && (
         <section className="mx-auto mt-12 max-w-4xl" aria-labelledby="circulos-sueltos" data-block="circulos-sueltos">
           <h2 id="circulos-sueltos" className="eyebrow !text-ink"><Tr s={"Tus círculos de la luna"} /></h2>
           <div className="mt-3 space-y-2.5">
+            {seats.length === 0 && <p className="text-sm text-muted"><Tr s={"Ahora no tienes ningún círculo próximo."} /></p>}
             {seats.map((b) => (
               <Link key={b.id} href={`/area/sessions/${b.id}`} className="card group flex items-center gap-4 border-l-4 border-l-gold p-4 transition hover:shadow-lift">
                 <Moon aria-hidden className="h-5 w-5 shrink-0 text-gold" />
@@ -137,7 +142,7 @@ export default async function MyMemberships() {
                 <span className="chip shrink-0"><Tr s={BOOKING_STATUS_LABEL[b.status]} /></span>
               </Link>
             ))}
-            {past.some((b) => b.product.moonCircle) && (
+            {hasPastCircles && (
               <Link href="/area/sessions/past" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gold hover:underline">
                 <Tr s={"Lo guardado de tus círculos"} /> <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -161,7 +166,7 @@ export default async function MyMemberships() {
         </section>
       )}
 
-      {portals.length === 0 && others.length === 0 && seats.length === 0 && (
+      {portals.length === 0 && others.length === 0 && seats.length === 0 && !hasPastCircles && (
         <EmptyState icon={<UsersRound className="h-5 w-5" />} title={(await getT())("Sin membresías")}><Tr s={"Cuando te unas a una comunidad aparecerá aquí."} /></EmptyState>
       )}
     </div>

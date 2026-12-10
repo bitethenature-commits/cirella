@@ -4,14 +4,9 @@
  * membresías y su encaje con el motor de huecos, en varias zonas horarias y con los cambios de hora.
  */
 import { demoPurchaseDaysAgo, demoSchedule } from "../../prisma/demo-dates";
-import { computeSlots } from "../../lib/slots";
 import { dateKeyInTz } from "../../lib/tz";
 import {
   earliestPaidSessionStart,
-  followsDay15Rule,
-  PAID_SESSION_MIN_NOTICE_DAYS,
-  paidSessionHorizon,
-  paidSessionNoticeDays,
   startOfDayN,
   isWorkshopProduct,
   membershipWithdrawalRefund,
@@ -70,29 +65,6 @@ test("día 15 antes de un adelanto de hora: comprar a las 23:47 en Los Ángeles 
   eq(earliestPaidSessionStart(buy, "America/Los_Angeles").toISOString(), "2026-03-10T07:47:00.000Z");
 });
 test("startOfDayN(·, 0) es el principio del día de la compra", () => eq(startOfDayN(new Date("2026-10-25T11:00:00Z"), 0, MAD).toISOString(), "2026-10-24T22:00:00.000Z"));
-
-test("followsDay15Rule: solo las sesiones individuales que se pagan en la web", () => {
-  ok(followsDay15Rule({ type: "SESSION", groupSession: false, accessMode: "PAID" }));
-  ok(followsDay15Rule({ type: "SESSION" })); // sin modo: de pago (nunca se regala por error)
-  ok(!followsDay15Rule({ type: "SESSION", groupSession: true, accessMode: "PAID" }));
-  ok(!followsDay15Rule({ type: "SESSION", accessMode: "EXTERNAL" }));
-  ok(!followsDay15Rule({ type: "DIGITAL", accessMode: "PAID" }));
-});
-test("paidSessionNoticeDays: nunca menos de 15 (las de antes con 24 h valen 15) ni más de 90", () => {
-  eq(paidSessionNoticeDays({ minNoticeHours: 24 }), 15);
-  eq(paidSessionNoticeDays({ minNoticeHours: null }), 15);
-  eq(paidSessionNoticeDays({ minNoticeHours: 0 }), 15);
-  eq(paidSessionNoticeDays({ minNoticeHours: 360 }), 15);
-  eq(paidSessionNoticeDays({ minNoticeHours: 21 * 24 }), 21);
-  eq(paidSessionNoticeDays({ minNoticeHours: 1000 * 24 }), 90);
-  eq(PAID_SESSION_MIN_NOTICE_DAYS, 15);
-});
-test("paidSessionHorizon: siempre dos semanas para elegir desde el primer día", () => {
-  eq(paidSessionHorizon(14, 15), 29);
-  eq(paidSessionHorizon(28, 15), 29);
-  eq(paidSessionHorizon(56, 15), 56);
-  eq(paidSessionHorizon(28, 30), 44);
-});
 
 test("talleres: sin desistimiento, queden los días que queden (art. 103 l)", () => {
   ok(isWorkshopProduct({ type: "SESSION", groupSession: true }));
@@ -190,34 +162,6 @@ test("toWithdrawalInput: pasa la casilla y la suscripción de la membresía", ()
   const i = toWithdrawalInput({ status: "PAID", paidAt: new Date(), productType: "MEMBERSHIP", amountCents: 1200, refundedCents: 0, waiverAcceptedAt: new Date(), waiverKind: "MEMBERSHIP_START", bookings: [], refunds: [], membership: m });
   eq(i.waiverKind, "MEMBERSHIP_START");
   eq(i.membership, m);
-});
-
-// ── Motor de huecos con la regla ──
-
-const weekdays = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, startMinute: 600, endMinute: 840 }));
-const slotsFor = (now: Date, extra: Partial<Parameters<typeof computeSlots>[0]> = {}) =>
-  computeSlots({ now, timezone: MAD, durationMin: 60, bufferMin: 0, minNoticeHours: 24, horizonDays: 40, rules: weekdays, blockedDates: [], overrides: [], busy: [], ...extra });
-
-test("computeSlots: con minNoticeDays 15 no hay ningún hueco antes del día 15 (zona de la dueña)", () => {
-  const now = new Date("2026-10-26T09:00:00Z"); // lunes 26 oct, 10:00 CET
-  const starts = slotsFor(now, { minNoticeDays: 15 });
-  eq(starts[0], "2026-11-10T09:00:00.000Z"); // martes 10 nov 10:00 (día 15)
-  ok(starts.every((s) => Date.parse(s) >= Date.parse("2026-11-09T23:00:00Z")));
-  // Sin la regla, desde mañana.
-  eq(slotsFor(now)[0], "2026-10-27T09:00:00.000Z");
-});
-test("computeSlots: el día 15 cuenta desde la compra (firstDayFrom), no desde hoy, y la antelación en horas desde ahora", () => {
-  const paid = new Date("2026-10-20T09:00:00Z"); // martes 20 oct
-  const now = new Date("2026-10-26T09:00:00Z");
-  eq(slotsFor(now, { minNoticeDays: 15, firstDayFrom: paid })[0], "2026-11-04T09:00:00.000Z"); // miércoles 4 nov (día 15)
-  // Pasado el día 15, manda la antelación de 24 h desde ahora.
-  const late = new Date("2026-11-20T09:00:00Z"); // viernes
-  eq(slotsFor(late, { minNoticeDays: 15, firstDayFrom: paid })[0], "2026-11-23T09:00:00.000Z"); // lunes siguiente (sábado y domingo sin horario)
-});
-test("computeSlots: día 15 con cambio de hora en medio (compra en CEST, día 15 en CET)", () => {
-  const now = new Date("2026-10-20T08:00:00Z"); // martes 20 oct, 10:00 CEST
-  const starts = slotsFor(now, { minNoticeDays: 15 });
-  eq(starts[0], "2026-11-04T09:00:00.000Z"); // miércoles 4 nov 10:00 CET
 });
 
 test("demo: las sesiones de Laura y Carmen caen el día 15 desde su compra y Laura aún puede desistir", () => {

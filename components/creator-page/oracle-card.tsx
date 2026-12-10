@@ -50,8 +50,8 @@ export function OracleSide({ topics, word }: { topics: CourseCategory[]; word: s
  * Tarjeta de un producto como una carta de oráculo (portada, /readings, /sessions): la foto con marco
  * dorado y, a su derecha, el costado con el sistema (OracleSide); debajo, el título, el texto breve,
  * la raya con la estrella, el precio y el botón «Escríbeme». Toda la tarjeta lleva a
- * su ficha; el botón, por encima, al formulario de solicitud (o a la web de pago, o a la ficha si es
- * gratis).
+ * su ficha; el botón, por encima, al formulario de solicitud (en una lectura o sesión 1:1, a un email a la
+ * dueña; o a la web de pago, o a la ficha si es gratis).
  */
 export function OracleCard({
   p,
@@ -71,7 +71,7 @@ export function OracleCard({
   const external = mode === "EXTERNAL" && !!p.externalUrl;
   const priceCents = p.sale ? p.sale.priceCents : p.priceCents;
   const productHref = editHref ?? `${productPath(username, p)}`;
-  const href = editHref ?? (free ? productHref : external ? p.externalUrl! : `${productHref}/request`);
+  const href = editHref ?? (free ? productHref : external ? p.externalUrl! : p.mailto || `${productHref}/request`);
   const label = free ? "Lo quiero" : external ? "Ver dónde" : p.cardCta || "Escríbeme";
   const event = trackCreatorId ? { creatorId: trackCreatorId, type: "PRODUCT_CLICK" as const, productId: p.id } : null;
   return (

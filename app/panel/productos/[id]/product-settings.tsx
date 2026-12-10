@@ -45,9 +45,7 @@ import { CIRCLE_JOIN_DEFAULT, circlesMembership } from "@/lib/circle-post";
 import { prisma } from "@/lib/db";
 import { meetingProvider } from "@/lib/meeting-url";
 import { requestCta } from "@/lib/types";
-import { HORIZON_DEFAULT_DAYS } from "@/lib/slots";
 import { resolveTheme, themeStyle } from "@/lib/templates";
-import { paidSessionNoticeDays } from "@/lib/withdrawal";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -205,9 +203,6 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
             eventTime: product.eventStartAt ? (() => { const z = zonedParts(product.eventStartAt!, creator.timezone); return minutesToLabel(z.hour * 60 + z.minute); })() : "",
             capacity: product.capacity != null ? String(product.capacity) : "",
             durationMin: product.durationMin ?? 60,
-            bufferMin: product.bufferMin ?? 15,
-            notice: accessMode === "PAID" ? { name: "minNoticeDays", value: paidSessionNoticeDays(product) } : { name: "minNoticeHours", value: Math.min(product.minNoticeHours ?? 24, 720) },
-            horizonDays: String(product.horizonDays ?? HORIZON_DEFAULT_DAYS),
             meetingUrl: product.meetingUrl ?? "",
           }}
         />

@@ -57,17 +57,15 @@ export type PanelNavFlags = {
   personal: boolean;
   /** Modo personal que cobra en la web (Stripe/PayPal): sale «Ventas» después de Personas. */
   sales?: boolean;
-  /** Enseñar «Reservas» (en modo personal, solo si hay sesiones que se reservan aquí). */
-  showBookings: boolean;
   /** Un número junto a una sección (las solicitudes por contestar). */
   badges?: Record<string, number>;
 };
 
-export const PLATFORM_NAV_FLAGS: PanelNavFlags = { personal: false, showBookings: true };
+export const PLATFORM_NAV_FLAGS: PanelNavFlags = { personal: false };
 
 /**
  * Menú en modo personal: sin Plan (ni nada de cobros). Mi página junta el editor de la web, las páginas extra
- * y los códigos; Personas junta las solicitudes, las lecturas por enviar y a cada persona con sus
+ * y los códigos; Personas junta las solicitudes y a cada persona con sus
  * inscripciones (sin «Ventas» si no cobra). Con su propio orden (Ajustes), las secciones nuevas van al final
  * de su borde (lib/panel-prefs.ts → orderNav).
  */

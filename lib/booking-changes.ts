@@ -3,10 +3,9 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { appUrl } from "./env";
 import { enqueueEmail } from "./email/outbox";
-import { bookingCancelledEmail, rescheduledCreatorEmail, rescheduleProposalEmail } from "./email/refund-templates";
+import { bookingCancelledEmail } from "./email/refund-templates";
 import { emit, recordEvents } from "./events";
-import { createOrderLink } from "./order-links";
-import { ownerWhen, sessionWhen } from "./tz";
+import { sessionWhen } from "./tz";
 import { inMail } from "@/lib/i18n/email";
 
 /**
@@ -136,70 +135,3 @@ export async function cancelBooking(
   return { ok: true, eventIds: [] };
 }
 
-/**
- * La creadora propone otra fecha: libera el hueco, la reserva vuelve a «pendiente de fecha» (el
- * pago se mantiene) y la clienta recibe un enlace para elegir otro día de la agenda.
- */
-export async function requestReschedule(i: { creatorId: string; bookingId: string; note: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const b = await prisma.booking.findFirst({ where: { id: i.bookingId, creatorId: i.creatorId }, include: { product: true, customer: true, creator: true } });
-  if (!b || b.status !== "CONFIRMED" || !b.startAt) return { ok: false, error: "Esta sesión ya no se puede cambiar" };
-  if (b.groupSeat) return { ok: false, error: "Es una plaza de un taller con fecha fija" };
-  const now = new Date();
-  const note = i.note?.trim().slice(0, 500) || null;
-  // Condicionado a la fecha leída: si la clienta la cambia a la vez, no se pisa su elección.
-  const c = await prisma.booking.updateMany({
-    where: { id: b.id, creatorId: i.creatorId, status: "CONFIRMED", startAt: b.startAt },
-    data: {
-      status: "PENDING_SCHEDULE",
-      previousStartAt: b.startAt,
-      startAt: null,
-      endAt: null,
-      externalEventId: null,
-      rescheduleRequestedAt: now,
-      rescheduleNote: note,
-    },
-  });
-  if (!c.count) return { ok: false, error: "Esta sesión ya no se puede cambiar" };
-  await releaseBookingEmails(b.id);
-  await enqueueEmail({
-    to: b.customer.email,
-    userId: b.userId,
-    creatorId: b.creatorId,
-    template: "BOOKING_RESCHEDULE",
-    dedupeKey: `reschedule:${b.id}:${now.toISOString()}`,
-    ...(await inMail(b.customer.email, async () => rescheduleProposalEmail({
-      creatorName: b.creator.displayName,
-      productTitle: b.product.title,
-      previousWhen: sessionWhen(b.startAt!, b.customerTimezone, b.creator.timezone),
-      note,
-      // Enlace personal (solo abre este pedido) para que pueda elegir sin contraseña.
-      url: b.orderId ? (await createOrderLink({ orderId: b.orderId, path: `/area/sessions/${b.id}` })).url : `${appUrl()}/area/sessions/${b.id}`,
-    }))),
-  });
-  await emit({ type: "booking.reschedule_requested", bookingId: b.id });
-  return { ok: true };
-}
-
-/** La clienta ha elegido fecha tras una propuesta de la creadora: se avisa a la creadora. */
-export async function notifyRescheduled(bookingId: string) {
-  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { product: true, customer: true, creator: { include: { user: true } } } });
-  if (!b?.rescheduleRequestedAt || b.status !== "CONFIRMED" || !b.startAt) return;
-  const c = await prisma.booking.updateMany({
-    where: { id: b.id, rescheduleRequestedAt: b.rescheduleRequestedAt },
-    data: { rescheduleRequestedAt: null, rescheduleNote: null },
-  });
-  if (!c.count) return;
-  await enqueueEmail({
-    to: b.creator.contactEmail || b.creator.user.email,
-    userId: b.creator.userId,
-    creatorId: b.creatorId,
-    template: "BOOKING_RESCHEDULED",
-    dedupeKey: `rescheduled:${b.id}:${b.startAt.toISOString()}`,
-    ...(await inMail(b.creator.contactEmail || b.creator.user.email, async () => rescheduledCreatorEmail({
-      buyer: b.customer.name || b.customer.email,
-      productTitle: b.product.title,
-      when: ownerWhen(b.startAt!, b.creator.timezone, b.customerTimezone),
-      url: `${appUrl()}/panel/solicitudes/reserva/${b.id}`,
-    }))),
-  });
-}

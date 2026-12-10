@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { isDemoMode } from "@/lib/env";
 
 /** Cuentas de la demo a las que se puede entrar con un clic (solo con DEMO_MODE, nunca en producción). */
-const DEMO_ACCOUNTS = ["ana@cirella.app", "laura@example.com", "admin@cirella.app", "maria@cirella.app"];
+const DEMO_ACCOUNTS = ["ana@cirella.app", "laura@example.com", "carla@example.com", "admin@cirella.app", "maria@cirella.app"];
 
 export async function demoSignIn(form: FormData): Promise<never> {
   if (!isDemoMode()) redirect("/login");

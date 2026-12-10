@@ -24,14 +24,13 @@ import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 const OK: Record<string, string> = {
-  dada: "Sesión dada. Le hemos enviado un email.",
-  propuesta: "Hemos enviado a la clienta un enlace para elegir otra fecha.",
-  cancelada: "Sesión cancelada. Hemos avisado a la clienta.",
-  reembolsada: "Sesión cancelada y reembolsada. Hemos avisado a la clienta.",
-  reembolso_en_curso: "Sesión cancelada. El reembolso está en curso; te avisaremos si falla.",
+  dada: "Plaza dada. Le hemos enviado un email.",
+  cancelada: "Plaza cancelada. Hemos avisado a la clienta.",
+  reembolsada: "Plaza cancelada y reembolsada. Hemos avisado a la clienta.",
+  reembolso_en_curso: "Plaza cancelada. El reembolso está en curso; te avisaremos si falla.",
 };
 
-/** La reserva: cuándo (en su hora y en la de la clienta), Zoom, datos para la lectura, grabación y cambios. */
+/** Una plaza de un taller o un círculo: cuándo (en su hora y en la de la clienta), Zoom, sus datos y cancelar. */
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
   const t = await getT();
   const { id } = await params;
@@ -50,7 +49,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const o = b.order;
   const reserved = o?.refunds.filter((r) => r.status !== "FAILED").reduce((a, r) => a + r.amountCents, 0) ?? 0;
   const refundable = o && o.status === "PAID" && o.paymentRef ? refundableCents({ amountCents: o.amountCents, reservedCents: reserved }) : 0;
-  const changeable = b.status === "CONFIRMED" || b.status === "PENDING_SCHEDULE";
+  const changeable = b.status === "CONFIRMED";
   const meta = (o?.metadata ?? {}) as { manual?: string; paidNote?: string };
   const cfg = readIntakeConfig(b.product.intake);
   const answers = readIntakeAnswers(o?.intake);
@@ -66,7 +65,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="text-sm text-muted"><Tr s={b.product.emoji} /> {b.product.title}</p>
           <h1 className="display mt-1 text-[2.2rem] leading-tight">{name}</h1>
         </div>
-        <DeleteButton action={deleteBookingAction} id={b.id} fields={{ back: `/panel/clientes/${b.customer.id}` }} variant="button" label={t("Borrar la reserva")} message={`¿Borrar la reserva de ${name} en «${b.product.title}»? Se borra también su venta y su hora vuelve a quedar libre. No se le envía nada. No se puede deshacer.`} />
+        <DeleteButton action={deleteBookingAction} id={b.id} fields={{ back: `/panel/clientes/${b.customer.id}` }} variant="button" label={t("Borrar la reserva")} message={`¿Borrar la reserva de ${name} en «${b.product.title}»? Se borra también su venta y su plaza vuelve a quedar libre. No se le envía nada. No se puede deshacer.`} />
       </div>
 
       <section className="card p-5">
@@ -108,7 +107,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             locked={false}
             action={setIntakeByOwner}
             hidden={{ orderId: o.id }}
-            title={t("Datos para la lectura")}
+            title={t("Sus datos")}
             forOwner
           />
           {(answers || b.customerNotes) && (
@@ -116,7 +115,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {b.customerNotes && <p className="w-full text-sm"><span className="text-muted"><Tr s={"Notas:"} />{" "}</span>«<Tr s={b.customerNotes} />»</p>}
               {answers && <CopyButton text={intakeAsText(answers)} label={t("Copiar")} copiedLabel="Copiado" className="btn btn-outline btn-sm h-11" />}
               {answers && (
-                <ConfirmForm action={clearIntake} message={`¿Borrar los datos para la lectura de ${firstName}? No se puede deshacer.`}>
+                <ConfirmForm action={clearIntake} message={`¿Borrar los datos de ${firstName}? No se puede deshacer.`}>
                   <input type="hidden" name="orderId" value={o.id} />
                   <input type="hidden" name="back" value={`/panel/solicitudes/reserva/${b.id}`} />
                   <button className="btn btn-ghost btn-sm h-11 text-rose"><Tr s={"Borrar datos"} /></button>
@@ -133,19 +132,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
 
 
-      <h2 className="display pt-3 text-[1.6rem]"><Tr s={"Cambiar o cancelar"} /></h2>
+      <h2 className="display pt-3 text-[1.6rem]"><Tr s={"Cancelar"} /></h2>
       {changeable ? (
         <ChangeForm
           bookingId={b.id}
           name={firstName}
-          when={when}
           refundable={refundable}
           refundLabel={formatMoney(refundable, o?.currency ?? "EUR", { decimals: true })}
-          canPropose={!b.groupSeat}
           personal={isPersonalMode()}
         />
       ) : (
-        <p className="text-sm text-muted"><Tr s={"Esta sesión ya está"} />{" "}{BOOKING_STATUS_LABEL[b.status].toLowerCase()}.{" "}
+        <p className="text-sm text-muted"><Tr s={"Esta plaza ya está"} />{" "}{BOOKING_STATUS_LABEL[b.status].toLowerCase()}.{" "}
           <Link href={`/panel/clientes/${b.customer.id}`} className="underline underline-offset-2"><Tr s={"Volver a su ficha"} /></Link>
         </p>
       )}

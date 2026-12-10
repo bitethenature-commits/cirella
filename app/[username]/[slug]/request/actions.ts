@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { isGroupSession } from "@/lib/booking";
 import { requestClient } from "@/lib/client-ip";
 import { asksIntake, parseIntakeAnswers, readIntakeConfig } from "@/lib/intake";
 import { limitFreeClaim } from "@/lib/limits";
@@ -20,7 +19,6 @@ const schema = z.object({
   email: z.string().trim().toLowerCase().email("Revisa tu email"),
   phone: z.string().trim().max(40).optional(),
   message: z.string().trim().max(2000, "El mensaje es demasiado largo").optional(),
-  slotStart: z.string().datetime().optional().or(z.literal("")),
   buyerTz: z.string().max(64).optional(),
 });
 
@@ -48,7 +46,6 @@ export async function sendRequest(_: RequestState, form: FormData): Promise<Requ
       email: input.email,
       phone: input.phone,
       message: input.message,
-      slotStart: isGroupSession(product) ? null : input.slotStart || null,
       buyerTz: input.buyerTz,
       intake: intake.value,
       marketingOptIn: raw.newsletter === "on",

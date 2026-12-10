@@ -3,15 +3,14 @@
 import { ArrowLeft, Loader2, Mail, Moon, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { ProductImage } from "@/components/creator-page/product-art";
+import { CategoryIcons } from "@/components/creator-page/category-icons";
 import { IntakeFields } from "@/components/booking/intake-fields";
 import { LocalDateTime } from "@/components/booking/local-date-time";
-import { SlotPicker } from "@/components/booking/slot-picker";
 import { browserTimezone } from "@/components/booking/timezone-select";
 import type { IntakeConfig } from "@/lib/intake";
 import { formatPrice } from "@/lib/money";
 import { PRODUCT_TYPE_LABEL, type ProductType } from "@/lib/types";
-import { readingLabel } from "@/lib/course-categories";
+import { readingLabel, type CourseCategory } from "@/lib/course-categories";
 import { SiteText } from "@/components/creator-page/site-text";
 import type { SiteTextKey, SiteTexts } from "@/lib/site-texts";
 import { sendRequest, type RequestState } from "./actions";
@@ -24,6 +23,8 @@ type Product = {
   courseCategory?: string | null;
   emoji: string | null;
   imageUrl: string | null;
+  /** El icono de la cajita: los temas (un círculo de la luna, «Luna»); sin temas, unas chispas. */
+  topics?: CourseCategory[];
   priceCents: number;
   sale?: { regularCents: number; label: string | null } | null;
   currency: string;
@@ -47,8 +48,9 @@ const STEPS: { icon: typeof Mail; title: SiteTextKey; text: SiteTextKey }[] = [
 ];
 
 /**
- * Solicitud como una carta: la web no cobra. La clienta escribe a la dueña (mensaje, sus datos y, en
- * una sesión, el día y la hora); le llega por email y al panel, y lo hablan por email. Sus textos fijos se escriben
+ * Solicitud como una carta: la web no cobra. La clienta escribe a la dueña (mensaje y sus datos; en un taller o
+ * un círculo, su fecha ya está puesta); le llega por email y al panel, y lo hablan por email. Las lecturas y las
+ * sesiones 1:1 no pasan por aquí: se piden por email (lib/contact-only.ts). Sus textos fijos se escriben
  * encima en Mi página (`texts`); allí, `live` deja el botón de enviar siempre a mano (para escribir en él) y
  * `previewSent` enseña el «Mensaje enviado» con un ejemplo.
  */
@@ -73,9 +75,7 @@ export function RequestForm({
 }) {
   const t = useT();
   const [state, action, pending] = useActionState<RequestState, FormData>(sendRequest, undefined);
-  const [slot, setSlot] = useState("");
   const [buyerTz, setBuyerTz] = useState("");
-  const [later, setLater] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -121,7 +121,7 @@ export function RequestForm({
         </div>
         <p className="cp-eyebrow mt-8"><SiteText texts={texts} k="pg.sent.eyebrow" /></p>
         <h1 className="cp-display mt-3 text-[2.4rem]"><SiteText texts={texts} k="pg.sent.title" /></h1>
-        <p className="cp-muted mx-auto mt-4 max-w-sm leading-relaxed"><SiteText texts={texts} k="pg.sent.text" vars={{ nombre: visitor }} />{" "}<strong style={{ color: "var(--c-text)" }}>{sent.email}</strong>{" "}<SiteText texts={texts} k="pg.sent.text2" />{slot && !later ? t(" Tu hora queda guardada mientras lo hablamos.") : ""}
+        <p className="cp-muted mx-auto mt-4 max-w-sm leading-relaxed"><SiteText texts={texts} k="pg.sent.text" vars={{ nombre: visitor }} />{" "}<strong style={{ color: "var(--c-text)" }}>{sent.email}</strong>{" "}<SiteText texts={texts} k="pg.sent.text2" />
         </p>
         <p className="cp-letter-greeting mt-6"><SiteText texts={texts} k="pg.request.signoff" />{" "}<Tr s={first} /></p>
         <p className="cp-faint mt-6 text-xs"><SiteText texts={texts} k="pg.sent.spam" /></p>
@@ -130,8 +130,6 @@ export function RequestForm({
       </div>
     );
   }
-
-  const sessionReady = !isSession || !!workshop || later || !!slot;
 
   return (
     <form
@@ -145,7 +143,6 @@ export function RequestForm({
       autoComplete="off"
     >
       <input type="hidden" name="productId" value={product.id} />
-      <input type="hidden" name="slotStart" value={later || workshop ? "" : slot} />
       {isSession && <input type="hidden" name="buyerTz" value={buyerTz} />}
 
       {/* Cabecera: quien recibe la carta */}
@@ -178,9 +175,10 @@ export function RequestForm({
 
       {/* Lo que pide */}
       <div className="cp-card flex items-center gap-4 p-3">
-        <div className="relative h-16 w-16 shrink-0 overflow-hidden" style={{ borderRadius: "calc(var(--r-card) * 0.6)" }}>
-          <ProductImage src={product.imageUrl} emoji={product.emoji} title={product.title} editId={product.id} />
-        </div>
+        {/* Un icono dorado de línea, como los de los tres pasos (no la foto: en pequeño no se entiende). */}
+        <span aria-hidden className="cp-step-dot !h-14 !w-14 shrink-0">
+          {product.topics?.length ? <CategoryIcons categories={product.topics} size={1.7} gap={0.1} /> : <Sparkles className="h-6 w-6" strokeWidth={1.3} />}
+        </span>
         <div className="min-w-0 flex-1">
           <p className="cp-eyebrow !text-[0.6rem]">
             {product.type === "MEMBERSHIP" ? t("Comunidad") : product.type === "DIGITAL" ? readingLabel(product) : PRODUCT_TYPE_LABEL[product.type as ProductType]}
@@ -220,24 +218,6 @@ export function RequestForm({
               <LocalDateTime iso={workshop.startAt} ownerTz={workshop.ownerTz} />
             </p>
             <p className="cp-muted text-sm">{full ? t("Completo: no quedan plazas.") : workshop.seatsLeft === null ? t("En directo por videollamada.") : `Quedan ${workshop.seatsLeft} ${workshop.seatsLeft === 1 ? "plaza" : "plazas"}.`}</p>
-          </div>
-        )}
-
-        {isSession && !workshop && (
-          <div className="space-y-3">
-            <p className="cp-letter-greeting !text-[1.2rem]"><SiteText texts={texts} k="pg.request.when" /></p>
-            <p className="cp-faint -mt-1 text-xs"><SiteText texts={texts} k="pg.request.whenHint" /></p>
-            <SlotPicker
-              productId={product.id}
-              value={slot}
-              onChange={setSlot}
-              onTimezoneChange={setBuyerTz}
-              theme="creator"
-              disabled={later}
-              emptyText={t("Ahora no tengo huecos libres. Escríbeme y buscamos el día juntas.")}
-            />
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-              <input type="checkbox" checked={later} onChange={(e) => setLater(e.target.checked)} className="h-4 w-4 accent-[var(--c-accent)]" /><Tr s={"Prefiero que hablemos la fecha por email"} /></label>
           </div>
         )}
 
@@ -291,10 +271,9 @@ export function RequestForm({
             <Tr s={state.error} />
           </p>
         )}
-        {isSession && !sessionReady && <p className="cp-muted text-center text-xs"><Tr s={"Elige un hueco o marca «hablemos la fecha por email»."} /></p>}
         {!privacy && <p className="cp-faint text-center text-xs"><Tr s={"Marca la casilla de privacidad para poder enviarlo."} /></p>}
         {privacy && needsWaiver && !waiver && <p className="cp-faint text-center text-xs"><Tr s={"Marca también la primera casilla para poder enviarlo."} /></p>}
-        <button type="submit" disabled={!live && (pending || !sessionReady || full || !privacy || (needsWaiver && !waiver))} className="cp-btn h-14 w-full text-base disabled:opacity-60">
+        <button type="submit" disabled={!live && (pending || full || !privacy || (needsWaiver && !waiver))} className="cp-btn h-14 w-full text-base disabled:opacity-60">
           {pending ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />{" "}<Tr s={"Enviando tu mensaje…"} /></>

@@ -443,7 +443,6 @@ export function OnboardingWizard({ init }: { init: WizardInit }) {
                           </button>
                         ))}
                       </div>
-                      <p className="field-hint">Tu horario disponible lo ajustas luego en «Reservas».</p>
                     </div>
                   )}
                   <div>

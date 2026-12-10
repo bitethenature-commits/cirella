@@ -335,8 +335,6 @@ model Creator {
   transactions          Transaction[]
   accesses              Access[]
   bookings              Booking[]
-  availability          AvailabilityRule[]
-  blockedDates          BlockedDate[]
   subscriptions         Subscription[]
   events                AnalyticsEvent[]
   automations           Automation[]
@@ -354,7 +352,6 @@ model Creator {
   birthProfiles         BirthProfile[]
   sectionsSeen          SectionSeen[]
   sitePages             SitePage[]
-  availabilityOverrides AvailabilityOverride[]
   subscribers           Subscriber[]
   campaigns             Campaign[]
   newsletterTemplates   NewsletterTemplate[]
@@ -400,16 +397,10 @@ model Product {
   externalUrl   String? // https obligatoria (EXTERNAL)
   externalLabel String? // texto del botón (p. ej. «Comprar en Hotmart», «Reservar en Calendly»)
 
-  // Sesiones
+  // Sesiones. Las 1:1 son solo escaparate (se piden por email: lib/contact-only.ts); los talleres y círculos
+  // llevan su fecha, sus plazas y su enlace.
   durationMin    Int?
-  bufferMin      Int?
-  // Antelación mínima en horas. En las sesiones individuales que se pagan en la web es en días (× 24)
-  // y nunca menos de 15 días desde la compra (lib/withdrawal.ts → paidSessionNoticeDays).
-  minNoticeHours Int?
-  meetingUrl     String? // https (lib/meeting-url.ts): su enlace de Zoom de siempre; cada reserva puede llevar otro
-  // Cuántos días por delante se puede reservar (null = 28, lib/slots.ts → HORIZON_DEFAULT_DAYS; máx. 180).
-  // El mismo horizonte sirve para listar huecos y para volver a comprobarlos al pagar.
-  horizonDays    Int?
+  meetingUrl     String? // https (lib/meeting-url.ts): el Zoom del taller o círculo; cada plaza puede llevar otro
   // Taller en directo: una sesión para varias personas con fecha fija. Cada plaza es una Booking con
   // groupSeat = true. capacity null = sin límite de plazas.
   groupSession   Boolean   @default(false)
@@ -1251,10 +1242,8 @@ model Refund {
 
 // ───────────────────────────── Reservas ─────────────────────────────
 
-// Restricción en BD (migración): dos reservas CONFIRMED de la misma creadora no pueden
-// solaparse (Booking_no_overlap, tsrange [start,end)). El margen (bufferMin) lo aplica
-// hasBookingClash bajo un cerrojo por creadora. Las plazas de un taller (groupSeat) comparten hora y
-// quedan fuera de la regla: el hueco del taller lo bloquean lib/booking.ts y hasBookingClash.
+// Plazas de los talleres y los círculos de la luna (groupSeat): comparten la hora del taller. Las sesiones 1:1
+// no se reservan en la web (lib/contact-only.ts).
 model Booking {
   id                    String    @id @default(cuid())
   creatorId             String
@@ -1287,46 +1276,6 @@ model Booking {
 
   @@index([creatorId, startAt])
   @@index([userId])
-}
-
-model AvailabilityRule {
-  id          String  @id @default(cuid())
-  creatorId   String
-  creator     Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  weekday     Int // 0 = domingo … 6 = sábado
-  startMinute Int // minutos desde las 00:00 en la zona horaria de la creadora
-  endMinute   Int
-
-  @@index([creatorId, weekday])
-}
-
-model BlockedDate {
-  id        String  @id @default(cuid())
-  creatorId String
-  creator   Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  date      String // YYYY-MM-DD
-  reason    String?
-
-  @@unique([creatorId, date])
-}
-
-// Horario de un día concreto (viajes, días especiales). HOURS = franjas disponibles que SUSTITUYEN al
-// horario semanal de ese día; BLOCK = horas que se quitan de lo disponible ese día. La fecha y los minutos
-// van en `timezone`, que puede no ser la de la creadora («de 9:00 a 13:00, hora de Bali»).
-// Los días enteros siguen siendo BlockedDate.
-model AvailabilityOverride {
-  id          String   @id @default(cuid())
-  creatorId   String
-  creator     Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  date        String // YYYY-MM-DD en `timezone`
-  kind        String // HOURS | BLOCK
-  startMinute Int // minutos desde las 00:00 de `date` en `timezone`
-  endMinute   Int // ≤ 1440, al menos 15 min después de startMinute
-  timezone    String // zona IANA canónica (lib/timezones.ts → canonicalTimezone)
-  note        String? // «Bali», «Retiro»… (máx. 80)
-  createdAt   DateTime @default(now())
-
-  @@index([creatorId, date])
 }
 
 // Diario de la dueña en el calendario de Reservas: una nota por día (YYYY-MM-DD en su zona). Privada:

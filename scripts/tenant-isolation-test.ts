@@ -15,7 +15,7 @@ import { RULES, limitUpload } from "../lib/limits";
 import { resetKey, rlKey } from "../lib/rate-limit";
 import { recoveryFacts } from "../lib/recovery-guard";
 import { createPendingOrder } from "../lib/orders";
-import { cancelBooking, requestReschedule } from "../lib/booking-changes";
+import { cancelBooking } from "../lib/booking-changes";
 import { ensureLegalSnapshot, getLegalSnapshot } from "../lib/legal-snapshot";
 import { createOrderLink, resolveOrderLink, revokeOrderAccess } from "../lib/order-links";
 import { applyPaymentUpdate } from "../lib/payments/events";
@@ -65,11 +65,7 @@ async function main() {
   check("aggregate de ventas = solo ventas de Cirella", agg._sum.amountCents === real._sum.amountCents);
   const groups = await db.analyticsEvent.groupBy({ by: ["creatorId"] });
   check("groupBy de analytics solo ve el tenant de Cirella", groups.length === 1 && groups[0].creatorId === ana.id);
-  // Calendario propio: fechas especiales y entregas de Cirella (sembradas) invisibles para María.
   const mariaDb = tenantDb(maria.id);
-  const anaOverride = await prisma.availabilityOverride.findFirstOrThrow({ where: { creatorId: ana.id } });
-  check("María no ve las fechas especiales de Cirella", (await mariaDb.availabilityOverride.findFirst({ where: { id: anaOverride.id } })) === null);
-  check("María no puede borrar una fecha especial de Cirella", (await mariaDb.availabilityOverride.deleteMany({ where: { id: anaOverride.id } })).count === 0);
   // Diario del calendario de Cirella (sembrado): privado.
   const anaNote = await prisma.calendarNote.findFirstOrThrow({ where: { creatorId: ana.id } });
   check("María no ve las notas del calendario de Cirella", (await mariaDb.calendarNote.findFirst({ where: { id: anaNote.id } })) === null && (await mariaDb.calendarNote.count({ where: { date: anaNote.date } })) === 0);
@@ -311,7 +307,7 @@ async function refundsIsolation(ana: CreatorRow, maria: CreatorRow) {
   const w = await withdrawOrder({ orderId: mariaOrder.id, userId: laura.id, email: laura.email }, { provider });
   check("Laura no puede desistir de una compra de Carmen (NOT_FOUND)", !w.ok && w.code === "NOT_FOUND" && providerCalls === 0);
 
-  // Reserva temporal de María: Cirella no puede cancelarla ni moverla.
+  // Reserva temporal de María: Cirella no puede cancelarla.
   const start = new Date(Date.now() + 40 * 86_400_000);
   const mariaProduct = await prisma.product.findFirstOrThrow({ where: { creatorId: maria.id } });
   const booking = await prisma.booking.create({
@@ -322,10 +318,9 @@ async function refundsIsolation(ana: CreatorRow, maria: CreatorRow) {
   });
   try {
     const c = await cancelBooking({ creatorId: ana.id, bookingId: booking.id, by: "CREATOR", reason: "intento", notify: true });
-    const m = await requestReschedule({ creatorId: ana.id, bookingId: booking.id, note: null });
     const still = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
-    check("Cirella no puede cancelar ni mover una reserva de María", !c.ok && !m.ok);
-    check("…y la reserva de María sigue intacta", still.status === "CONFIRMED" && still.startAt?.getTime() === start.getTime() && !still.rescheduleRequestedAt);
+    check("Cirella no puede cancelar una reserva de María", !c.ok);
+    check("…y la reserva de María sigue intacta", still.status === "CONFIRMED" && still.startAt?.getTime() === start.getTime());
   } finally {
     await prisma.booking.delete({ where: { id: booking.id } });
   }

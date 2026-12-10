@@ -14,8 +14,6 @@ export const FORMS: DictEntries = {
   "Escribe el código.": { de: "Gib den Code ein.", en: "Enter the code." },
   "Escribe tu nombre": { de: "Gib deinen Namen ein", en: "Enter your name" },
   "Ese comentario ya no está.": { de: "Dieser Kommentar ist nicht mehr da.", en: "That comment is no longer there." },
-  "Ese horario acaba de ocuparse. Elige otro, por favor.": { de: "Dieser Termin wurde gerade vergeben. Bitte wähle einen anderen.", en: "That time was just taken. Please choose another." },
-  "Ese horario ya no está disponible": { de: "Dieser Termin ist nicht mehr verfügbar", en: "That time is no longer available" },
   "Ese ya es tu email.": { de: "Das ist schon deine E-Mail.", en: "That's already your email." },
   "Esta compra no está disponible": { de: "Dieser Kauf ist nicht verfügbar", en: "This purchase isn't available" },
   "Esta compra no pide datos": { de: "Für diesen Kauf werden keine Daten benötigt", en: "This purchase doesn't need any details" },

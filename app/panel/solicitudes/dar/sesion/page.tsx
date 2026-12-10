@@ -9,7 +9,10 @@ import { GiveForm } from "./give-form";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
-/** «Dar una sesión o lectura»: un regalo o algo que le pagaron fuera (Bizum, transferencia). */
+/**
+ * «Dar una plaza» en un taller o un círculo de la luna: un regalo o algo que le pagaron fuera (Bizum, transferencia).
+ * Las sesiones 1:1 y las lecturas no se dan aquí: van por email, fuera de la web.
+ */
 export default async function GivePage({ searchParams }: { searchParams: Promise<{ producto?: string; email?: string }> }) {
   const t = await getT();
   const { creator } = await requireCreator();
@@ -17,26 +20,25 @@ export default async function GivePage({ searchParams }: { searchParams: Promise
   const db = tenantDb(creator.id);
   const [products, customers] = await Promise.all([
     db.product.findMany({
-      where: { status: { not: "ARCHIVED" }, OR: [{ type: "SESSION" }, { type: "DIGITAL", deliveryMode: "PERSONAL" }] },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      select: { id: true, title: true, type: true, groupSession: true, eventStartAt: true, intake: true, accessMode: true },
+      where: { status: { not: "ARCHIVED" }, type: "SESSION", groupSession: true },
+      orderBy: [{ eventStartAt: "asc" }, { createdAt: "asc" }],
+      select: { id: true, title: true, moonCircle: true, intake: true },
     }),
     db.customer.findMany({ orderBy: { lastPurchaseAt: { sort: "desc", nulls: "last" } }, take: 200, select: { name: true, email: true } }),
   ]);
   return (
     <div className="max-w-2xl pb-28">
       <Link href="/panel/clientes" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> {peopleLabel()}</Link>
-      <PageHeader title={t("Dar una sesión o lectura")} subtitle={t("Para regalarla o apuntar una que te han pagado por otro lado. Le llega el email con su enlace, como si la hubiera comprado.")} />
+      <PageHeader title={t("Dar una plaza")} subtitle={t("En un taller o un círculo de la luna: para regalarla o apuntar una que te han pagado por otro lado. Le llega el email con el enlace, como si la hubiera comprado.")} />
       {products.length === 0 ? (
-        <p className="card p-5 text-sm text-muted"><Tr s={"Primero crea una sesión o una lectura «Lo preparo yo» en"} />{" "}<Link href="/panel/sesiones" className="underline"><Tr s={"Lecturas y sesiones"} /></Link>.
+        <p className="card p-5 text-sm text-muted"><Tr s={"Primero crea un círculo en"} />{" "}<Link href="/panel/circulos" className="underline"><Tr s={"Círculos de la Luna"} /></Link>.
         </p>
       ) : (
         <GiveForm
-          ownerTz={creator.timezone}
           products={products.map((p) => ({
             id: p.id,
             title: p.title,
-            kind: p.type === "SESSION" ? (p.groupSession ? "workshop" : "session") : "reading",
+            moonCircle: p.moonCircle,
             intake: readIntakeConfig(p.intake),
           }))}
           customers={customers.map((c) => ({ name: c.name ?? "", email: c.email }))}

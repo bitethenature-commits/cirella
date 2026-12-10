@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCreator } from "@/lib/auth";
 import { deleteBookingHard, deleteOrderHard } from "@/lib/hard-delete";
-import { clearRequestSlot, confirmRequest, declineRequest, reopenRequest, RequestError, rescheduleRequest } from "@/lib/requests";
+import { confirmRequest, declineRequest, reopenRequest, RequestError } from "@/lib/requests";
 
 /**
  * Vuelta segura: a la página de Clientes (su pestaña) o a la ficha de una persona, o a una reserva;
@@ -41,32 +41,15 @@ async function run(fn: (creatorId: string, orderId: string) => Promise<string>, 
 export async function confirmRequestAction(form: FormData) {
   await run(async (creatorId, orderId) => {
     const r = await confirmRequest(creatorId, orderId);
-    if (r.productType === "SESSION")
-      return r.bookingStatus === "CONFIRMED"
-        ? "Confirmada: la reserva está hecha. Ella la ve en su área, con el enlace de la sesión."
-        : "Confirmada. Esa hora ya no estaba libre: la reserva queda pendiente de fecha. Avísala para que la elija desde su área (o cámbiala tú desde su ficha).";
+    if (r.productType === "SESSION") return "Confirmada: tiene su plaza. Ella la ve en su área, con el enlace de la videollamada.";
     return "Confirmada: ya tiene el acceso y le hemos enviado el email para entrar.";
-  }, form);
-}
-
-export async function rescheduleRequestAction(form: FormData) {
-  await run(async (creatorId, orderId) => {
-    await rescheduleRequest(creatorId, orderId, String(form.get("date") ?? ""), String(form.get("time") ?? ""));
-    return "Día y hora cambiados. Cuéntaselo en tu email y confirma cuando esté todo.";
-  }, form);
-}
-
-export async function clearRequestSlotAction(form: FormData) {
-  await run(async (creatorId, orderId) => {
-    await clearRequestSlot(creatorId, orderId);
-    return "Hora quitada: al confirmar, ella elegirá la fecha desde su área.";
   }, form);
 }
 
 export async function declineRequestAction(form: FormData) {
   await run(async (creatorId, orderId) => {
     await declineRequest(creatorId, orderId);
-    return "Solicitud descartada. Su hora vuelve a estar libre.";
+    return "Solicitud descartada.";
   }, form);
 }
 
@@ -77,7 +60,7 @@ export async function reopenRequestAction(form: FormData) {
   }, form);
 }
 
-/** «Borrar» una solicitud o una lectura: se va con su reserva y su acceso. No se puede deshacer. */
+/** «Borrar» una solicitud: se va con su plaza y su acceso. No se puede deshacer. */
 export async function deleteRequestAction(form: FormData) {
   const { creator } = await requireCreator();
   await deleteOrderHard(creator.id, String(form.get("id") ?? ""));
@@ -85,7 +68,7 @@ export async function deleteRequestAction(form: FormData) {
   back(form, { ok: "Borrada." });
 }
 
-/** «Borrar» una reserva (con su venta, si la tiene): su hora vuelve a quedar libre. No se puede deshacer. */
+/** «Borrar» una plaza (con su venta, si la tiene): vuelve a quedar libre. No se puede deshacer. */
 export async function deleteBookingAction(form: FormData) {
   const { creator } = await requireCreator();
   await deleteBookingHard(creator.id, String(form.get("id") ?? ""));

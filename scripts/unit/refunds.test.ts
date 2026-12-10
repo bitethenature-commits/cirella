@@ -1,4 +1,4 @@
-import { bookingCancelledEmail, refundIssuedEmail, rescheduleProposalEmail } from "../../lib/email/refund-templates";
+import { bookingCancelledEmail, refundIssuedEmail } from "../../lib/email/refund-templates";
 import {
   computeRefundSplit,
   orderFigures,
@@ -102,8 +102,6 @@ test("bookingCancelledEmail escapa el motivo y lleva el producto en el asunto", 
   ok(m.html.includes("&lt;script&gt;"), "falta el motivo escapado");
   ok(m.subject.includes("Sesión 1:1"), m.subject);
 });
-test("rescheduleProposalEmail escapa el mensaje", () =>
-  ok(!rescheduleProposalEmail({ creatorName: "Cirella", productTitle: "X", previousWhen: "lunes", note: '<img src=x onerror="a">', url: "https://x" }).html.includes("<img")));
 test("refundIssuedEmail: parcial y sin acceso", () => {
   const m = refundIssuedEmail({ creatorName: "Cirella", productTitle: "Guía", amount: "5,00 €", partial: true, accessRevoked: true, note: null, url: "https://x" });
   ok(m.html.includes("de tu compra") && m.html.includes("Ya no tendrás acceso"), m.html);

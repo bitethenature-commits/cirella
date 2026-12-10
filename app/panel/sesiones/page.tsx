@@ -49,7 +49,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
     <div>
       <PageHeader
         title={t("Lecturas y sesiones")}
-        subtitle={t("Lo que se ve en tu web, con sus mismas cartas. Se piden con el formulario de solicitud y lo cerráis por email.")}
+        subtitle={t("Lo que se ve en tu web, con sus mismas cartas. Quien quiera una te escribe por email y lo cerráis por allí.")}
         actions={
           <>
             <form action={createProduct}>

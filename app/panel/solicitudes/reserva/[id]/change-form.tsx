@@ -6,46 +6,35 @@ import { Flash } from "@/components/ui/flash";
 import { changeBooking, type ChangeState } from "../../reservas-actions";
 import { Tr, useT } from "@/lib/i18n/client-panel";
 
-type Intent = "reschedule" | "cancel_refund" | "cancel_only";
+type Intent = "cancel_refund" | "cancel_only";
 
 /**
- * Tres opciones para una sesión ya pagada, siempre con confirmación: proponer otra fecha, cancelar
- * y reembolsar, o cancelar sin reembolso (con un motivo que verá la clienta).
+ * Cancelar una plaza de un taller o un círculo, siempre con confirmación: con reembolso o sin él (con un motivo
+ * que verá la clienta). La fecha es la del taller: no se cambia una plaza sola.
  */
 export function ChangeForm({
   bookingId,
   name,
-  when,
   refundable,
   refundLabel,
-  canPropose = true,
   personal = false,
 }: {
   bookingId: string;
   name: string;
-  when: string | null;
   refundable: number;
   refundLabel: string;
-  /** Una plaza de taller tiene fecha fija: no se le propone otra. */
-  canPropose?: boolean;
   /** Web personal: sin comisión de la plataforma de por medio. */
   personal?: boolean;
 }) {
   const t = useT();
   const [state, action, isPending] = useActionState<ChangeState, FormData>(changeBooking, undefined);
-  const [intent, setIntent] = useState<Intent>(when && canPropose ? "reschedule" : refundable > 0 ? "cancel_refund" : "cancel_only");
+  const [intent, setIntent] = useState<Intent>(refundable > 0 ? "cancel_refund" : "cancel_only");
 
   const options: { key: Intent; title: string; help: string; disabled?: string; hidden?: boolean }[] = [
     {
-      key: "reschedule",
-      title: "Proponer otra fecha",
-      help: `Liberamos este hueco y ${name} recibe un email para elegir otro día de tu agenda. El pago se mantiene. Si la pagó en la web, solo verá fechas a partir del día 15 desde su compra.`,
-      hidden: !when || !canPropose,
-    },
-    {
       key: "cancel_refund",
       title: "Cancelar y reembolsar",
-      help: `Cancelamos la sesión y devolvemos ${refundLabel} a su tarjeta${personal ? "" : ", incluida la comisión de Cirella"}. Le llegará en 5-10 días.`,
+      help: `Cancelamos su plaza y devolvemos ${refundLabel} a su tarjeta${personal ? "" : ", incluida la comisión de Cirella"}. Le llegará en 5-10 días.`,
       disabled: refundable > 0 ? undefined : "Este pedido ya está reembolsado",
     },
     {
@@ -56,12 +45,10 @@ export function ChangeForm({
   ];
 
   const confirmText: Record<Intent, string> = {
-    reschedule: `¿Liberar el hueco del ${when ?? ""} y pedir a ${name} que elija otra fecha?`,
-    cancel_refund: `Se cancelará la sesión y se devolverán ${refundLabel} a ${name}. No se puede deshacer. ¿Continuar?`,
-    cancel_only: `La sesión se cancelará sin devolver el dinero y ${name} recibirá el motivo por email. ¿Continuar?`,
+    cancel_refund: `Se cancelará su plaza y se devolverán ${refundLabel} a ${name}. No se puede deshacer. ¿Continuar?`,
+    cancel_only: `Su plaza se cancelará sin devolver el dinero y ${name} recibirá el motivo por email. ¿Continuar?`,
   };
   const submitLabel: Record<Intent, string> = {
-    reschedule: "Enviar propuesta",
     cancel_refund: `Cancelar y reembolsar ${refundLabel}`,
     cancel_only: "Cancelar sin reembolso",
   };
@@ -109,7 +96,6 @@ export function ChangeForm({
                     rows={3}
                     maxLength={500}
                     className="input"
-                    placeholder={o.key === "reschedule" ? t("Me ha surgido un imprevisto, ¿te viene bien otro día?") : undefined}
                   />
                 </div>
               )}

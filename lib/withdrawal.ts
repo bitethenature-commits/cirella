@@ -21,27 +21,6 @@ import { addDaysToKey, dateKeyInTz, zonedTimeToUtc } from "./tz";
 export const WITHDRAWAL_DAYS = 14;
 /** Las sesiones que se pagan en la web se reservan como pronto el día 15 desde la compra. */
 export const PAID_SESSION_MIN_NOTICE_DAYS = WITHDRAWAL_DAYS + 1;
-/** Máximo de días de antelación que se pueden pedir (el formulario y la validación). */
-export const PAID_SESSION_MAX_NOTICE_DAYS = 90;
-/**
- * Antelación desde «ahora» de una sesión pagada en la web, además del día 15: cuenta al cambiar de
- * fecha cuando el día 15 ya ha pasado (la misma que los cambios gratis, lib/legal.ts).
- */
-export const PAID_SESSION_SHORT_NOTICE_HOURS = 24;
-/** Con el horario en días: al menos dos semanas para elegir a partir del primer día posible. */
-export const PAID_SESSION_MIN_CHOICE_DAYS = 14;
-/**
- * Web sin cobros: una solicitud se cierra (y empiezan sus 14 días) cuando la dueña la confirma, días después. El
- * formulario ofrece horas desde el día 15 contando desde dentro de estos días, para que al confirmarla la hora siga
- * cayendo después del día 14 (si no, confirmRequest pide cambiarla).
- */
-export const REQUEST_CONFIRM_DAYS = 3;
-
-/** Desde cuándo cuenta el día 15 de una sesión que se solicita ahora (ver REQUEST_CONFIRM_DAYS). */
-export function requestPurchaseAt(now: Date = new Date()): Date {
-  return new Date(now.getTime() + REQUEST_CONFIRM_DAYS * 86_400_000);
-}
-
 /** Zona por defecto si no se conoce la de la dueña. */
 export const DEFAULT_OWNER_TZ = "Europe/Madrid";
 
@@ -70,31 +49,6 @@ export function startAfterDays(from: Date, n: number, tz: string = DEFAULT_OWNER
  */
 export function earliestPaidSessionStart(purchaseAt: Date, tz: string = DEFAULT_OWNER_TZ, noticeDays: number = PAID_SESSION_MIN_NOTICE_DAYS): Date {
   return startAfterDays(purchaseAt, Math.max(PAID_SESSION_MIN_NOTICE_DAYS, noticeDays), tz);
-}
-
-/**
- * ¿La regla del día 15 se aplica a esta sesión? Solo a las individuales que se pagan en la web
- * (accessMode PAID; sin valor se trata como de pago). Los talleres tienen fecha fija y no admiten
- * desistimiento (isWorkshopProduct) y lo que se paga fuera no se reserva aquí. Las sesiones que da la
- * dueña a mano («Dar una sesión o lectura») quedan fuera: quien llama lo indica (manual).
- */
-export function followsDay15Rule(p: { type: string; groupSession?: boolean | null; accessMode?: string | null }): boolean {
-  return p.type === "SESSION" && !p.groupSession && (p.accessMode == null || p.accessMode === "PAID");
-}
-
-/**
- * Antelación de una sesión pagada en la web, en días (nunca menos de 15). Se guarda en
- * Product.minNoticeHours (días × 24); los productos de antes con 24 h o 48 h valen 15 días al leerlos.
- */
-export function paidSessionNoticeDays(p: { minNoticeHours?: number | null }): number {
-  const h = p.minNoticeHours ?? 0;
-  const days = Number.isFinite(h) && h > 0 ? Math.ceil(h / 24) : 0;
-  return Math.min(PAID_SESSION_MAX_NOTICE_DAYS, Math.max(PAID_SESSION_MIN_NOTICE_DAYS, days));
-}
-
-/** Días que se pueden reservar por delante de una sesión pagada en la web: dos semanas como mínimo tras el primer día. */
-export function paidSessionHorizon(horizonDays: number, noticeDays: number): number {
-  return Math.max(horizonDays, noticeDays + PAID_SESSION_MIN_CHOICE_DAYS);
 }
 
 /**

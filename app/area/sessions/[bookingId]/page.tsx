@@ -16,8 +16,6 @@ import { meetingLabel } from "@/lib/meeting-url";
 import { tzCity } from "@/lib/timezones";
 import { saveIntake } from "../../actions";
 import { MethodTag, Thumb } from "../../ui";
-import { Scheduler } from "./scheduler";
-import { SESSION_CHANGE_NOTICE_HOURS } from "@/lib/legal";
 import { Tr } from "@/lib/i18n/client";
 import { localTx } from "@/lib/i18n/content";
 import { getT } from "@/lib/i18n/server";
@@ -38,7 +36,6 @@ export default async function BookingDetail({ params }: { params: Promise<{ book
   if (!b) notFound();
   const c = creatorBrief(b.creator);
   const tx = await localTx(b.creatorId);
-  const canReschedule = !b.groupSeat && b.status === "CONFIRMED" && b.startAt && b.startAt.getTime() - Date.now() > SESSION_CHANGE_NOTICE_HOURS * 3600_000;
   // Su hora: la zona que eligió al reservar (o la de la creadora en las reservas de antes).
   const zone = b.customerTimezone ?? c.timezone;
   const cfg = readIntakeConfig(b.product.intake);
@@ -100,33 +97,8 @@ export default async function BookingDetail({ params }: { params: Promise<{ book
         </div>
       ) : (
         <div className="card mt-6 p-6">
-          {b.rescheduleRequestedAt ? (
-            <>
-              <p className="font-semibold">{c.displayName}{" "}<Tr s={"te propone cambiar la fecha"} /></p>
-              <p className="mt-1 text-sm text-muted">
-                {b.previousStartAt ? `Tu sesión del ${sessionWhen(b.previousStartAt, b.customerTimezone, c.timezone)} ha quedado libre. ` : ""}<Tr s={"Elige otro hueco:"} /></p>
-              {b.rescheduleNote && <p className="mt-2 text-sm italic">«<Tr s={b.rescheduleNote} />»</p>}
-            </>
-          ) : (
-            <>
-              <p className="font-semibold"><Tr s={"Elige el día y la hora de tu sesión"} /></p>
-              <p className="mt-1 text-sm text-muted"><Tr s={"Tu pago está confirmado. Reserva el hueco que mejor te venga."} /></p>
-            </>
-          )}
-          <div className="mt-5">
-            <Scheduler bookingId={b.id} productId={b.productId} initialTz={b.customerTimezone ?? undefined} />
-          </div>
+          <p className="text-sm text-muted">{c.displayName}{" "}<Tr s={"te escribirá por email con la fecha."} /></p>
         </div>
-      )}
-
-      {canReschedule && (
-        <details className="card mt-4 p-5">
-          <summary className="cursor-pointer text-sm font-semibold"><Tr s={"Cambiar fecha"} /></summary>
-          <p className="mt-2 text-xs text-muted"><Tr s={"Puedes cambiarla hasta"} />{" "}{SESSION_CHANGE_NOTICE_HOURS}{" "}<Tr s={"horas antes."} /></p>
-          <div className="mt-4">
-            <Scheduler bookingId={b.id} productId={b.productId} label={t("Cambiar a esta fecha")} initialTz={b.customerTimezone ?? undefined} />
-          </div>
-        </details>
       )}
 
       {showIntake && b.order && (
@@ -144,9 +116,17 @@ export default async function BookingDetail({ params }: { params: Promise<{ book
         </div>
       )}
 
-      {b.status !== "CANCELLED" && (
-        <p className="mt-4 rounded-2xl bg-sand px-4 py-3 text-sm text-muted"><Tr s={"La grabación y el material, si los hay, te llegan por email."} /></p>
-      )}
+      {b.status !== "CANCELLED" &&
+        (b.product.moonCircle ? (
+          // Un círculo: lo que se suba después se queda en «Círculos anteriores», para siempre.
+          <p className="mt-4 rounded-2xl bg-sand px-4 py-3 text-sm text-muted">
+            <Tr s={"Después del círculo, la grabación y el material estarán en"} />{" "}
+            <Link href="/area/sessions/past" className="font-semibold text-ink underline underline-offset-2">«<Tr s={"Círculos anteriores"} />»</Link>
+            <Tr s={", para verlos cuando quieras."} />
+          </p>
+        ) : (
+          <p className="mt-4 rounded-2xl bg-sand px-4 py-3 text-sm text-muted"><Tr s={"La grabación y el material, si los hay, te llegan por email."} /></p>
+        ))}
 
       <div className="mt-6 flex flex-wrap gap-2 text-sm">
         {c.email && <a href={`mailto:${c.email}`} className="btn btn-ghost btn-sm"><Mail className="h-4 w-4" />{" "}<Tr s={"Escribir a"} />{" "}{c.displayName}</a>}

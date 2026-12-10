@@ -39,10 +39,8 @@ import { applyProductMeetingUrl } from "@/lib/booking-changes";
 import { parseIntakeConfigInput } from "@/lib/intake";
 import { parseMeetingUrl } from "@/lib/meeting-url";
 import { deleteProductHard } from "@/lib/hard-delete";
-import { HORIZON_CHOICES } from "@/lib/slots";
 import { addDaysToKey, labelToMinutes, zonedTimeToUtc } from "@/lib/tz";
 import { moveWorkshop, workshopClash } from "@/lib/workshops";
-import { followsDay15Rule, PAID_SESSION_MAX_NOTICE_DAYS, PAID_SESSION_MIN_NOTICE_DAYS, paidSessionNoticeDays } from "@/lib/withdrawal";
 import { DEFAULT_CTA, PRODUCT_TYPES, type ProductType } from "@/lib/types";
 import { productListHref } from "./list-href";
 import { parseProductTestimonials } from "@/lib/product-testimonials";
@@ -117,17 +115,13 @@ export async function createProduct(form: FormData) {
       moonCircle: moon,
       priceCents: 0,
       status: "DRAFT",
-      // Una lectura nace ya como «Lo preparo yo» (se entrega por email): así sale en «Dar una sesión o
-      // lectura» y en el área de la alumna aunque todavía no se haya guardado nunca.
+      // Una lectura nace ya como «Lo preparo yo»: así sale como lectura en la web y en el área.
       deliveryMode: normalizeDeliveryMode(type),
       accessMode,
       ctaLabel: accessMode === "FREE_EMAIL" ? FREE_CTA : DEFAULT_CTA[type],
       sortOrder: count + 1,
       billingInterval: type === "MEMBERSHIP" ? "month" : null,
       durationMin: type === "SESSION" ? 60 : null,
-      bufferMin: type === "SESSION" ? 15 : null,
-      // Sesión individual de pago en la web: 15 días desde la compra (lib/withdrawal.ts).
-      minNoticeHours: type === "SESSION" ? (group ? 0 : accessMode === "PAID" ? PAID_SESSION_MIN_NOTICE_DAYS * 24 : 24) : null,
       emoji: group ? "🌙" : { DIGITAL: "✨", SESSION: "🔮", COURSE: "📖", MEMBERSHIP: "💫" }[type],
       // «Nuevo curso» desde una temática de Cursos: ya con ella.
       ...(type === "COURSE" ? { courseCategory: asCourseCategory(form.get("courseCategory")) } : {}),
@@ -183,13 +177,8 @@ const productSchema = z.object({
   instructions: z.string().trim().max(1000).optional(),
   slug: z.string().trim().max(60).optional(),
   durationMin: z.coerce.number().int().min(10).max(480).optional(),
-  bufferMin: z.coerce.number().int().min(0).max(240).optional(),
-  minNoticeHours: z.coerce.number().int().min(0).max(24 * 30).optional(),
-  // Sesión individual que se paga en la web: antelación en días desde la compra (mínimo 15).
-  minNoticeDays: z.coerce.number({ message: "Escribe la antelación en días" }).int("Escribe la antelación en días enteros").optional(),
   meetingUrl: z.string().trim().max(600).optional(),
-  // Calendario propio (lib/slots.ts, lib/intake.ts, talleres).
-  horizonDays: z.string().max(4).optional(),
+  // Talleres y círculos (lib/booking.ts) y los datos que se piden (lib/intake.ts).
   groupSession: z.string().optional(),
   eventDate: z.string().max(10).optional(),
   eventTime: z.string().max(5).optional(),
@@ -248,11 +237,11 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
     wantedSlug !== product.slug || RESERVED_PRODUCT_SLUGS.has(wantedSlug)
       ? await uniqueProductSlug(creator.id, wantedSlug, product.id)
       : product.slug;
-  // Sesiones: enlace de Zoom (solo https), horizonte, taller y datos que se piden.
+  // Talleres y círculos: enlace de Zoom (solo https), fecha, plazas y datos que se piden. Una sesión 1:1 no lleva
+  // enlace: se habla por email (lib/contact-only.ts).
   const meeting = parseMeetingUrl(d.meetingUrl);
   if (product.type === "SESSION" && !meeting.ok) return { error: meeting.error };
   const meetingUrl = meeting.ok ? meeting.url : null;
-  const horizonDays = d.horizonDays && (HORIZON_CHOICES as readonly number[]).includes(Number(d.horizonDays)) ? Number(d.horizonDays) : null;
   const seatsSold = product.type === "SESSION" ? await db.booking.count({ where: { productId: product.id, status: { in: ["CONFIRMED", "COMPLETED", "PENDING_SCHEDULE"] } } }) : 0;
   const wantsGroup = product.type === "SESSION" && (d.groupSession === undefined ? product.groupSession : d.groupSession === "on");
   if (product.type === "SESSION" && wantsGroup !== product.groupSession && seatsSold > 0)
@@ -267,16 +256,6 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
     capacity = d.capacity ? Number(d.capacity) : null;
     if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 500)) return { error: "Las plazas van de 1 a 500 (vacío = sin límite)" };
     if (d.status === "PUBLISHED" && (!eventStartAt || eventStartAt <= new Date())) return { error: "Pon una fecha futura del taller para publicarlo" };
-  }
-  // Antelación: en una sesión individual que se paga en la web, días desde la compra y nunca menos
-  // de 15 (lib/withdrawal.ts); en el resto, horas como siempre.
-  let minNoticeHours = d.minNoticeHours ?? (wantsGroup ? 0 : 24);
-  if (product.type === "SESSION" && followsDay15Rule({ type: product.type, groupSession: wantsGroup, accessMode })) {
-    const days = d.minNoticeDays ?? paidSessionNoticeDays(product);
-    if (days < PAID_SESSION_MIN_NOTICE_DAYS)
-      return { error: `La antelación mínima de una sesión que se paga en la web es de ${PAID_SESSION_MIN_NOTICE_DAYS} días: así nunca cae dentro de los 14 días en los que tu clienta puede desistir.` };
-    if (days > PAID_SESSION_MAX_NOTICE_DAYS) return { error: `La antelación mínima puede ser de ${PAID_SESSION_MAX_NOTICE_DAYS} días como mucho` };
-    minNoticeHours = days * 24;
   }
   const dateChanged = wantsGroup && !!eventStartAt && eventStartAt.getTime() !== product.eventStartAt?.getTime();
   if (dateChanged) {
@@ -336,10 +315,7 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
       ...(product.type === "SESSION"
         ? {
             durationMin: d.durationMin ?? 60,
-            bufferMin: d.bufferMin ?? 15,
-            minNoticeHours,
-            meetingUrl,
-            horizonDays,
+            meetingUrl: wantsGroup ? meetingUrl : null,
             groupSession: wantsGroup,
             eventStartAt: wantsGroup ? (dateChanged && seatsSold > 0 ? product.eventStartAt : eventStartAt) : null,
             capacity: wantsGroup ? capacity : null,

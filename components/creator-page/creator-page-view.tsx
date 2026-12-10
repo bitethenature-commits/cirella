@@ -100,6 +100,8 @@ export type PublicProduct = {
   externalHost?: string | null;
   /** El texto del botón de su carta, si la dueña lo ha cambiado («Escríbeme»). */
   cardCta?: string | null;
+  /** Lectura o sesión 1:1 (lib/contact-only.ts): su botón abre un email a la dueña. */
+  mailto?: string | null;
 };
 
 /** Publicación de la sección «Actualidades» (lib/public.ts). */
@@ -1186,7 +1188,7 @@ export function ProductCard({ p, large = false, username, trackCreatorId }: { p:
               <ExternalLink className="h-4 w-4" />
             </TrackedAnchor>
           ) : (
-            <TrackedLink href={free ? productHref : `${productHref}/request`} event={event} className="cp-btn shrink-0" ariaLabel={`${cta ?? ""}: ${p.title}`}>
+            <TrackedLink href={free ? productHref : p.mailto || `${productHref}/request`} event={event} className="cp-btn shrink-0" ariaLabel={`${cta ?? ""}: ${p.title}`}>
               {free ? (
                 <>
                   {cta ?? <Tr s="Acceder gratis" />}

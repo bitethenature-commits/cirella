@@ -45,8 +45,7 @@ export type DomainEvent =
   // Reembolsos y cambios de reserva (lib/refunds.ts, lib/booking-changes.ts). Sus emails se envían
   // directamente; los eventos quedan para quien tenga que reaccionar.
   | { type: "order.refunded"; orderId: string; refundId: string }
-  | { type: "booking.cancelled"; bookingId: string }
-  | { type: "booking.reschedule_requested"; bookingId: string };
+  | { type: "booking.cancelled"; bookingId: string };
 
 /** Cuánto puede tardar un intento antes de que otro proceso lo dé por caído y lo retome. */
 const LEASE_MS = 5 * 60_000;

@@ -24,10 +24,14 @@ import { TrackedLink } from "./tracking";
 import { FlowerOfLife, SacredButton } from "./sacred-button";
 import { TestimonialsRotator } from "./testimonials-rotator";
 import { MoonCircleArt } from "./moon-circle-art";
+import { TierPortal } from "./tier-portal";
+import { readTierCard, readTierEmblem } from "@/lib/tier-card";
+import { readTierLook } from "@/lib/tier-look";
 import type { MoonCircleSky } from "@/lib/moon-circle-sky";
 import { readPageTexts, studioKindOf } from "@/lib/product-texts";
 import { perkIcon } from "./perk-icons";
 import { Tr } from "@/lib/i18n/client";
+import { contactMailto, isContactOnly } from "@/lib/contact-only";
 
 /** La raya dorada con la estrellita en medio. */
 function GoldStar({ className = "" }: { className?: string }) {
@@ -77,6 +81,10 @@ export type ProductPageViewProps = {
   clickEvent: { creatorId: string; type: "PRODUCT_CLICK"; productId: string } | null;
   /** Círculo de la luna: su luna (nueva, llena o eclipse), el signo y la frase, en lugar de la foto. */
   moonSky?: MoonCircleSky | null;
+  /** Lectura o sesión 1:1 (lib/contact-only.ts): el email de la dueña. Su botón abre un email en vez del formulario. */
+  contactEmail?: string | null;
+  /** Membresía: su nivel entre las de la web (el icono de su portal, sin uno propio) y si se dice «Nivel I…». */
+  tierLevel?: { level: number; showLevel: boolean } | null;
   now?: Date;
 };
 
@@ -104,7 +112,7 @@ function RequestSteps() {
   );
 }
 
-export function ProductPageView({ username, product: p, timeZone, seller, seatsLeft, testimonials, claim: claimInfo, clickEvent, moonSky, now = new Date() }: ProductPageViewProps) {
+export function ProductPageView({ username, product: p, timeZone, seller, seatsLeft, testimonials, claim: claimInfo, clickEvent, moonSky, contactEmail, tierLevel, now = new Date() }: ProductPageViewProps) {
   const type = p.type as ProductType;
   // Cómo se consigue (lib/access-mode.ts): pago aquí, gratis con email o pago en otra web.
   const accessMode = asAccessMode(p.accessMode);
@@ -123,7 +131,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   const saleLine = onSale ? [sale!.label, sale!.percentOff && !sale!.label?.includes("%") ? `−${sale!.percentOff} %` : null, saleEndsLabel(sale!.endsAt, timeZone)].filter(Boolean).join(" · ") : null;
   // El precio de lo que se paga fuera es informativo y opcional: sin precio, no se muestra.
   const showPrice = !external || p.priceCents > 0;
-  const checkoutHref = `${productPath(username, p, "request")}`;
+  const checkoutHref = contactEmail && isContactOnly(p) ? contactMailto(contactEmail, p.title) : `${productPath(username, p, "request")}`;
   const lessons = p.modules.reduce((a, m) => a + m.lessons.length, 0);
   // Lo que se promete tiene que ser verdad: archivos y enlaces por separado, y «preparado para ti» si lo hace la creadora.
   const personal = type === "DIGITAL" && !isInstantDelivery(type, p.deliveryMode);
@@ -210,12 +218,17 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   );
 
   // Lecturas y sesiones 1:1 que se piden escribiendo: foto en formato reel y un solo panel.
-  // También los talleres y los círculos de la luna (sesiones de grupo con fecha).
-  const showcase = paid && (type === "DIGITAL" || type === "SESSION" || type === "COURSE");
+  // También los talleres, los círculos de la luna, los cursos y las membresías (estas, con su portal en vez de la foto).
+  const showcase = paid && (type === "DIGITAL" || type === "SESSION" || type === "COURSE" || type === "MEMBERSHIP");
+  const membership = type === "MEMBERSHIP";
+  // Su portal: el mismo que en «Mis membresías» del área (su paisaje, su icono y la frase de su carta en la web).
+  const tierCard = membership ? readTierCard(p.pageTexts) : null;
   const topics = productTopics(p).filter((c) => c !== "ESPECIAL");
   // «Curso · Astrología + Mi energía»: cada palabra traducida por separado (los temas van detrás del primer «·»).
-  const kindHead = type === "DIGITAL" ? readingLabel(p) : type === "COURSE" ? "Curso" : p.groupSession ? (p.moonCircle ? "Círculo de la luna" : "Taller en directo") : "Sesión";
-  const kindParts = [kindHead, ...((type === "COURSE" || (type !== "DIGITAL" && !p.groupSession)) ? topics.map((c) => COURSE_CATEGORY_LABEL[c]) : [])];
+  const kindHead = type === "DIGITAL" ? readingLabel(p) : type === "COURSE" ? "Curso" : membership ? "Comunidad" : p.groupSession ? (p.moonCircle ? "Círculo de la luna" : "Taller en directo") : "Sesión";
+  const kindParts = [kindHead, ...((type === "COURSE" || (type === "SESSION" && !p.groupSession)) ? topics.map((c) => COURSE_CATEGORY_LABEL[c]) : [])];
+  // El icono junto a «Comunidad»: la luna en la de los círculos; en las demás, el de su tema o unas chispas.
+  const showTopics: typeof topics = membership && p.moonCircle ? ["LUNA"] : topics;
 
   return (
     <>
@@ -223,14 +236,27 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
         {showcase ? (
           <>
             <div className="mx-auto w-full max-w-[330px] md:mx-0 md:max-w-none">
-              <div className="cp-show-photo">
-                {p.moonCircle && moonSky ? <MoonCircleArt sky={moonSky} /> : <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} sizes="(min-width: 768px) 330px, 90vw" />}
-              </div>
+              {membership ? (
+                <TierPortal
+                  level={tierLevel?.level ?? 0}
+                  showLevel={tierLevel?.showLevel ?? false}
+                  image={p.imageUrl}
+                  look={readTierLook(p.pageTexts)}
+                  emblem={readTierEmblem(p.pageTexts)}
+                  title={p.title}
+                  intro={tierCard?.intro || null}
+                  ariaLabel={p.title}
+                />
+              ) : (
+                <div className="cp-show-photo">
+                  {p.moonCircle && moonSky ? <MoonCircleArt sky={moonSky} /> : <ProductImage src={p.imageUrl} emoji={p.emoji} title={p.title} editId={p.id} sizes="(min-width: 768px) 330px, 90vw" />}
+                </div>
+              )}
             </div>
             <section className="cp-show-panel mt-7 md:mt-0" aria-label={p.title}>
               <FlowerOfLife className="cp-show-geo" strokeWidth={0.25} />
               <div className="flex items-center gap-3">
-                <span className="cp-show-icon">{topics.length ? <CategoryIcons categories={topics} size={2.6} gap={0.2} /> : <Sparkles className="h-9 w-9" strokeWidth={1.1} />}</span>
+                <span className="cp-show-icon">{showTopics.length ? <CategoryIcons categories={showTopics} size={2.6} gap={0.2} /> : <Sparkles className="h-9 w-9" strokeWidth={1.1} />}</span>
                 <span className="cp-eyebrow !tracking-[0.32em]" style={{ color: "var(--c-gold)" }}>{kindParts.map((w, i) => (
                   <Fragment key={i}>
                     {i === 1 ? " · " : i > 1 ? " + " : ""}
@@ -265,7 +291,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
               )}
               <div className="mt-5 flex items-end justify-between gap-4">
               <ol className="grid gap-1.5">
-                {(own.steps ?? ["Me escribes", "Te respondo por email", type === "SESSION" ? "Lo cerramos y te envío el enlace" : type === "COURSE" ? "Lo cerramos y te abro el curso" : "Lo cerramos y te lo envío"]).map((s, i) => (
+                {(own.steps ?? ["Me escribes", "Te respondo por email", type === "SESSION" ? "Lo cerramos y te envío el enlace" : type === "COURSE" ? "Lo cerramos y te abro el curso" : membership ? "Pagas y recibes tu acceso" : "Lo cerramos y te lo envío"]).map((s, i) => (
                   <li key={i} className="flex items-baseline gap-3 text-[0.9rem]">
                     <span className="cp-roman !w-6 !text-[1.05rem]"><Tr s={["I", "II", "III"][i]} /></span>
                     <span className="cp-thin-text cp-muted"><Tr s={s} /></span>
@@ -280,6 +306,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
                   </p>
                 </div>
               </div>
+              {onSale && membership && <p className="cp-muted mt-3 text-xs"><Tr s={"El precio de oferta es el del primer pago. Las renovaciones van al precio normal ("} /><Tr s={regularPrice} />).</p>}
               {p.moonCircle && <CircleHowTo />}
             </section>
           </>

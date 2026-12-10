@@ -99,8 +99,6 @@ export const SITE_TEXTS = {
   "pg.request.step2": "Por email, con calma y en persona.",
   "pg.request.step3Title": "Lo cerramos",
   "pg.request.step3": "Te cuento cómo pagar y recibes tu acceso.",
-  "pg.request.when": "¿Cuándo te viene bien?",
-  "pg.request.whenHint": "Elige un hueco: te lo guardo mientras lo hablamos.",
   "pg.request.signoff": "Con cariño,",
   "pg.request.send": "Enviar mi mensaje a {nombre}",
   "pg.request.footer": "Sin pagar nada aquí · te respondo en persona por email",

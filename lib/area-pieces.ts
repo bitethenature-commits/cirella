@@ -62,9 +62,9 @@ export const AREA_TEXTS = {
   "others.title": { where: "courses", label: "Otros cursos: título", def: "Otros cursos" },
   "others.text": { where: "courses", label: "Otros cursos: texto", def: "Aún no los tienes. Toca uno para ver de qué trata y cómo conseguirlo." },
   "sessions.title": { where: "sessions", label: "Sesiones: título", def: "Sesiones" },
-  "sessions.hint": { where: "sessions", label: "Sesiones: texto", def: "Los encuentros en directo: sesiones individuales (también las lecturas en directo) y talleres." },
+  "sessions.hint": { where: "sessions", label: "Sesiones: texto", def: "Encuentros por Zoom solo para ti. Para pedir uno, escríbeme: el día y la hora los cerramos por email." },
   "readings.title": { where: "sessions", label: "Lecturas: título", def: "Lecturas" },
-  "readings.hint": { where: "sessions", label: "Lecturas: texto", def: "Tu carta leída para ti: se prepara con calma y te llega cuando está lista." },
+  "readings.hint": { where: "sessions", label: "Lecturas: texto", def: "Tu carta leída para ti. Para pedir una, escríbeme y te la preparo con calma." },
 } as const satisfies Record<string, { where: AreaPlace; label: string; def: string }>;
 export type AreaTextKey = keyof typeof AREA_TEXTS;
 export const isAreaTextKey = (k: string): k is AreaTextKey => Object.prototype.hasOwnProperty.call(AREA_TEXTS, k);

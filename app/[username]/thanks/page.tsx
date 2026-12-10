@@ -100,7 +100,7 @@ export default async function ThankYouPage({ params, searchParams }: { params: P
       : order.productType === "MEMBERSHIP"
         ? "Entrar en la comunidad"
         : order.productType === "SESSION" && booking
-          ? booking.startAt ? "Ver mi reserva" : "Elegir fecha y hora"
+          ? booking.startAt ? "Ver mi reserva" : "Ver mi plaza"
           : "Acceder a mi contenido";
   const intakeCfg = readIntakeConfig(order.product.intake);
   const missingData = asksIntake(order.product.type, order.product.deliveryMode, intakeCfg) && intakeMissing(intakeCfg, readIntakeAnswers(order.intake));

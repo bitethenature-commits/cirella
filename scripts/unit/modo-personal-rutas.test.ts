@@ -56,21 +56,21 @@ test("menú de la plataforma: el de siempre", () => {
 });
 
 test("menú personal: sin Plan ni Publicaciones; los códigos van en Mi página y las solicitudes en Personas", () => {
-  const items = panelNav({ personal: true, showBookings: true });
+  const items = panelNav({ personal: true });
   for (const gone of ["/panel/plan", "/panel/publicaciones", "/panel/codigos", "/panel/solicitudes", "/panel/productos"]) eq(hrefs(items).includes(gone), false, gone);
   for (const here of ["/panel/pagina", "/panel/actualidades", "/panel/clientes"]) eq(hrefs(items).includes(here), true, here);
   eq(items.find((i) => i.href === "/panel/comunidad")?.label, "Membresía");
 });
 
 test("menú personal: «Ventas» solo si la web cobra, justo después de Personas", () => {
-  eq(hrefs(panelNav({ personal: true, showBookings: true })).includes("/panel/ventas"), false);
-  const h = hrefs(panelNav({ personal: true, showBookings: true, sales: true }));
+  eq(hrefs(panelNav({ personal: true })).includes("/panel/ventas"), false);
+  const h = hrefs(panelNav({ personal: true, sales: true }));
   eq(h[h.indexOf("/panel/clientes") + 1], "/panel/ventas");
   eq(hrefs(PANEL_NAV).includes("/panel/cursos"), false, "en la plataforma no hay estudio de cursos en el menú");
 });
 
 test("menú personal sin sesiones con reserva aquí: sin Reservas", () => {
-  eq(hrefs(panelNav({ personal: true, showBookings: false })).includes("/panel/solicitudes"), false);
+  eq(hrefs(panelNav({ personal: true })).includes("/panel/solicitudes"), false);
 });
 
 // ── Marca

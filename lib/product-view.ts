@@ -12,6 +12,7 @@ import { eventLabel } from "./portal-rules";
 import { readCardCta } from "./product-texts";
 import { dateLang, formatInTz, shortDayLabel } from "./tz";
 import { lessonsLabel } from "./types";
+import { contactMailto, isContactOnly } from "./contact-only";
 
 /** Los campos de un producto que deciden cómo se ve (las columnas de Product con el mismo nombre). */
 export type ProductViewSource = {
@@ -60,7 +61,7 @@ export function productCardMeta(p: Pick<ProductViewSource, "type" | "groupSessio
  */
 export function toPublicProduct(
   p: ProductViewSource,
-  ctx: { lessons: number; timeZone: string; now?: Date; updatedAt?: Date },
+  ctx: { lessons: number; timeZone: string; now?: Date; updatedAt?: Date; contactEmail?: string | null },
 ): PublicProduct {
   const now = ctx.now ?? new Date();
   const accessMode = asAccessMode(p.accessMode);
@@ -103,5 +104,6 @@ export function toPublicProduct(
     eventStartAt: p.groupSession && p.eventStartAt ? p.eventStartAt.toISOString() : null,
     kindLabel: channelKindLabel(p),
     cardCta: readCardCta(p.pageTexts),
+    mailto: ctx.contactEmail && isContactOnly(p) ? contactMailto(ctx.contactEmail, p.title) : null,
   };
 }

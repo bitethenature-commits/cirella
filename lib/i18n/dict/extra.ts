@@ -16,6 +16,7 @@ export const EXTRA: DictEntries = {
   "Dueña de la web": { de: "Inhaberin der Website", en: "Site owner" },
   "Administración": { de: "Verwaltung", en: "Administration" },
   "Envíos y ajustes": { de: "Versand und Einstellungen", en: "Sending and settings" },
+  "Solo círculos de la luna sueltos, sin membresía": { de: "Nur einzelne Mondkreise, ohne Mitgliedschaft", en: "Only single moon circles, no membership" },
   "Entrar · {name}": { de: "Anmelden · {name}", en: "Sign in · {name}" },
   "Solicitud": { de: "Anfrage", en: "Request" },
   "Crea tu página · Cirella": { de: "Erstelle deine Seite · Cirella", en: "Create your page · Cirella" },
@@ -82,7 +83,6 @@ export const EXTRA: DictEntries = {
   "Empezar el curso": { de: "Kurs beginnen", en: "Start the course" },
   "Entrar en la comunidad": { de: "Zur Community", en: "Enter the community" },
   "Ver mi reserva": { de: "Meine Buchung ansehen", en: "View my booking" },
-  "Elegir fecha y hora": { de: "Datum und Uhrzeit wählen", en: "Choose date and time" },
   "Acceder a mi contenido": { de: "Zu meinen Inhalten", en: "Access my content" },
 
   // Área de alumna
@@ -193,7 +193,6 @@ export const EXTRA: DictEntries = {
   "Hemos olvidado todos tus dispositivos.": { de: "Wir haben alle deine Geräte vergessen.", en: "We've forgotten all your devices." },
 
   // Reservas y piezas de la web
-  "No hay huecos disponibles ahora mismo.": { de: "Gerade sind keine Termine frei.", en: "No slots available right now." },
   "Los próximos círculos de la luna": { de: "Die nächsten Mondkreise", en: "The next moon circles" },
   "Escríbeme para apuntarme": { de: "Schreib mir, um dich anzumelden", en: "Write to me to sign up" },
   "Te hemos enviado un email a {email}. Pulsa «Sí, quiero recibirla» y ya estarás dentro. Si no lo ves, mira en spam o en promociones.": { de: "Wir haben dir eine E-Mail an {email} geschickt. Tippe auf „Ja, ich will ihn bekommen“ und du bist dabei. Wenn du sie nicht siehst, schau im Spam- oder Werbeordner nach.", en: "We've sent an email to {email}. Tap “Yes, I want to receive it” and you're in. If you don't see it, check spam or promotions." },

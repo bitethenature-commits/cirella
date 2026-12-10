@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarClock, GraduationCap, Loader2, MessagesSquare, Package, UserPlus } from "lucide-react";
+import { ArrowRight, GraduationCap, Moon, Loader2, MessagesSquare, Package, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { Flash } from "@/components/ui/flash";
@@ -12,8 +12,8 @@ import { Tr, useT } from "@/lib/i18n/client-panel";
 export type GiveProduct = {
   id: string;
   title: string;
-  /** session/reading: se dan desde «Dar una sesión o lectura» (con su fecha); el resto, aquí. */
-  kind: "course" | "membership" | "digital" | "session" | "reading";
+  /** session: un taller o un círculo, que se da desde «Dar una plaza»; el resto, aquí. */
+  kind: "course" | "membership" | "digital" | "session";
   published: boolean;
   /** Membresía: «month» | «year». */
   billingInterval?: string | null;
@@ -23,19 +23,18 @@ const GROUPS: { kind: GiveProduct["kind"]; label: string; icon: typeof Package }
   { kind: "course", label: "Cursos", icon: GraduationCap },
   { kind: "membership", label: "Membresías", icon: MessagesSquare },
   { kind: "digital", label: "Productos digitales", icon: Package },
-  { kind: "reading", label: "Lecturas", icon: CalendarClock },
-  { kind: "session", label: "Sesiones y talleres", icon: CalendarClock },
+  { kind: "session", label: "Talleres y círculos", icon: Moon },
 ];
 
 /**
- * «Dar acceso»: a cualquiera que haya hablado contigo, sin formulario previo. Eliges qué (curso,
- * membresía, producto digital, sesión o lectura), escribes su nombre y su email, y le llega el
- * email para entrar. Las sesiones y lecturas siguen en «Dar una sesión o lectura» (piden fecha).
+ * «Dar acceso»: a cualquiera que haya hablado contigo, sin formulario previo. Eliges qué (curso, membresía o
+ * producto digital), escribes su nombre y su email, y le llega el email para entrar. Una plaza de un taller o
+ * un círculo va por «Dar una plaza».
  */
 export function GiveAccessForm({ products, customers, timeZone, initialEmail, initialProductId, membersNote }: { products: GiveProduct[]; customers: { name: string; email: string }[]; timeZone: string; initialEmail?: string; initialProductId?: string; membersNote?: string }) {
   const t = useT();
   const [state, action, pending] = useActionState<ActionState, FormData>(grantAccess, undefined);
-  const [productId, setProductId] = useState(products.find((p) => p.id === initialProductId)?.id ?? products.find((p) => p.kind !== "session" && p.kind !== "reading")?.id ?? products[0]?.id ?? "");
+  const [productId, setProductId] = useState(products.find((p) => p.id === initialProductId)?.id ?? products.find((p) => p.kind !== "session")?.id ?? products[0]?.id ?? "");
   const known = customers.find((c) => c.email === initialEmail);
   const [name, setName] = useState(known?.name ?? "");
   const [email, setEmail] = useState(initialEmail ?? "");
@@ -45,7 +44,7 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail, in
   // Lo normal es que te lo pagara en otra web (Bizum, PayPal…): entonces se le pide la casilla al entrar.
   const [payment, setPayment] = useState<"gift" | "paid_elsewhere">("paid_elsewhere");
   const chosen = products.find((p) => p.id === productId) ?? null;
-  const dated = chosen?.kind === "session" || chosen?.kind === "reading";
+  const dated = chosen?.kind === "session";
 
   const pickEmail = (v: string) => {
     setEmail(v);
@@ -100,9 +99,8 @@ export function GiveAccessForm({ products, customers, timeZone, initialEmail, in
 
       {chosen && dated ? (
         <section className="card space-y-3 p-5 sm:p-6">
-          <h2 className="font-semibold"><Tr s={"2 · Su fecha y sus datos"} /></h2>
-          <p className="text-sm text-muted">
-            {chosen.kind === "session" ? t("Una sesión lleva día y hora") : t("Una lectura lleva sus datos de nacimiento")}<Tr s={": se da desde «Dar una sesión o lectura», con «"} />{chosen.title}<Tr s={"» ya elegida."} /></p>
+          <h2 className="font-semibold"><Tr s={"2 · Su plaza"} /></h2>
+          <p className="text-sm text-muted"><Tr s={"Un taller o un círculo se da con su plaza: desde «Dar una plaza», con «"} />{chosen.title}<Tr s={"» ya elegido."} /></p>
           <Link href={`/panel/solicitudes/dar/sesion?producto=${chosen.id}${email ? `&email=${encodeURIComponent(email)}` : ""}`} className="btn btn-primary"><Tr s={"Continuar"} />{" "}<ArrowRight className="h-4 w-4" />
           </Link>
         </section>

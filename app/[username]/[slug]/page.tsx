@@ -19,6 +19,8 @@ import { SITE_PATH_HEADER } from "@/lib/personal-routing";
 import { productPath, productSection } from "@/lib/public-paths";
 import { renamedProductSlug } from "@/lib/renamed-slugs";
 import { getT } from "@/lib/i18n/server";
+import { contactEmailOf } from "@/lib/contact-only";
+import { communityTiers } from "@/lib/community-tiers";
 
 type Params = { username: string; slug: string };
 
@@ -74,6 +76,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const sellerNamed = !!creator.legalName;
   // Taller en directo: plazas al momento (la página es dinámica).
   const seatsLeft = isGroupSession(p) && p.eventStartAt && p.capacity != null ? Math.max(0, p.capacity - (await seatsTaken(prisma, p.id))) : null;
+  // Membresía: su nivel entre las publicadas (como en «Mis membresías» del área), para el icono de su portal.
+  const tierLevel =
+    p.type === "MEMBERSHIP"
+      ? await (async () => {
+          const tiers = (await communityTiers(creator.id)).filter((t) => t.status === "PUBLISHED");
+          return { level: Math.max(0, tiers.findIndex((t) => t.id === p.id)), showLevel: !p.moonCircle && tiers.some((t) => t.includes.length > 0) };
+        })()
+      : null;
 
   return (
     <CreatorShell page="productos" username={username} config={config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} pages={data.pages} sellerName={paid && sellerNamed ? seller.name : null}>
@@ -87,6 +97,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             .map((ip) => ({ id: ip.id, title: ip.title, slug: ip.slug, type: ip.type, status: ip.status, lessons: ip._count.lessons })),
         }}
         timeZone={creator.timezone}
+        contactEmail={contactEmailOf(config, creator)}
+        tierLevel={tierLevel}
         signupsOnly={data.signupsOnly}
         seller={{ line: seller.line, named: sellerNamed }}
         seatsLeft={seatsLeft}

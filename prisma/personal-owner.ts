@@ -83,13 +83,6 @@ export async function ensurePersonalOwner(
         referralCode: await uniqueReferralCode(prisma, username),
       },
     });
-    // Disponibilidad por defecto, por si algún día una sesión se reserva aquí: L–V 10–14 y 16–19.
-    await prisma.availabilityRule.createMany({
-      data: [1, 2, 3, 4, 5].flatMap((weekday) => [
-        { weekday, startMinute: 600, endMinute: 840, creatorId: creator!.id },
-        { weekday, startMinute: 960, endMinute: 1140, creatorId: creator!.id },
-      ]),
-    });
   } else {
     creator = await prisma.creator.update({
       where: { id: creator.id },

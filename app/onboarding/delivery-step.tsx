@@ -42,8 +42,8 @@ export function DeliveryStep({
     );
   if (type === "SESSION")
     return (
-      <InfoCard icon={CalendarDays} title="Se entrega sola">
-        Tu clienta elige día y hora al reservar y recibe la confirmación por email. Tu horario lo ajustas en «Reservas».
+      <InfoCard icon={CalendarDays} title="Por email">
+        Quien la quiera te escribe por email desde tu web y cerráis el día, la hora y el enlace por allí.
       </InfoCard>
     );
   if (type === "MEMBERSHIP")
