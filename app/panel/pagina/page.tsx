@@ -69,6 +69,7 @@ const OTHER_INFO: Record<OtherPageKey, { hint: string; manage?: { href: string; 
   _aviso: { hint: "El diseño vale para todos los avisos. Lo que dicen se cambia en", manage: { href: "/panel/portal", label: "Portal de Noticias" }, empty: "Aún no hay avisos publicados en el Portal de Noticias." },
   _regalo: { hint: "El diseño vale para todos los regalos y para la página Gifts. Lo que dicen se cambia en", manage: { href: "/panel/pagina?pagina=gifts", label: "Gifts" }, empty: "Aún no hay regalos en tu página Gifts." },
   _entrar: { hint: "Escribe encima de los textos con raya. Los campos para escribir el email son los mismos en toda la web." },
+  _contrasena: { hint: "Es lo que se abre con «¿Tienes contraseña? Entra con ella», y lo que ve al abrir el enlace para cambiarla. Su diseño es el de «Entrar y crear cuenta»; sus textos se escriben encima." },
   _404: { hint: "Es lo que ve quien llega a una dirección que no existe: un enlace mal escrito o algo que ya quitaste." },
   _error: { hint: "Es lo que se ve si algo falla al cargar una página de tu web." },
 };
@@ -253,6 +254,12 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     else if (other.key === "_aviso") views = data.portal.map((i) => ({ label: i.title, src: portalItemPath(u, i.id, personal) }));
     else if (other.key === "_regalo") views = (data.gifts?.items ?? []).filter((g) => g.slug).map((g) => ({ label: g.title, src: giftPath(u, g.slug, personal) }));
     else if (other.key === "_entrar") views = [{ label: "Entrar", src: loginPath(u) }, ...(personal ? [{ label: "Crear mi cuenta", src: `${loginPath(u)}?modo=alta` }] : [])];
+    else if (other.key === "_contrasena")
+      views = [
+        { label: "Con contraseña", src: `${loginPath(u)}?modo=contrasena` },
+        { label: "Ha olvidado su contraseña", src: `${loginPath(u)}?modo=olvido` },
+        { label: "Contraseña nueva", src: `${loginPath(u)}?modo=nueva` },
+      ];
     // Una dirección que no existe (ningún producto ni página se llama así): su 404 de verdad.
     else if (other.key === "_404") views = [{ label: "", src: personal ? "/pagina-no-encontrada" : `/${u}/pagina-no-encontrada` }];
     else views = [{ label: "", src: `/${u}/_vista-error` }];

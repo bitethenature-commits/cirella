@@ -1,5 +1,5 @@
 /**
- * La foto de cada publicación de la comunidad (a la izquierda en la tarjeta y arriba al abrirla): la portada
+ * La foto de cada publicación de la comunidad (a la izquierda en su tarjeta del muro; al abrirla no sale): la portada
  * que eligió la autora; si no, la primera foto del texto; y si no hay, una según el tipo.
  */
 
@@ -25,8 +25,3 @@ export function postCover(p: { kind: string; imageUrl?: string | null; body?: st
   return { src: KIND_COVER[p.kind] ?? KIND_COVER.TEXT, fromBody: false };
 }
 
-/** El texto sin la foto que ya sale arriba como portada (para no verla dos veces). */
-export function bodyWithoutCover(body: string, cover: { src: string; fromBody: boolean }) {
-  if (!cover.fromBody) return body;
-  return body.replace(BODY_IMAGE, "").replace(/^\s+/, "");
-}

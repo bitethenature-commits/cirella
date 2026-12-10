@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Check, ExternalLink, LayoutGrid, Moon, Pencil, Pin, PinOff, Search, Trash2, UserPlus, X } from "lucide-react";
-import { formatPrice } from "@/lib/money";
+import { ExternalLink, LayoutGrid, Moon, Pencil, Pin, PinOff, Search, Trash2, Undo2, UserPlus } from "lucide-react";
 import { toPublicProduct } from "@/lib/product-view";
 import { tenantDb } from "@/lib/tenant";
-import { highlightTierId, orderTiers } from "@/lib/tiers";
+import { orderTiers } from "@/lib/tiers";
 import { tierFeatureItems } from "@/lib/tier-features";
 import { readTierCard, readTierEmblem, TIER_CTA_DEFAULT } from "@/lib/tier-card";
 import { readTierLook } from "@/lib/tier-look";
@@ -12,18 +11,27 @@ import { PostCardBody, PostCover } from "@/app/area/membership/post-card";
 import { ConfirmForm } from "@/components/ui/confirm-form";
 import type { requireCreator } from "@/lib/auth";
 import { Badge, Stat } from "../ui";
-import { blockMember, deleteStudioPost, renewMember, togglePin } from "./actions";
+import { deleteStudioPost, togglePin, undoMember } from "./actions";
+import { MemberAction } from "./member-buttons";
 import { CommentModeration } from "./comment-moderation";
 import { TierCards, type EditableTier } from "./tier-cards";
-import { loadMembers, loadStats, loadWall, wallKinds, type MemberRow, type loadTiers } from "./data";
-import { formatDate } from "@/lib/tz";
+import { CartasWeb } from "./cartas-web";
+import { DesignFonts } from "@/components/design-backdrop";
+import { getPublicCreator } from "@/lib/public";
+import { isPersonalMode } from "@/lib/site-mode";
+import { COMMUNITY_SLUG, readSitePageContent, sitePagePath } from "@/lib/site-pages";
+import { newBlock, type TiersBlock } from "@/lib/page-blocks";
+import { designFor } from "@/lib/page-config";
+import { resolveTheme, themeAttrs, themeStyle } from "@/lib/templates";
+import { webTiers } from "@/lib/web-tiers.server";
+import { loadMembers, loadWall, wallKinds, type MemberRow, type loadTiers } from "./data";
 import { isUpcomingCircle } from "@/lib/community-rules";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
 /**
  * Las partes del estudio de una membresía que comparten «Membresía» (las demás membresías) y «Círculos de la Luna»
- * (la membresía de los círculos): el Muro, los Miembros, los Datos y las Cartas. `base` es la página en la que
+ * (la membresía de los círculos): el Muro, los Miembros y las Cartas. `base` es la página en la que
  * están (a la que vuelven los enlaces y los formularios).
  */
 export type StudioBase = "/panel/comunidad" | "/panel/circulos";
@@ -48,26 +56,21 @@ type CreatorRow = Awaited<ReturnType<typeof requireCreator>>["creator"];
 /** `scope`: «web», las membresías de Membresía; «circulos», la de los círculos (en Círculos de la Luna). */
 export async function Cards({ creator, scope }: { creator: CreatorRow; scope: "web" | "circulos" }) {
   const db = tenantDb(creator.id);
-  const now = new Date();
-  const [products, edges] = await Promise.all([
-    db.product.findMany({ where: { status: { not: "ARCHIVED" }, OR: [{ type: "MEMBERSHIP" }, { moonCircle: true, eventStartAt: { gte: now } }] }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { orders: { where: { status: "PAID" } }, subscriptions: true } } } }),
+  const circles = scope === "circulos";
+  const personal = isPersonalMode();
+  const [products, edges, pub, page] = await Promise.all([
+    db.product.findMany({ where: { status: { not: "ARCHIVED" }, type: "MEMBERSHIP" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { orders: { where: { status: "PAID" } }, subscriptions: true } } } }),
     db.productInclusion.findMany({ select: { productId: true, includedProductId: true } }),
+    getPublicCreator(creator.username, true),
+    db.sitePage.findFirst({ where: { slug: COMMUNITY_SLUG }, select: { title: true, draft: true } }),
   ]);
-  const ctx = { lessons: 0, timeZone: creator.timezone, now };
-  const memberships = products.filter((p) => p.type === "MEMBERSHIP" && (scope === "circulos" ? p.moonCircle : !p.moonCircle));
-  const views = new Map(memberships.map((p) => [p.id, toPublicProduct(p, ctx)]));
-  const ordered = orderTiers([...views.values()], edges);
-  const top = highlightTierId(ordered);
-  // Como en la web: solo los círculos publicados que aún no han pasado, del más cercano al más lejano.
-  const circles = products
-    .filter((p) => p.type !== "MEMBERSHIP" && p.status === "PUBLISHED")
-    .sort((a, b) => a.eventStartAt!.getTime() - b.eventStartAt!.getTime())
-    .map((p) => toPublicProduct(p, ctx))
-    .filter((c) => c.moonCircle && c.eventLabel)
-    .slice(0, 3)
-    .map((c) => `${c.title} · ${c.eventLabel}`);
+  const ctx = { lessons: 0, timeZone: creator.timezone, now: new Date() };
+  const memberships = products.filter((p) => (circles ? p.moonCircle : !p.moonCircle));
+  const ordered = orderTiers(memberships.map((p) => toPublicProduct(p, ctx)), edges);
+  const ladder = ordered.some((o) => o.includesPrevious);
   const money = (cents: number) => (cents % 100 ? (cents / 100).toFixed(2).replace(".", ",") : String(cents / 100));
-  const tiers: EditableTier[] = ordered.map(({ tier: t, includesPrevious }) => {
+  // «En el área de alumno»: su portal con la frase de allí (lo demás de la carta se guarda tal cual).
+  const tiers: EditableTier[] = ordered.map(({ tier: t }) => {
     const raw = memberships.find((m) => m.id === t.id)!;
     const own = readTierCard(raw.pageTexts);
     const intro = own ? own.intro : ((raw.description ?? "").split("\n").map((l) => l.trim()).find((l) => l && !/^[•\-*✦]\s/.test(l) && !/^incluye:?$/i.test(l)) ?? t.summary ?? "");
@@ -77,24 +80,38 @@ export async function Cards({ creator, scope }: { creator: CreatorRow; scope: "w
       emoji: t.emoji ?? "",
       imageUrl: t.imageUrl,
       price: money(raw.priceCents),
-      interval: t.billingInterval ? (t.billingInterval === "year" ? "año" : "mes") : null,
-      sale: t.sale ? { line: `Ahora en oferta: ${formatPrice(t.sale.priceCents, t.currency)} el primer pago${t.sale.label ? ` · ${t.sale.label}` : ""}` } : null,
       intro,
       area: own ? own.area : (raw.summary ?? ""),
       features: own ? own.features : tierFeatureItems(raw.description ?? null, raw.summary),
       cta: own?.cta || TIER_CTA_DEFAULT,
-      includesPrevious: includesPrevious?.title ?? null,
-      highlight: t.id === top,
-      moonCircle: !!raw.moonCircle,
+      showLevel: !raw.moonCircle && ladder,
       sales: Math.max(raw._count.orders, raw._count.subscriptions),
       emblem: readTierEmblem(raw.pageTexts),
       look: readTierLook(raw.pageTexts),
     };
   });
+  // «En la web»: las tarjetas de la página Hacerte miembro (las publicadas), con el diseño de esa página y su sección de
+  // niveles (el fondo de ensueño y la etiqueta del más completo), con el mismo editor que Mi página.
+  let web: React.ReactNode = <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted"><Tr s={"Tu web aún no está lista para enseñar las tarjetas."} /></p>;
+  if (pub) {
+    const all = await webTiers(creator.id, creator.username, pub.products, { href: personal ? "/" : `/${creator.username}`, texts: pub.config.texts });
+    const data = { ...all, tiers: all.tiers.filter((t) => (circles ? t.moonCircle : !t.moonCircle)) };
+    const section = page ? readSitePageContent(page.draft, page.title).blocks.find((x): x is TiersBlock => x.kind === "tiers") : undefined;
+    const block = section ?? (newBlock("tiers", "cartas") as TiersBlock);
+    const theme = resolveTheme(null, designFor(pub.config, COMMUNITY_SLUG), pub.allowCustom);
+    web = data.tiers.length ? (
+      <div className="cp !min-h-0 overflow-hidden rounded-[2rem] px-3 py-8 sm:px-6" style={themeStyle(theme)} {...themeAttrs(theme)}>
+        <DesignFonts theme={theme} />
+        <CartasWeb b={block} initial={data} canAdd={!circles} />
+      </div>
+    ) : (
+      <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted"><Tr s={circles ? "La membresía de los círculos aún no está publicada: cuando lo esté, aquí verás su tarjeta como en la web." : "Aún no tienes membresías publicadas: cuando lo estén, aquí verás sus tarjetas como en la web."} /></p>
+    );
+  }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted"><Tr s={scope === "circulos" ? "La carta de la membresía de los círculos en" : "Las cartas de tus membresías en"} />{" "}<Link href={`/${creator.username}/membership`} className="font-semibold underline underline-offset-4"><Tr s={"tu página de Membresía"} /></Link><Tr s={". Y los mismos portales que ven tus alumnas en su área. Lo que cambies aquí es lo que se ve."} /></p>
-      <TierCards tiers={tiers} circles={circles} />
+      <p className="text-sm text-muted"><Tr s={circles ? "La carta de la membresía de los círculos en" : "Las cartas de tus membresías en"} />{" "}<Link href={sitePagePath(creator.username, COMMUNITY_SLUG, personal)} className="font-semibold underline underline-offset-4"><Tr s={"tu página de Membresía"} /></Link><Tr s={". Y los mismos portales que ven tus alumnas en su área. Lo que cambies aquí es lo que se ve."} /></p>
+      <TierCards tiers={tiers} web={web} />
     </div>
   );
 }
@@ -200,7 +217,7 @@ export async function Members({ owner, tiers, tierId, base }: { owner: Owner; ti
         <Stat label="Terminadas" value={counts.expired} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted"><Tr s={"Cuenta atrás de cada una: 5 días antes le llega un email para renovar y el día que vence se bloquea sola. Tick verde = ha pagado (otro periodo); X = bloquear ya."} /></p>
+        <p className="text-sm text-muted"><Tr s={"Cuenta atrás de cada una: 5 días antes le llega un email para renovar y el día que vence se bloquea sola. Tick verde = ha pagado (otro periodo); X = bloquear ya. Al tocarlos eliges si le llega un email, y lo último se puede deshacer."} /></p>
         <p className="text-sm text-muted"><Tr s={"En «"} />{tier.title}<Tr s={"» directamente"} />{tier.includedBy.length ? `. Quienes están en ${tier.includedBy.map((id) => `«${tiers.find((t) => t.id === id)?.title}»`).join(" y ")} también leen lo de esta membresía` : ""}.
         </p>
         <Link href={base === "/panel/circulos" ? "/panel/solicitudes/dar?para=circulos" : `/panel/solicitudes/dar?para=membresia&producto=${tier.id}`} className="btn btn-outline btn-sm min-h-10"><UserPlus className="h-4 w-4" />{" "}<Tr s={"Dar acceso a mano"} /></Link>
@@ -223,23 +240,17 @@ export async function Members({ owner, tiers, tierId, base }: { owner: Owner; ti
                 <Countdown r={r} />
                 {!r.subscription && (
                   <>
-                    <ConfirmForm action={renewMember} message={`¿${r.name} ha pagado? Se renueva otro periodo y le llega un email.`}>
-                      <input type="hidden" name="accessId" value={r.accessId} />
-                      <input type="hidden" name="nivel" value={tier.id} />
-                      <input type="hidden" name="back" value={base} />
-                      <button className="grid h-10 w-10 place-items-center rounded-full bg-[#2f8a55] text-white transition hover:brightness-110" title="Ha pagado: renovar" aria-label={`${r.name} ha pagado: renovar`}>
-                        <Check className="h-5 w-5" strokeWidth={3} />
-                      </button>
-                    </ConfirmForm>
-                    {!r.blocked && (
-                      <ConfirmForm action={blockMember} message={`¿Bloquear la membresía de ${r.name}? Dejará de entrar ahora mismo.`}>
+                    <MemberAction kind="renew" accessId={r.accessId} nivel={tier.id} back={base} name={r.name} />
+                    {!r.blocked && <MemberAction kind="block" accessId={r.accessId} nivel={tier.id} back={base} name={r.name} />}
+                    {r.undo && (
+                      <form action={undoMember}>
                         <input type="hidden" name="accessId" value={r.accessId} />
                         <input type="hidden" name="nivel" value={tier.id} />
                         <input type="hidden" name="back" value={base} />
-                        <button className="grid h-10 w-10 place-items-center rounded-full bg-[#c0473a] text-white transition hover:brightness-110" title="No ha pagado: bloquear" aria-label={`${r.name} no ha pagado: bloquear`}>
-                          <X className="h-5 w-5" strokeWidth={3} />
+                        <button className="btn btn-ghost btn-sm min-h-10" title={r.undo === "renew" ? "Volver a como estaba antes de renovarla" : "Volver a como estaba antes de bloquearla"}>
+                          <Undo2 className="h-4 w-4" />{" "}<Tr s={r.undo === "renew" ? "Deshacer la renovación" : "Deshacer el bloqueo"} />
                         </button>
-                      </ConfirmForm>
+                      </form>
                     )}
                   </>
                 )}
@@ -251,55 +262,6 @@ export async function Members({ owner, tiers, tierId, base }: { owner: Owner; ti
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-// ── Datos ──
-
-/** `ids`: las membresías de las que se cuentan las publicaciones. */
-export async function Data({ owner, ids }: { owner: Owner; ids: string[] }) {
-  const t = await getT();
-  const { posts, totals } = await loadStats(owner, ids);
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
-        <Stat label={t("Vistas")} value={totals.views} hint={t("Personas que la abrieron")} />
-        <Stat label={t("Me gusta")} value={totals.likes} />
-        <Stat label={t("Comentarios")} value={totals.comments} />
-      </div>
-      {posts.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted"><Tr s={"Cuando publiques, aquí verás cómo le va a cada publicación."} /></p>
-      ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-muted">
-                <th className="px-4 py-2.5 font-semibold"><Tr s={"Publicación"} /></th>
-                <th className="px-2 py-2.5 text-right font-semibold"><Tr s={"Vistas"} /></th>
-                <th className="px-2 py-2.5 text-right font-semibold"><Tr s={"Me gusta"} /></th>
-                <th className="px-2 py-2.5 text-right font-semibold"><Tr s={"Coment."} /></th>
-                <th className="px-4 py-2.5 text-right font-semibold"><Tr s={"Aviso"} /></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {posts.map((p) => (
-                <tr key={p.id} data-stats-post={p.id}>
-                  <td className="max-w-0 px-4 py-2.5">
-                    <Link href={`/area/membership/${p.productId}/${p.id}`} className="block truncate font-semibold hover:underline">{p.pinnedAt && <Pin className="mr-1 inline h-3 w-3" />}{p.title}</Link>
-                    <span className="text-xs text-muted">{p.product.title} · {formatDate(p.publishedAt, { day: "numeric", month: "short" }, owner.timezone)}</span>
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{p._count.views}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{p._count.likes}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{p._count.comments}</td>
-                  <td className="px-4 py-2.5 text-right text-xs text-muted">{p.notify && p.notifiedAt ? `${p.notifiedCount} emails` : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p className="text-xs text-faint"><Tr s={"Vistas: personas distintas que abrieron la publicación desde su área (sin contarte a ti). Se cuentan desde que existe el estudio."} /></p>
     </div>
   );
 }

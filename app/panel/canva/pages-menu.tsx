@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, CircleCheck, FileQuestion, FileText, Files, Gift, GraduationCap, House, LogIn, Mail, Megaphone, Newspaper, Plus, Scale, Send, ShoppingBag, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, CircleCheck, FileQuestion, FileText, Files, Gift, GraduationCap, House, KeyRound, LogIn, Mail, Megaphone, Newspaper, Plus, Scale, Send, ShoppingBag, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DeleteButton } from "@/components/ui/delete-button";
@@ -26,6 +26,7 @@ const OTHER_ICON: Record<OtherPageKey, LucideIcon> = {
   _aviso: Megaphone,
   _regalo: Gift,
   _entrar: LogIn,
+  _contrasena: KeyRound,
   _404: FileQuestion,
   _error: TriangleAlert,
 };
@@ -36,7 +37,7 @@ const tool = "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hov
 const OTHER_GROUPS: { title: string; keys: OtherPageKey[] }[] = [
   { title: "Al pedir algo", keys: ["_fichas", "_solicitud", "_enviado", "_apuntada"] },
   { title: "Lo que se abre desde la portada", keys: ["_publicacion", "_aviso", "_regalo"] },
-  { title: "Entrar y errores", keys: ["_entrar", "_404", "_error"] },
+  { title: "Entrar y errores", keys: ["_entrar", "_contrasena", "_404", "_error"] },
 ];
 
 /**

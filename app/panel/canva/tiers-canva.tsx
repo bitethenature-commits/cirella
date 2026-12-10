@@ -55,15 +55,21 @@ export function TiersCanva({
   onPatchBlock,
   onDesign,
   onState,
+  canAdd = true,
+  after,
 }: {
   b: TiersBlock;
   data: WebTiers;
   setData: (fn: (d: WebTiers) => WebTiers) => void;
-  /** Cambia la sección (la etiqueta del más completo). */
-  onPatchBlock: (fn: (b: TiersBlock) => TiersBlock) => void;
+  /** Cambia la sección (la etiqueta del más completo). Sin él (Membresía › Cartas), la etiqueta solo se ve. */
+  onPatchBlock?: (fn: (b: TiersBlock) => TiersBlock) => void;
   /** Abre el diseño de una tarjeta (su pincel). */
   onDesign: (tierId: string) => void;
   onState: (s: SaveState) => void;
+  /** «Añadir nivel» al final (no en la membresía de los círculos). */
+  canAdd?: boolean;
+  /** Lo de debajo de las tarjetas; sin él, a dónde ir para borrar un nivel. */
+  after?: ReactNode;
 }) {
   const latest = useRef(data);
   latest.current = data;
@@ -97,7 +103,7 @@ export function TiersCanva({
     <TiersFrame
       b={b}
       after={
-        <p data-canva-ui className="cp-faint mt-8 text-center text-xs"><Tr s={"Para borrar un nivel o ver quién está dentro, ve a"} />{" "}
+        after !== undefined ? after : <p data-canva-ui className="cp-faint mt-8 text-center text-xs"><Tr s={"Para borrar un nivel o ver quién está dentro, ve a"} />{" "}
           <a href="/panel/comunidad" target="_top" className="underline underline-offset-4"><Tr s={"Comunidad"} /></a>
           .
         </p>
@@ -112,11 +118,11 @@ export function TiersCanva({
           circles={t.moonCircle ? data.circles : []}
           ladder={data.tiers.some((x) => !!x.includesPrevious)}
           onPatch={(p) => patch(t.id, p)}
-          onBadge={(v) => onPatchBlock((x) => ({ ...x, badge: v }))}
+          onBadge={onPatchBlock ? (v) => onPatchBlock((x) => ({ ...x, badge: v })) : undefined}
           onDesign={() => onDesign(t.id)}
         />
       ))}
-      <NewTier
+      {canAdd && <NewTier
         first={!data.tiers.length}
         onState={onState}
         onCreated={(fresh) =>
@@ -129,7 +135,7 @@ export function TiersCanva({
             }),
           }))
         }
-      />
+      />}
     </TiersFrame>
   );
 }
@@ -151,7 +157,8 @@ function TierEditor({
   /** Unas membresías incluyen a otras: entonces cada carta dice su «Nivel». */
   ladder: boolean;
   onPatch: (p: Partial<WebTier>) => void;
-  onBadge: (v: string) => void;
+  /** Sin él, la etiqueta solo se ve. */
+  onBadge?: (v: string) => void;
   onDesign: () => void;
 }) {
   const tl = useT();
@@ -207,7 +214,9 @@ function TierEditor({
       }}
       open
       badge={
-        t.highlight ? (
+        t.highlight && !onBadge ? (
+          b.badge || null
+        ) : t.highlight && onBadge ? (
           <input value={b.badge} onChange={(e) => onBadge(e.target.value.slice(0, 40))} placeholder="Etiqueta (opcional)" aria-label="Etiqueta del nivel más completo" style={fit(b.badge || "Etiqueta (opcional)", 8)} className={`bg-transparent text-center uppercase outline-none [font:inherit] [letter-spacing:inherit] placeholder:normal-case placeholder:opacity-70`} />
         ) : null
       }

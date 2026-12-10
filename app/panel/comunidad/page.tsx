@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BarChart3, CalendarClock, Eye, Gem, LayoutGrid, Newspaper, Pencil, Send, Trash2, UsersRound } from "lucide-react";
+import { CalendarClock, Eye, Gem, LayoutGrid, Newspaper, Pencil, Send, Trash2, UsersRound } from "lucide-react";
 import { TierEmblemIcon } from "@/components/creator-page/tier-portal";
 import { PostCardBody, PostCover } from "@/app/area/membership/post-card";
 import { EmptyState } from "@/components/ui/empty";
@@ -19,7 +19,7 @@ import { Composer } from "./composer";
 import { Reschedule } from "./reschedule";
 import { QueueFolders } from "./queue-folders";
 import { emptyComposerPost, loadComposerPost, loadQueue, loadTiers } from "./data";
-import { Cards, Data, Members, Wall, type Owner, type Tiers } from "./studio-parts";
+import { Cards, Members, Wall, type Owner, type Tiers } from "./studio-parts";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -32,7 +32,6 @@ const TABS = [
   { key: "publicar", label: "Publicar y programar", hint: "Crear, programar y borradores", icon: CalendarClock },
   { key: "muro", label: "Muro", hint: "Lo publicado, para editarlo", icon: Newspaper },
   { key: "miembros", label: "Miembros", hint: "Quién está dentro", icon: UsersRound },
-  { key: "datos", label: "Datos", hint: "Vistas, me gusta y comentarios", icon: BarChart3 },
   { key: "cartas", label: "Cartas", hint: "Cómo ven tus membresías", icon: Gem },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
@@ -41,7 +40,7 @@ type SP = { tab?: string; carpeta?: string; nivel?: string; editar?: string; nue
 
 /**
  * Estudio «Membresía» (antes «Comunidad»): el feed tal y como lo ven las miembros con el compositor encima (Muro),
- * programar y borradores, miembros de cada membresía y datos de cada publicación. Cada publicación es de una
+ * programar y borradores, miembros de cada membresía y las cartas. Cada publicación es de una
  * membresía (si una incluyera a otra, sus miembros también la leerían: lib/tiers.ts).
  */
 export default async function CommunityStudio({ searchParams }: { searchParams: Promise<SP> }) {
@@ -99,7 +98,7 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
     <div className={tab === "cartas" ? "max-w-6xl" : "max-w-3xl"}>
       <PageHeader title="Membresía" subtitle={`${totalMembers} ${totalMembers === 1 ? "persona dentro" : "personas dentro"}`} />
 
-      {/* Las cinco partes de Comunidad, bien separadas: cada una con su icono, su nombre y para qué es. */}
+      {/* Las cuatro partes de Comunidad, bien separadas: cada una con su icono, su nombre y para qué es. */}
       <nav className="com-sections mb-6" aria-label="Secciones de Membresía">
         {TABS.map((t) => (
           <Link
@@ -153,7 +152,6 @@ export default async function CommunityStudio({ searchParams }: { searchParams: 
       )}
       {tab === "publicar" && <Queue owner={owner} tiers={tiers} composer={composer("publicar")} picker={{ minAt, moonDates, cityLabel: tzCity(tz) }} folder={sp.carpeta === "programadas" || sp.carpeta === "borradores" ? sp.carpeta : null} />}
       {tab === "miembros" && <Members owner={owner} tiers={tiers} tierId={tierId} base="/panel/comunidad" />}
-      {tab === "datos" && <Data owner={owner} ids={tierId ? [tierId] : tiers.map((t) => t.id)} />}
       {tab === "cartas" && <Cards creator={creator} scope="web" />}
     </div>
   );

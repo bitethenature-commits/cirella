@@ -51,6 +51,7 @@ export const OTHER_PAGES = [
   { key: "_aviso", label: "Un aviso del portal", design: "portal", designLabel: "Avisos del portal" },
   { key: "_regalo", label: "Un regalo", design: "gifts", designLabel: "Gifts" },
   { key: "_entrar", label: "Entrar y crear cuenta", design: "entrar", designLabel: "Entrar y crear cuenta" },
+  { key: "_contrasena", label: "Entrar con contraseña", design: "entrar", designLabel: "Entrar y crear cuenta" },
   { key: "_404", label: "Página no encontrada", design: "no-encontrada", designLabel: "Página no encontrada" },
   { key: "_error", label: "Página de error", design: "error", designLabel: "Página de error" },
 ] as const;

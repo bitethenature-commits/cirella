@@ -49,7 +49,9 @@ function sampleMail(
   const fecha = trigger === "PASSWORD_CHANGED" ? changedAt : trigger === "ACCESS_ENDING" ? until : when;
   // En «Publicación nueva», {producto} es la membresía y {publicacion}, lo que se ha subido.
   // En «Grabación del círculo», {producto} es el círculo.
-  const producto = trigger === "MEMBER_POST" ? SAMPLE_MEMBERSHIP : trigger === "CIRCLE_RECORDING" ? SAMPLE_CIRCLE : o.productTitle;
+  // Los que hablan de un acceso que se acaba o se cancela, con la membresía (las lecturas y las sesiones no dan acceso).
+  const forAccess = trigger === "ACCESS_ENDING" || trigger === "ACCESS_ENDED" || trigger === "CANCEL_CONFIRMED";
+  const producto = trigger === "MEMBER_POST" || forAccess ? SAMPLE_MEMBERSHIP : trigger === "CIRCLE_RECORDING" ? SAMPLE_CIRCLE : o.productTitle;
   const vars = { nombre: "Laura", mi_nombre: c.displayName, producto, fecha, luna: "Luna llena en Tauro", publicacion: SAMPLE_POST, signo: "Sagitario", quien: "Marta" };
   const design = edit.design && edit.theme ? { ...edit.design, style: edit.theme } : edit.design;
   const introHtml = design?.blocks.length ? markIntro(renderDesignHtml(design, { baseUrl: o.baseUrl ?? base, vars })) : null;
@@ -63,7 +65,7 @@ function sampleMail(
       mail = T.accessGrantedEmail({ name: "Laura", creatorName: c.displayName, productTitle: o.productTitle, productType: "DIGITAL", url, introHtml });
       break;
     case "CANCEL_CONFIRMED":
-      mail = T.cancelConfirmedEmail({ creatorName: c.displayName, productTitle: o.productTitle, receivedAt: "3 de diciembre de 2026, 10:24", until: "15 de diciembre de 2026", url });
+      mail = T.cancelConfirmedEmail({ creatorName: c.displayName, productTitle: producto, receivedAt: "3 de diciembre de 2026, 10:24", until: "15 de diciembre de 2026", url });
       break;
     case "BOOKING_CONFIRMED":
       mail = T.bookingConfirmedEmail({ creatorName: c.displayName, productTitle: o.productTitle, when, url, meetingUrl: "https://zoom.us/j/123456789", meetingLabel: "Enlace de Zoom", reminderMinutes: 1440, introHtml });
@@ -112,7 +114,7 @@ function sampleMail(
       });
       break;
     case "ACCESS_ENDING":
-      mail = T.accessEndingEmail({ creatorName: c.displayName, productTitle: o.productTitle, until, cta: { label: "Ver cómo seguir", url: `${base}/` }, introHtml });
+      mail = T.accessEndingEmail({ creatorName: c.displayName, productTitle: producto, until, cta: { label: "Ver cómo seguir", url: `${base}/` }, introHtml });
       break;
     case "NEWSLETTER_CONFIRM":
       mail = NT.newsletterConfirmEmail({ creatorName: c.displayName, url: `${base}/`, name: "Laura", introHtml });
@@ -133,7 +135,7 @@ function sampleMail(
       mail = T.birthdayEmail({ name: "Laura", creatorName: c.displayName, sign: { glyph: "♐", name: "Sagitario", phrase: "Que este año te traiga horizontes nuevos y muchas ganas de aprender." }, url, unsubscribeUrl: `${base}/unsubscribe/newsletter`, introHtml });
       break;
     case "ACCESS_ENDED":
-      mail = T.accessEndedEmail({ creatorName: c.displayName, productTitle: o.productTitle, cta: { label: "Ver cómo seguir", url: `${base}/` }, introHtml });
+      mail = T.accessEndedEmail({ creatorName: c.displayName, productTitle: producto, cta: { label: "Ver cómo seguir", url: `${base}/` }, introHtml });
       break;
     default:
       return null;

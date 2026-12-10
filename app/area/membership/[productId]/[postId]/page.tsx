@@ -22,7 +22,6 @@ import { Comments, LikeButton, type ViewComment } from "./interactions";
 import { ReaderNav, SaveButton, type ReaderItem } from "./reader";
 import { JoinButton, KindBadge, joinLink, kindStyle, ka } from "../../kind-style";
 import { Ornament, SacredFlower } from "../../vip";
-import { bodyWithoutCover, postCover } from "../../cover";
 import { MoonCircleArt } from "@/components/creator-page/moon-circle-art";
 import { postSky } from "../../post-sky";
 import { splitBody } from "@/lib/post-blocks";
@@ -108,11 +107,10 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
   // «Guardar», en todas las membresías.
   if (!isOwner) saved = !!(await prisma.membershipPostSave.findUnique({ where: { postId_userId: { postId: post.id, userId: user.id } }, select: { id: true } }));
   const folder = paged ? `Textos de ${post.product.title}` : `Guardados de ${post.product.title}`;
-  // La foto de arriba: la portada, la primera del texto (que entonces no se repite abajo) o una según el tipo.
-  const cover = postCover(post);
-  // Círculo de la luna: arriba, su luna y su signo con su frase (sin foto).
+  // Sin foto arriba (solo en la tarjeta del muro): las fotos del texto salen en su sitio. Círculo de la luna: arriba,
+  // su luna y su signo con su frase.
   const sky = postSky(post);
-  const body = post.body ? bodyWithoutCover(post.body, cover) : "";
+  const body = post.body ?? "";
   const parts = splitBody(body);
   const fileById = new Map(post.files.map((f) => [f.id, f]));
   const placed = new Set(parts.flatMap((p) => (p.t === "file" ? [p.id] : [])));
@@ -144,20 +142,14 @@ export default async function MemberPostPage({ params }: { params: Promise<{ pro
       )}
       <article className="mt-6">
         {/* La cabecera de la publicación: su tipo, su fecha, el título en oro y la flor de la vida detrás. */}
-        <div className="relative overflow-hidden rounded-[2rem]" style={{ boxShadow: `0 0 0 1px ${ka(kindStyle(post.kind).light, "33")}, 0 40px 80px -40px ${kindStyle(post.kind).color}` }} data-post-cover>
-          {sky ? (
+        {sky && (
+          <div className="relative overflow-hidden rounded-[2rem]" style={{ boxShadow: `0 0 0 1px ${ka(kindStyle(post.kind).light, "33")}, 0 40px 80px -40px ${kindStyle(post.kind).color}` }} data-post-cover>
             <div className="relative aspect-[4/3] w-full sm:aspect-[16/10]">
               <MoonCircleArt sky={sky} />
             </div>
-          ) : (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cover.src} alt="" className="block aspect-[4/3] w-full object-cover" />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0a0b1c]" />
-            </>
-          )}
-        </div>
-        <header className="vip-hero relative isolate mx-3 -mt-16 overflow-hidden rounded-[2rem] px-6 py-9 text-center sm:mx-8 sm:-mt-24 sm:px-10 sm:py-12" style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(kindStyle(post.kind).color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(10 11 28 / .92))` }}>
+          </div>
+        )}
+        <header className={`vip-hero relative isolate overflow-hidden rounded-[2rem] px-6 py-9 text-center sm:px-10 sm:py-12 ${sky ? "mx-3 -mt-16 sm:mx-8 sm:-mt-24" : ""}`} style={{ backgroundImage: `radial-gradient(90% 80% at 50% 0%, ${ka(kindStyle(post.kind).color, "40")}, transparent 65%), linear-gradient(180deg, rgb(30 26 66 / .85), rgb(10 11 28 / .92))` }}>
           <SacredFlower className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 opacity-25" />
           <div className="flex justify-center">
             <KindBadge kind={post.kind} big post={post} />

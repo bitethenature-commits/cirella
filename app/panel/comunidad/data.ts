@@ -6,6 +6,7 @@ import { loadFeed } from "@/lib/community";
 import { datetimeLocalValue, memberPostState, scheduleLabel, visibleMemberPostWhere } from "@/lib/community-rules";
 import { communityTiers, type CommunityTier } from "@/lib/community-tiers";
 import { activeAccessWhere } from "@/lib/membership-access";
+import { readMemberUndo } from "@/lib/membership-renewal";
 import { tenantDb } from "@/lib/tenant";
 import { dateKeyInTz, formatDate, minutesToLabel, zonedParts } from "@/lib/tz";
 import type { StudioComment } from "./comment-moderation";
@@ -189,6 +190,8 @@ export type MemberRow = {
   blocked: boolean;
   /** Se paga con suscripción automática (no lleva tick ni X). */
   subscription: boolean;
+  /** El último tick («renew») o X («block») que se puede deshacer. */
+  undo: "renew" | "block" | null;
 };
 
 /** Miembros de un nivel (acceso directo a esa membresía): activas primero, luego las demás. */
@@ -230,6 +233,7 @@ export async function loadMembers(owner: Owner, tierId: string, now = new Date()
       daysLeft,
       blocked: a.status === "REVOKED",
       subscription: !!sub,
+      undo: readMemberUndo(a.undo)?.action ?? null,
       userId: a.userId,
       customerId: c?.id ?? null,
       name: c?.name || a.user.name || "—",
@@ -243,29 +247,4 @@ export async function loadMembers(owner: Owner, tierId: string, now = new Date()
   });
   const rank = { active: 0, canceled: 1, expired: 2 };
   return out.sort((a, b) => rank[a.status] - rank[b.status]);
-}
-
-/** «Datos»: por publicación (ya visibles), vistas, «me gusta», comentarios y a quién se avisó. */
-export async function loadStats(owner: Owner, ids: string[], now = new Date()) {
-  const db = tenantDb(owner.id);
-  const posts = await db.membershipPost.findMany({
-    where: { productId: { in: ids }, status: "PUBLISHED", publishedAt: { lte: now } },
-    orderBy: { publishedAt: "desc" },
-    take: 100,
-    select: {
-      id: true,
-      productId: true,
-      title: true,
-      kind: true,
-      publishedAt: true,
-      pinnedAt: true,
-      notify: true,
-      notifiedAt: true,
-      notifiedCount: true,
-      product: { select: { title: true } },
-      _count: { select: { likes: true, views: true, comments: { where: { status: "VISIBLE" } } } },
-    },
-  });
-  const totals = posts.reduce((t, p) => ({ views: t.views + p._count.views, likes: t.likes + p._count.likes, comments: t.comments + p._count.comments }), { views: 0, likes: 0, comments: 0 });
-  return { posts, totals };
 }

@@ -1208,6 +1208,9 @@ model Access {
   // (Order.metadata.accessUntil). Se comprueba en CADA visita (expiresAt > ahora): el cron
   // (lib/access-expiry.ts) solo pasa a EXPIRED los que no son de suscripción y avisa por email.
   expiresAt      DateTime?
+  // Cómo estaba antes del último tick verde o X de Miembros (lib/membership-renewal.ts), para «Deshacer»: su estado,
+  // su fin, lo que se cambió del pedido y el email que se mandó. Se borra al deshacer o con el siguiente cambio.
+  undo           Json?
   createdAt      DateTime  @default(now())
 
   @@unique([userId, productId])

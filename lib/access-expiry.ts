@@ -1,5 +1,6 @@
 import { productPath } from "@/lib/public-paths";
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { accessGrantedAt } from "./free-access-rules";
 import { lastDayText, REMIND_BEFORE_DAYS, shouldRemindEnding } from "./access-end";
 import { automationSetting, customEmail } from "./automations";
@@ -75,7 +76,7 @@ export async function processAccessExpiry(now = new Date()): Promise<number> {
   const ended = await prisma.access.findMany({ where: { status: "ACTIVE", subscriptionId: null, expiresAt: { lte: now } }, include, take: 200 });
   for (const a of ended) {
     try {
-      const flip = await prisma.access.updateMany({ where: { id: a.id, status: "ACTIVE", subscriptionId: null, expiresAt: a.expiresAt }, data: { status: "EXPIRED" } });
+      const flip = await prisma.access.updateMany({ where: { id: a.id, status: "ACTIVE", subscriptionId: null, expiresAt: a.expiresAt }, data: { status: "EXPIRED", undo: Prisma.DbNull } });
       if (!flip.count) continue;
       done++;
       if (a.orderId) await revokeOrderAccess(a.orderId);

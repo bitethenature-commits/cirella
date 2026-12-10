@@ -9,7 +9,7 @@ import { processPostNotifications } from "@/lib/community-notify";
 import { memberPostState, parseMemberPostForm, resolveMemberPostTiming, scheduleSentence } from "@/lib/community-rules";
 import { captureError } from "@/lib/monitoring";
 import { tenantDb } from "@/lib/tenant";
-import { blockMembership, renewMembership } from "@/lib/membership-renewal";
+import { blockMembership, renewMembership, undoMemberChange } from "@/lib/membership-renewal";
 import { parseMoneyToCents } from "@/lib/money";
 import { parseTierCard, readTierEmblem } from "@/lib/tier-card";
 import type { Prisma } from "@prisma/client";
@@ -20,22 +20,36 @@ const membersBack = (form: FormData, ok: string) =>
     ? `/panel/circulos?${new URLSearchParams({ ok })}#miembros`
     : `/panel/comunidad?${new URLSearchParams({ tab: "miembros", nivel: String(form.get("nivel") ?? ""), ok })}`;
 
-/** Tick verde en Miembros: ha pagado, otro periodo más (lib/membership-renewal.ts). */
+/** Tick verde en Miembros: ha pagado, otro periodo más (lib/membership-renewal.ts). Con la casilla, le llega un email. */
 export async function renewMember(form: FormData) {
   const { creator } = await requireCreator();
-  const until = await renewMembership(creator.id, String(form.get("accessId") ?? ""));
+  const email = form.get("email") === "1";
+  const until = await renewMembership(creator.id, String(form.get("accessId") ?? ""), { email });
   revalidatePath("/panel/comunidad");
   revalidatePath("/panel/circulos");
-  redirect(membersBack(form, `Renovada hasta el ${until}. Le hemos enviado un email.`));
+  redirect(membersBack(form, `Renovada hasta el ${until}. ${email ? "Le hemos enviado un email." : "Sin email."}`));
 }
 
-/** X en Miembros: no ha pagado, se bloquea ya. */
+/** X en Miembros: no ha pagado, se bloquea ya. Con la casilla, le llega «Tu acceso ha terminado». */
 export async function blockMember(form: FormData) {
   const { creator } = await requireCreator();
-  await blockMembership(creator.id, String(form.get("accessId") ?? ""));
+  const email = form.get("email") === "1";
+  await blockMembership(creator.id, String(form.get("accessId") ?? ""), { email });
   revalidatePath("/panel/comunidad");
   revalidatePath("/panel/circulos");
-  redirect(membersBack(form, "Membresía bloqueada. Con el tick verde vuelve a entrar."));
+  redirect(membersBack(form, email ? "Membresía bloqueada. Le hemos enviado un email." : "Membresía bloqueada, sin email. Con el tick verde vuelve a entrar."));
+}
+
+/** «Deshacer» en Miembros: vuelve como estaba antes del último tick o X, sin mandarle nada. */
+export async function undoMember(form: FormData) {
+  const { creator } = await requireCreator();
+  const r = await undoMemberChange(creator.id, String(form.get("accessId") ?? ""));
+  revalidatePath("/panel/comunidad");
+  revalidatePath("/panel/circulos");
+  if (!r) redirect(membersBack(form, "Ya no había nada que deshacer."));
+  const done = r.action === "renew" ? "Renovación deshecha: está como antes." : "Bloqueo deshecho: está como antes.";
+  const mail = r.emailStopped === true ? " El email aún no había salido: ya no le llegará." : r.emailStopped === false ? " El email ya le había llegado." : "";
+  redirect(membersBack(form, `${done}${mail} Deshacer no le envía nada.`));
 }
 
 /**

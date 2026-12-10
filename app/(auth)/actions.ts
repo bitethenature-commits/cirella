@@ -8,6 +8,7 @@ import { requestClient } from "@/lib/client-ip";
 import { prisma } from "@/lib/db";
 import { homeFor } from "@/lib/home";
 import { clearLoginLimit, limitLogin, limitMagicLink, limitSignup } from "@/lib/limits";
+import { loginPath } from "@/lib/public-paths";
 import { getOwnerCreator, isPersonalMode } from "@/lib/site-mode";
 import { forgetDevices } from "@/lib/two-factor";
 import { notifyTwoFactorChange } from "@/lib/two-factor-notify";
@@ -103,15 +104,20 @@ export async function requestMagicLink(_: FormState, form: FormData): Promise<Fo
   const next = safeNext(String(form.get("next") ?? ""), "") || "/auth/continue";
   // `c` (usuario de la creadora) solo pone su marca al email y a la pantalla «Entrar».
   const username = String(form.get("c") ?? "").trim().toLowerCase().slice(0, 30);
-  const creator = username ? await prisma.creator.findUnique({ where: { username }, select: { id: true } }) : null;
+  const creator = username ? await prisma.creator.findUnique({ where: { username }, select: { id: true, username: true } }) : null;
   const { ipHash } = await requestClient();
   const limit = await limitMagicLink(parsed.data, ipHash);
   if (!limit.ok) return { error: limit.message, email: parsed.data };
   // «¿Has olvidado tu contraseña?»: el enlace entra y lleva a poner una nueva (en la web personal, con la marca de la dueña).
   const reset = form.get("purpose") === "reset";
   const owner = reset && !creator && isPersonalMode() ? await getOwnerCreator() : null;
+  // Con su marca (pedido desde su web, o en la web personal), la contraseña nueva se pone en su web, con su diseño.
+  const brand = creator ?? owner;
+  const resetTo = brand
+    ? `${loginPath(brand.username)}?modo=nueva&next=${encodeURIComponent(safeNext(String(form.get("next") ?? ""), "") || "/area")}`
+    : `/password?motivo=olvido&next=${encodeURIComponent(next)}`;
   // Respuesta idéntica exista o no la cuenta (no revelamos qué emails están registrados).
-  await sendMagicLink(parsed.data, reset ? `/password?motivo=olvido&next=${encodeURIComponent(next)}` : next, {
+  await sendMagicLink(parsed.data, reset ? resetTo : next, {
     creatorId: creator?.id ?? owner?.id,
     ...(reset ? { purpose: "RESET_PASSWORD" as const } : {}),
   });
