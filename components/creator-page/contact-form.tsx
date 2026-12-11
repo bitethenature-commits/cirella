@@ -12,7 +12,25 @@ import { Tr, useT } from "@/lib/i18n/client";
  * abre aquí mismo una carta con nombre, email y mensaje que le llega a ella por email (contact-actions.ts). Al
  * enviarla, las gracias en su sitio. `look`: el botón dorado de las páginas sin cajas o el sencillo de las cajas.
  */
-export function ContactForm({ username, label, look, page }: { username: string; label: string; look: "sacred" | "ghost"; page?: string }) {
+export function ContactForm({
+  username,
+  label,
+  look,
+  page,
+  anchor,
+  buttonClassName = "",
+  wrapClassName,
+}: {
+  username: string;
+  label: string;
+  look: "sacred" | "ghost";
+  page?: string;
+  /** Su ancla (p. ej. «escribeme»): llegar con #escribeme, o tocar un enlace a él, la abre. */
+  anchor?: string;
+  buttonClassName?: string;
+  /** Lo que envuelve al botón (sin él, centrado como en las páginas). */
+  wrapClassName?: string;
+}) {
   const t = useT();
   const branding = useCreatorBranding();
   const personal = usePersonalMode();
@@ -25,6 +43,22 @@ export function ContactForm({ username, label, look, page }: { username: string;
   const box = useRef<HTMLDivElement>(null);
   const legalHref = `${personal ? "/legal" : `/${username}/legal`}#privacidad`;
 
+  // Con ancla: se abre al llegar con ella en la dirección o al tocar un enlace a ella (la tarjeta, la barra del móvil).
+  useEffect(() => {
+    if (!anchor) return;
+    const check = () => {
+      if (window.location.hash === `#${anchor}`) setOpen(true);
+    };
+    check();
+    // Al llegar desde otra página, la dirección con #escribeme puede ponerse justo después.
+    const later = window.setTimeout(check, 50);
+    window.addEventListener("hashchange", check);
+    return () => {
+      window.clearTimeout(later);
+      window.removeEventListener("hashchange", check);
+    };
+  }, [anchor]);
+
   // Al abrirla, la carta a la vista y el cursor en el nombre.
   useEffect(() => {
     if (!open) return;
@@ -34,7 +68,7 @@ export function ContactForm({ username, label, look, page }: { username: string;
 
   if (state?.sent)
     return (
-      <div className="cp-letter mx-auto mt-8 max-w-lg px-6 py-10 text-center" role="status" data-contact-sent>
+      <div id={anchor} className="cp-letter mx-auto mt-8 max-w-lg px-6 py-10 text-center" role="status" data-contact-sent>
         <p className="cp-eyebrow"><SiteText texts={texts} k="pg.sent.eyebrow" /></p>
         <p className="cp-display mt-3 text-[2rem] leading-tight"><SiteText texts={texts} k="pg.contact.sentTitle" vars={{ nombre: state.sent.name.split(/\s+/)[0] }} /></p>
         <p className="cp-muted mx-auto mt-3 max-w-sm leading-relaxed"><SiteText texts={texts} k="pg.contact.sentText" />{" "}<strong style={{ color: "var(--c-text)" }}>{state.sent.email}</strong>.</p>
@@ -46,8 +80,8 @@ export function ContactForm({ username, label, look, page }: { username: string;
   return (
     <>
       {!open && (
-        <div className={look === "sacred" ? "mt-8 flex justify-center" : ""}>
-          <button type="button" onClick={() => setOpen(true)} aria-expanded={false} className={look === "sacred" ? "cp-sacred-btn" : "cp-btn-ghost mt-5"}>
+        <div id={anchor} className={wrapClassName ?? (look === "sacred" ? "mt-8 flex justify-center" : "")}>
+          <button type="button" onClick={() => setOpen(true)} aria-expanded={false} className={`${look === "sacred" ? "cp-sacred-btn" : "cp-btn-ghost mt-5"} ${buttonClassName}`}>
             {look === "sacred" ? (
               <span className="cp-sacred-label">
                 <Mail className="h-5 w-5" strokeWidth={1.3} />
@@ -63,7 +97,7 @@ export function ContactForm({ username, label, look, page }: { username: string;
         </div>
       )}
       {open && (
-        <div ref={box} className="mx-auto mt-8 max-w-lg text-left" data-contact-form>
+        <div ref={box} id={anchor} className="mx-auto mt-8 max-w-lg scroll-mt-24 text-left" data-contact-form>
           <form action={action} className="space-y-4">
             <input type="hidden" name="username" value={username} />
             {page && <input type="hidden" name="page" value={page} />}

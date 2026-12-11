@@ -213,7 +213,7 @@ export const EXTRA: DictEntries = {
   "Preparada personalmente para ti": { de: "Persönlich für dich vorbereitet", en: "Personally prepared for you" },
   "Antes lo hablamos con calma": { de: "Vorher sprechen wir in Ruhe darüber", en: "First we talk it through calmly" },
   "Disponible siempre en tu cuenta": { de: "Immer in deinem Konto verfügbar", en: "Always available in your account" },
-  "Eliges día y hora en la solicitud": { de: "Du wählst Tag und Uhrzeit in der Anfrage", en: "You choose the day and time in the request" },
+  "Elegimos juntas el día y la hora": { de: "Tag und Uhrzeit wählen wir gemeinsam", en: "We choose the day and time together" },
   "Lo cerramos por email": { de: "Wir machen es per E-Mail fest", en: "We finalise it by email" },
   "A tu ritmo, con progreso guardado": { de: "In deinem Tempo, mit gespeichertem Fortschritt", en: "At your own pace, with progress saved" },
   "Gratis y para siempre": { de: "Kostenlos und für immer", en: "Free and forever" },

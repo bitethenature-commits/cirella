@@ -25,17 +25,21 @@ const prisma = new PrismaClient();
   for (const [i, m] of moons.entries()) {
     const slug = `${m.phase === "new" ? "new-moon" : "full-moon"}-${m.date}`;
     if (await prisma.product.findFirst({ where: { creatorId: ana.id, slug }, select: { id: true } })) continue;
+    // Tampoco si ya hay un círculo ese mismo día (uno hecho a mano desde el panel, con otro nombre).
+    const at = zonedTimeToUtc(m.date, labelToMinutes(m.time), DEMO_TZ);
+    const sameDay = { gte: new Date(at.getTime() - 12 * 3600_000), lte: new Date(at.getTime() + 12 * 3600_000) };
+    if (await prisma.product.findFirst({ where: { creatorId: ana.id, moonCircle: true, type: "SESSION", eventStartAt: sameDay }, select: { id: true } })) continue;
     await prisma.product.create({
       data: {
         creatorId: ana.id, type: "SESSION", status: "PUBLISHED", groupSession: true, moonCircle: true, slug,
-        title: `Círculo de ${m.title.toLowerCase()}`, emoji: m.phase === "new" ? "🌑" : "🌕",
+        title: `Círculo de la luna · ${m.title}`, emoji: m.phase === "new" ? "🌑" : "🌕",
         summary: "Un círculo en directo por Zoom para vivir esta luna juntas. Sin ser miembro.",
         description: "Nos juntamos por Zoom para un ritual guiado, un rato de escritura y una ronda para compartir.\n\nIncluye:\n• Una hora en directo\n• La grabación en tu área",
         imageUrl: model?.imageUrl ?? null, priceCents: 2200, ctaLabel: "Apuntarme", sortOrder: 20 + i,
         durationMin: 60, meetingUrl: ANA_ZOOM, eventStartAt: zonedTimeToUtc(m.date, labelToMinutes(m.time), DEMO_TZ), capacity: 20,
       },
     });
-    console.log(`Creado: Círculo de ${m.title.toLowerCase()} (${m.date})`);
+    console.log(`Creado: Círculo de la luna · ${m.title} (${m.date})`);
     made++;
   }
   if (!made) console.log("Ya tenía los círculos de las próximas lunas");

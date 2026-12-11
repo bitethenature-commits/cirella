@@ -71,7 +71,7 @@ export function OracleCard({
   const external = mode === "EXTERNAL" && !!p.externalUrl;
   const priceCents = p.sale ? p.sale.priceCents : p.priceCents;
   const productHref = editHref ?? `${productPath(username, p)}`;
-  const href = editHref ?? (free ? productHref : external ? p.externalUrl! : p.mailto || `${productHref}/request`);
+  const href = editHref ?? (free ? productHref : external ? p.externalUrl! : p.contactOnly ? `${productHref}#escribeme` : `${productHref}/request`);
   const label = free ? "Lo quiero" : external ? "Ver dónde" : p.cardCta || "Escríbeme";
   const event = trackCreatorId ? { creatorId: trackCreatorId, type: "PRODUCT_CLICK" as const, productId: p.id } : null;
   return (

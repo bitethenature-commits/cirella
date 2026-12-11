@@ -31,7 +31,8 @@ import type { MoonCircleSky } from "@/lib/moon-circle-sky";
 import { readPageTexts, studioKindOf } from "@/lib/product-texts";
 import { perkIcon } from "./perk-icons";
 import { Tr } from "@/lib/i18n/client";
-import { contactMailto, isContactOnly } from "@/lib/contact-only";
+import { isContactOnly } from "@/lib/contact-only";
+import { ContactForm } from "./contact-form";
 
 /** La raya dorada con la estrellita en medio. */
 function GoldStar({ className = "" }: { className?: string }) {
@@ -131,7 +132,9 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   const saleLine = onSale ? [sale!.label, sale!.percentOff && !sale!.label?.includes("%") ? `−${sale!.percentOff} %` : null, saleEndsLabel(sale!.endsAt, timeZone)].filter(Boolean).join(" · ") : null;
   // El precio de lo que se paga fuera es informativo y opcional: sin precio, no se muestra.
   const showPrice = !external || p.priceCents > 0;
-  const checkoutHref = contactEmail && isContactOnly(p) ? contactMailto(contactEmail, p.title) : `${productPath(username, p, "request")}`;
+  // Lecturas y sesiones 1:1: se piden con la carta de contacto (le llega a ella por email; no hace falta programa de correo).
+  const contactOnly = isContactOnly(p);
+  const checkoutHref = contactOnly ? "#escribeme" : `${productPath(username, p, "request")}`;
   const lessons = p.modules.reduce((a, m) => a + m.lessons.length, 0);
   // Lo que se promete tiene que ser verdad: archivos y enlaces por separado, y «preparado para ti» si lo hace la creadora.
   const personal = type === "DIGITAL" && !isInstantDelivery(type, p.deliveryMode);
@@ -163,7 +166,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
                 { icon: Video, text: `${videoText}, en directo` },
                 ...(seatsLeft !== null && !workshop.past ? [{ icon: Users, text: full ? "Completo" : `Quedan ${seatsLeft} ${seatsLeft === 1 ? "plaza" : "plazas"}` }] : []),
               ]
-            : [{ icon: Clock, text: `${p.durationMin ?? 60} minutos` }, { icon: Video, text: videoText }, { icon: CalendarDays, text: "Eliges día y hora en la solicitud" }, { icon: Mail, text: "Lo cerramos por email" }]
+            : [{ icon: Clock, text: `${p.durationMin ?? 60} minutos` }, { icon: Video, text: videoText }, { icon: CalendarDays, text: "Elegimos juntas el día y la hora" }, { icon: Mail, text: "Lo cerramos por email" }]
         : type === "COURSE"
           ? [
               // Un curso que se paga fuera puede no tener lecciones aquí: entonces no se prometen.
@@ -286,6 +289,8 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
               </ul>
               {workshop && (workshop.past || full) ? (
                 <p className="cp-show-closed mt-7">{workshop.past ? (p.moonCircle ? <Tr s={"Este círculo ya se celebró."} /> : <Tr s={"Este taller ya se celebró."} />) : <Tr s={"Completo: no quedan plazas."} />}</p>
+              ) : contactOnly ? (
+                <ContactForm username={username} label={cta} look="sacred" page={p.title} anchor="escribeme" wrapClassName="mt-7 scroll-mt-24" buttonClassName="w-full" />
               ) : (
                 <SacredButton href={checkoutHref} label={cta} event={clickEvent} ariaLabel={`${cta}: ${p.title}`} className="!mt-7 w-full" />
               )}
@@ -569,7 +574,12 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
               externalSite && <p className="text-sm font-semibold"><Tr s={"Pago en"} />{" "}<Tr s={externalSite} /></p>
             )}
           </div>
-          {paid ? (
+          {paid && contactOnly ? (
+            // Un enlace normal: así el cambio de #escribeme abre la carta de la ficha (contact-form.tsx).
+            <a href="#escribeme" aria-label={`${cta}: ${p.title}`} className="cp-sacred-btn !mt-0 !min-h-[3rem] shrink-0 !px-5 !text-[1.15rem]">
+              <span className="cp-sacred-label"><Mail className="h-5 w-5" strokeWidth={1.3} /><Tr s={"Escríbeme"} /></span>
+            </a>
+          ) : paid ? (
             <SacredButton href={checkoutHref} label="Escríbeme" event={clickEvent} ariaLabel={`${cta}: ${p.title}`} className="!mt-0 !min-h-[3rem] shrink-0 !px-5 !text-[1.15rem]" />
           ) : external ? (
             <ExternalButton href={p.externalUrl!} label={cta} className="cp-btn" event={clickEvent} />

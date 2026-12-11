@@ -70,7 +70,7 @@ export function defaultPageTexts(kind: StudioKind, videoText = "Por Zoom"): Page
     kind === "reading"
       ? ["Te la envío por email", "Preparada personalmente para ti", "Antes lo hablamos con calma"]
       : kind === "session"
-        ? [videoText, "Eliges día y hora en la solicitud", "Lo cerramos por email"]
+        ? [videoText, "Elegimos juntas el día y la hora", "Lo cerramos por email"]
         : [`${videoText}, en directo`];
   const icons = kind === "reading" ? ["mail", "sparkles", "heart"] : kind === "session" ? ["video", "calendar", "mail"] : ["video"];
   const steps = ["Me escribes", "Te respondo por email", kind === "reading" ? "Lo cerramos y te lo envío" : "Lo cerramos y te envío el enlace"];
