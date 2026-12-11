@@ -21,7 +21,7 @@ export async function BrandMark({ className = "h-10 w-10" }: { className?: strin
 
 function BrandAvatar({ src, name, className }: { src: string | null; name: string; className: string }) {
   return (
-    <span className="inline-flex shrink-0" style={{ ["--c-accent" as string]: "#0E1024", ["--c-accent-text" as string]: "#F6F1E7" }}>
+    <span className="inline-flex shrink-0" style={{ ["--c-accent" as string]: "#D6BC88", ["--c-accent-text" as string]: "#0A0B1C" }}>
       <Avatar src={src} name={name} className={className} sizes="40px" />
     </span>
   );

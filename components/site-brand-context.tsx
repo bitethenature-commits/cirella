@@ -26,7 +26,7 @@ export function SiteMark({ className = "h-10 w-10", dark = false }: { className?
   const brand = useSiteBrand();
   if (!brand) return <LogoMark className={className} />;
   if (!brand.name) return null;
-  const colors = dark ? { accent: "#F6F1E7", text: "#0E1024" } : { accent: "#0E1024", text: "#F6F1E7" };
+  const colors = dark ? { accent: "#D6BC88", text: "#0A0B1C" } : { accent: "#0A0B1C", text: "#F2ECDF" };
   return (
     <span className="inline-flex shrink-0" style={{ ["--c-accent" as string]: colors.accent, ["--c-accent-text" as string]: colors.text }}>
       <Avatar src={brand.avatarUrl} name={brand.name} className={`${className} text-xs`} sizes="40px" />

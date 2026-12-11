@@ -5,20 +5,26 @@ import { SiteBrandProvider } from "@/components/site-brand-context";
 import { getSiteBrand } from "@/lib/site-brand";
 import { toClientSiteBrand } from "@/lib/site-brand-client";
 import { isPersonalMode, ownerUsername } from "@/lib/site-mode";
+import { OG_LOCALE } from "@/lib/i18n/config";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getLocale } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n/dict";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  if (!isPersonalMode())
+  if (!isPersonalMode()) {
+    const locale = await getLocale();
+    const t = makeT(locale);
     return {
       metadataBase: new URL(appUrl()),
       title: {
-        default: "Cirella — Convierte tu perfil social en tu negocio completo",
+        default: t("Cirella — Convierte tu perfil social en tu negocio completo"),
         template: "%s",
       },
-      description:
-        "Link-in-bio, tienda, reservas, cursos y membresías en un solo enlace. Para astrólogas, terapeutas, coaches y creadoras del bienestar.",
-      openGraph: { siteName: "Cirella", type: "website", locale: "es_ES" },
+      description: t("Link-in-bio, tienda, reservas, cursos y membresías en un solo enlace. Para astrólogas, terapeutas, coaches y creadoras del bienestar."),
+      openGraph: { siteName: "Cirella", type: "website", locale: OG_LOCALE[locale] },
     };
+  }
   // Web personal: el nombre de la página de la dueña en vez de la plataforma (p. ej. en la pestaña de un 404).
   const name = (await getSiteBrand().catch(() => null))?.name ?? "";
   // Favicon de la dueña en todas las rutas (entrar, panel, cuenta, admin…): con `icons` definido,
@@ -27,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(appUrl()),
     title: { default: name, template: "%s" },
-    openGraph: { siteName: name || undefined, type: "website", locale: "es_ES" },
+    openGraph: { siteName: name || undefined, type: "website", locale: OG_LOCALE[await getLocale()] },
     ...(owner ? { icons: { icon: [{ url: `/${owner}/icon`, type: "image/png", sizes: "64x64" }] } } : {}),
   };
 }
@@ -45,16 +51,20 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0E1024",
+  themeColor: "#0A0B1C",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Web personal: las pantallas de error (componentes cliente) muestran la marca de la dueña.
   const personal = isPersonalMode();
   const brand = personal ? toClientSiteBrand(true, await getSiteBrand().catch(() => null)) : null;
+  // El idioma de la página (lib/i18n): el de la dirección (/en, /es) o el alemán.
+  const locale = await getLocale();
   return (
-    <html lang="es" className={fontVariables}>
-      <body>{personal ? <SiteBrandProvider value={brand}>{children}</SiteBrandProvider> : children}</body>
+    <html lang={locale} className={fontVariables}>
+      <body>
+        <LocaleProvider locale={locale}>{personal ? <SiteBrandProvider value={brand}>{children}</SiteBrandProvider> : children}</LocaleProvider>
+      </body>
     </html>
   );
 }

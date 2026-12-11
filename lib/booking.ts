@@ -1,91 +1,59 @@
-import type { Prisma, Product } from "@prisma/client";
-import { prisma } from "./db";
-import { getBusyIntervals } from "./calendar";
-import { addDaysToKey, dateKeyInTz, formatInTz, weekdayOfKey, zonedTimeToUtc } from "./tz";
-
-export type DaySlots = {
-  date: string; // YYYY-MM-DD (zona de la creadora)
-  weekday: string; // "lun"
-  day: string; // "12"
-  month: string; // "oct"
-  slots: { start: string; label: string }[];
-};
-
-type SessionProduct = Pick<Product, "id" | "creatorId" | "durationMin" | "bufferMin" | "minNoticeHours">;
-
-/** Cliente con el que se leen los huecos: `prisma` o el de una transacción. */
-type SlotsClient = Pick<Prisma.TransactionClient, "creator" | "availabilityRule" | "blockedDate" | "booking">;
-
-export const SESSION_DEFAULTS = { durationMin: 60, bufferMin: 15, minNoticeHours: 24 };
+import type { Prisma } from "@prisma/client";
 
 /**
- * Huecos disponibles para una sesión: reglas semanales de la creadora
- * − días bloqueados − anticipación mínima − reservas existentes (± margen)
- * − ocupado en calendario externo.
+ * Talleres y círculos de la luna: una sesión con fecha fija para varias personas (Product.groupSession); cada
+ * plaza es una Booking con groupSeat. Las sesiones 1:1 y las lecturas no se reservan en la web: se piden por email
+ * (lib/contact-only.ts).
  */
-export async function getAvailableSlots(product: SessionProduct, opts: { days?: number; now?: Date; client?: SlotsClient } = {}) {
-  const days = opts.days ?? 28;
-  const now = opts.now ?? new Date();
-  const db = opts.client ?? prisma;
-  const creator = await db.creator.findUniqueOrThrow({
-    where: { id: product.creatorId },
-    select: { timezone: true, calendarProvider: true, calendarAccountId: true },
-  });
-  const tz = creator.timezone;
-  const duration = product.durationMin ?? SESSION_DEFAULTS.durationMin;
-  const buffer = product.bufferMin ?? SESSION_DEFAULTS.bufferMin;
-  const notice = product.minNoticeHours ?? SESSION_DEFAULTS.minNoticeHours;
-  const earliest = new Date(now.getTime() + notice * 3600_000);
-  const horizon = new Date(now.getTime() + (days + 1) * 86400_000);
 
-  const [rules, blocked, bookings, external] = await Promise.all([
-    db.availabilityRule.findMany({ where: { creatorId: product.creatorId } }),
-    db.blockedDate.findMany({ where: { creatorId: product.creatorId } }),
-    db.booking.findMany({
-      where: { creatorId: product.creatorId, status: "CONFIRMED", startAt: { gte: new Date(now.getTime() - 86400_000), lte: horizon } },
-      select: { startAt: true, endAt: true },
-    }),
-    getBusyIntervals(creator, now, horizon),
-  ]);
-  const blockedSet = new Set(blocked.map((b) => b.date));
-  const busy = [
-    ...bookings.filter((b) => b.startAt && b.endAt).map((b) => ({ start: b.startAt!.getTime(), end: b.endAt!.getTime() })),
-    ...external.map((e) => ({ start: e.start.getTime(), end: e.end.getTime() })),
-  ];
+/** Un tramo de tiempo en milisegundos [start, end). */
+type Interval = { start: number; end: number };
 
-  const out: DaySlots[] = [];
-  const todayKey = dateKeyInTz(now, tz);
-  for (let i = 0; i <= days; i++) {
-    const key = addDaysToKey(todayKey, i);
-    if (blockedSet.has(key)) continue;
-    const wd = weekdayOfKey(key);
-    const dayRules = rules.filter((r) => r.weekday === wd).sort((a, b) => a.startMinute - b.startMinute);
-    const slots: DaySlots["slots"] = [];
-    for (const r of dayRules) {
-      for (let t = r.startMinute; t + duration <= r.endMinute; t += duration + buffer) {
-        const start = zonedTimeToUtc(key, t, tz);
-        const end = new Date(start.getTime() + duration * 60000);
-        if (start < earliest) continue;
-        const clash = busy.some((b) => start.getTime() < b.end + buffer * 60000 && end.getTime() + buffer * 60000 > b.start);
-        if (clash) continue;
-        slots.push({ start: start.toISOString(), label: formatInTz(start, tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) });
-      }
-    }
-    if (slots.length) {
-      const ref = zonedTimeToUtc(key, 12 * 60, tz);
-      out.push({
-        date: key,
-        weekday: formatInTz(ref, tz, { weekday: "short" }).replace(".", ""),
-        day: formatInTz(ref, tz, { day: "numeric" }),
-        month: formatInTz(ref, tz, { month: "short" }).replace(".", ""),
-        slots,
-      });
-    }
-  }
-  return { timezone: tz, durationMin: duration, days: out };
+export const SESSION_DEFAULTS = { durationMin: 60 };
+
+/** ¿Es un taller en directo (sesión para varias personas con fecha fija)? */
+export function isGroupSession(p: { type: string; groupSession?: boolean | null }) {
+  return p.type === "SESSION" && !!p.groupSession;
 }
 
-type BookingClient = Pick<Prisma.TransactionClient, "booking" | "$executeRaw">;
+/**
+ * Pago en curso o solicitud que guarda una plaza de un taller: mientras la compradora está en la página
+ * de Stripe o PayPal, nadie más puede quedarse con ella. Se suelta solo si el pago falla (FAILED), si la
+ * página de pago caduca (checkoutExpiresAt) o si el pedido se abandona. Un pedido recién creado que aún
+ * no ha llegado a la pasarela la guarda unos minutos.
+ */
+export const HOLD_BEFORE_CHECKOUT_MIN = 15;
+/** Un pago «pendiente de confirmar» (PROCESSING) guarda la plaza como mucho un día. */
+const HOLD_PROCESSING_MS = 24 * 3600_000;
+
+export function holdWhere(now: Date): Prisma.OrderWhereInput {
+  return {
+    productType: "SESSION",
+    OR: [
+      // Solicitud pendiente (lib/requests.ts): guarda su plaza hasta que la dueña la confirma o la descarta.
+      { status: "REQUESTED" },
+      { status: "PENDING", checkoutExpiresAt: { gt: now } },
+      { status: "PENDING", checkoutExpiresAt: null, createdAt: { gt: new Date(now.getTime() - HOLD_BEFORE_CHECKOUT_MIN * 60000) } },
+      { status: "PROCESSING", createdAt: { gt: new Date(now.getTime() - HOLD_PROCESSING_MS) } },
+    ],
+  };
+}
+
+/** Talleres de la creadora (con fecha y sin archivar) que tocan [from, to): dos no pueden coincidir. */
+export async function workshopIntervals(db: Pick<Prisma.TransactionClient, "product">, creatorId: string, from: Date, to: Date, excludeProductId?: string): Promise<Interval[]> {
+  const rows = await db.product.findMany({
+    where: {
+      creatorId,
+      type: "SESSION",
+      groupSession: true,
+      status: { not: "ARCHIVED" },
+      eventStartAt: { gte: new Date(from.getTime() - 86400_000), lt: to },
+      ...(excludeProductId ? { NOT: { id: excludeProductId } } : {}),
+    },
+    select: { eventStartAt: true, durationMin: true },
+  });
+  return rows.map((r) => ({ start: r.eventStartAt!.getTime(), end: r.eventStartAt!.getTime() + (r.durationMin ?? SESSION_DEFAULTS.durationMin) * 60000 }));
+}
 
 /**
  * Cerrojo de reservas de una creadora: dura hasta el final de la transacción en curso,
@@ -98,40 +66,24 @@ export async function lockCreatorBookings(client: Pick<Prisma.TransactionClient,
   await client.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`booking:${creatorId}`}, 0))`;
 }
 
-/**
- * ¿Choca [start, end) (± margen) con otra reserva confirmada de la creadora?
- *
- * Toma el cerrojo de reservas de la creadora (lockCreatorBookings), que dura hasta el final
- * de la transacción: dos compras o reprogramaciones simultáneas se comprueban una detrás de
- * otra. Llamar siempre dentro de prisma.$transaction y antes de escribir la reserva.
- */
-export async function hasBookingClash(
-  client: BookingClient,
-  creatorId: string,
-  start: Date,
-  end: Date,
-  bufferMin: number,
-  excludeBookingId?: string,
-) {
-  await lockCreatorBookings(client, creatorId);
-  const buf = bufferMin * 60000;
-  const clash = await client.booking.findFirst({
-    where: {
-      creatorId,
-      status: "CONFIRMED",
-      startAt: { lt: new Date(end.getTime() + buf) },
-      endAt: { gt: new Date(start.getTime() - buf) },
-      ...(excludeBookingId ? { NOT: { id: excludeBookingId } } : {}),
-    },
-    select: { id: true },
-  });
-  return !!clash;
+/** Cerrojo de las plazas de un taller (hasta el final de la transacción): las compras se cuentan de una en una. */
+export async function lockProductSeats(client: Pick<Prisma.TransactionClient, "$executeRaw">, productId: string) {
+  await client.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`seats:${productId}`}, 0))`;
 }
 
-/** ¿Sigue ofreciéndose ese hueco? Con `client` = la transacción, se lee bajo su cerrojo. */
-export async function isSlotAvailable(product: SessionProduct, startIso: string, opts: { client?: SlotsClient } = {}) {
-  const { days } = await getAvailableSlots(product, { client: opts.client });
-  return days.some((d) => d.slots.some((s) => s.start === startIso));
+/**
+ * Plazas ocupadas de un taller: las confirmadas (y las de un taller ya celebrado) y, con `holds` (por
+ * defecto, siempre), las solicitudes pendientes y los pagos en curso de otras compradoras.
+ */
+export async function seatsTaken(client: Pick<Prisma.TransactionClient, "booking" | "order">, productId: string, opts: { ignoreOrderId?: string; holds?: boolean; now?: Date } = {}) {
+  const now = opts.now ?? new Date();
+  const [seats, held] = await Promise.all([
+    client.booking.count({ where: { productId, groupSeat: true, status: { in: ["CONFIRMED", "COMPLETED"] } } }),
+    (opts.holds ?? true)
+      ? client.order.count({ where: { productId, ...holdWhere(now), ...(opts.ignoreOrderId ? { NOT: { id: opts.ignoreOrderId } } : {}) } })
+      : Promise.resolve(0),
+  ]);
+  return seats + held;
 }
 
 /**
