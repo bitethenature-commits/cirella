@@ -1,7 +1,8 @@
 "use client";
 import { CalmAudio } from "@/components/media/calm-audio";
+import { useCaptionTracks } from "@/components/media/caption-tracks";
 import Link from "next/link";
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, CalendarClock, ChevronDown, Headphones, Images, Lock, MailCheck, Play, Sparkles, Video } from "lucide-react";
 import { requestPortalAccess, type PortalAccessState } from "@/app/[username]/portal-actions";
 import { homePortalItems, PORTAL_KIND_LABEL, PORTAL_LOCK_WHAT, type PortalKind, type PublicPortalItem } from "@/lib/portal-rules";
@@ -235,7 +236,7 @@ function PortalCard({ item, big, unlocked }: { item: PublicPortalItem; big?: boo
   return (
     <article className="cp-card" data-portal-item={item.id} data-locked="false">
       {item.kind === "VIDEO" && media[0] && (
-        <video src={media[0].url} poster={item.coverUrl ?? undefined} controls playsInline preload="none" controlsList="nodownload" className="aspect-video w-full bg-black" aria-label={item.title} />
+        <PortalVideo src={media[0].url} poster={item.coverUrl} title={item.title} target={`p:${item.id}:0`} />
       )}
       {item.kind === "PHOTOS" && media.length > 0 && (
         <div className={`cp-photo-in grid gap-2 ${media.length > 1 ? "grid-cols-2" : ""}`}>
@@ -418,5 +419,16 @@ function HomeAudio({ item, unlocked, fallbackImage, href }: { item: PublicPortal
         {!locked && item.body && <p className="mt-3 whitespace-pre-line text-[0.92rem] leading-relaxed"><Tr s={item.body} /></p>}
       </div>
     </article>
+  );
+}
+
+/** El vídeo de un elemento del Portal, con sus subtítulos (si los tiene). */
+function PortalVideo({ src, poster, title, target }: { src: string; poster: string | null | undefined; title: string; target: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const tracks = useCaptionTracks(ref, target);
+  return (
+    <video ref={ref} src={src} poster={poster ?? undefined} controls playsInline preload="none" controlsList="nodownload" className="aspect-video w-full bg-black" aria-label={title}>
+      {tracks}
+    </video>
   );
 }

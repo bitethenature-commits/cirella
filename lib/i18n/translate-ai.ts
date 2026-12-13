@@ -59,7 +59,7 @@ let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic());
 
 /** Traduce una tanda de textos. Lanza un error si la API falla o la respuesta no vale. */
-export async function translateBatch(texts: { id: string; text: string }[]): Promise<TranslatedItem[]> {
+export async function translateBatch(texts: { id: string; text: string }[], note?: string): Promise<TranslatedItem[]> {
   if (!texts.length) return [];
   const stream = getClient().beta.messages.stream({
     model: MODEL,
@@ -68,7 +68,7 @@ export async function translateBatch(texts: { id: string; text: string }[]): Pro
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "medium", format: { type: "json_schema", schema: JSON_SCHEMA } },
-    system: SYSTEM,
+    system: note ? `${SYSTEM}\n\n${note}` : SYSTEM,
     messages: [{ role: "user", content: JSON.stringify(texts.map((t) => ({ id: t.id, text: t.text }))) }],
   });
   const message = await stream.finalMessage();

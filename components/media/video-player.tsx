@@ -2,6 +2,7 @@
 import { Download, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { INLINE_MEDIA_TTL_SEC } from "@/lib/file-types";
+import { useCaptionTracks } from "./caption-tracks";
 import { clock, useSignedMedia } from "./use-signed-media";
 import { Tr } from "@/lib/i18n/client";
 
@@ -29,6 +30,7 @@ const HEVC_TYPE = 'video/mp4; codecs="hvc1.1.6.L93.B0"';
 export function VideoPlayer({ file, poster, title }: { file: PlayerFile; poster?: string | null; title: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const { status, resumeAt } = useSignedMedia(ref, file.id, INLINE_MEDIA_TTL_SEC);
+  const tracks = useCaptionTracks(ref, `f:${file.id}`);
   const [unsupported, setUnsupported] = useState(false);
   const [forced, setForced] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -107,7 +109,9 @@ export function VideoPlayer({ file, poster, title }: { file: PlayerFile; poster?
           className={`absolute inset-0 h-full w-full bg-black ${showFallback ? "invisible" : ""}`}
           src={`/api/download/${file.id}?inline=1`}
           aria-label={title}
-        />
+        >
+          {tracks}
+        </video>
       </div>
       {status === "forbidden" && <p className="px-4 py-3 text-center text-sm text-cream"><Tr s={"Tu acceso a este contenido ha terminado o tu sesión ha caducado. Vuelve a entrar."} /></p>}
       {resumeAt !== null && !showFallback && (

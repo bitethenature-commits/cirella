@@ -63,6 +63,7 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   "OracleCard",
   "BirthProfile",
   "SectionSeen",
+  "VideoCaption",
 ]);
 
 const WHERE_OPS = new Set([

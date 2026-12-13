@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Languages, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, Captions, Languages, Loader2, RefreshCw } from "lucide-react";
+import { isPersonalMode } from "@/lib/site-mode";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -78,10 +79,17 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
       <PageHeader
         title="Traducciones"
         actions={
-          <form action={translateMissingAction}>
-            <button className="btn btn-primary btn-sm" disabled={!enabled}>
-              <Languages className="h-4 w-4" />{" "}<Tr s={"Traducir lo que falta"} /></button>
-          </form>
+          <>
+            {isPersonalMode() && (
+              <Link href="/panel/traducciones/subtitulos" className="btn btn-outline btn-sm">
+                <Captions className="h-4 w-4" />{" "}<Tr s={"Subtítulos de los vídeos"} />
+              </Link>
+            )}
+            <form action={translateMissingAction}>
+              <button className="btn btn-primary btn-sm" disabled={!enabled}>
+                <Languages className="h-4 w-4" />{" "}<Tr s={"Traducir lo que falta"} /></button>
+            </form>
+          </>
         }
       />
       <Flash ok={flash} error={sp.error ? "Ese texto ya no existe." : null} />

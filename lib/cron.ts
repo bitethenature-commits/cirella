@@ -14,6 +14,7 @@ import { processCampaigns } from "./newsletter-send";
 import { processEvents } from "./events";
 import { purgeAbandonedIntake } from "./orders";
 import { purgeOldPortalItems } from "./portal-purge";
+import { processCaptions } from "./captions";
 import { withJobLock } from "./job-lock";
 import { captureError, withCronMonitor } from "./monitoring";
 import { processPlanRenewals, processRenewals } from "./subscriptions";
@@ -69,6 +70,8 @@ export async function runScheduledJobs(): Promise<CronResult> {
         ["adjuntosSueltos", () => purgeOrphanPostFiles(new Date())],
         // Portal de Noticias: se borran los publicados que pasan de los días que eligió la dueña.
         ["portalViejos", () => purgeOldPortalItems(new Date())],
+        // Subtítulos de los vídeos: mandar a transcribir, recoger y traducir (lib/captions.ts).
+        ["subtitulos", () => processCaptions()],
       ];
       const results: Record<string, number> = {};
       const errors: string[] = [];
