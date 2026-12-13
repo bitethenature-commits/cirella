@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { appHost } from "@/lib/env";
-import { brandImage } from "@/lib/brand-asset";
+import { siteImage } from "@/lib/brand-asset";
 import { getPublicCreator } from "@/lib/public";
 import { isPersonalMode } from "@/lib/site-mode";
 import { resolveTheme } from "@/lib/templates";
@@ -16,8 +16,8 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
   const data = await getPublicCreator(username);
   // Web personal: solo existe la imagen de la dueña; nada de tarjetas genéricas con la marca de la plataforma.
   if (!data && isPersonalMode()) notFound();
-  // Web personal con logo (public/assets/brand/og.png): esa imagen, en vez de la generada.
-  const logo = data?.personal ? await brandImage("og.png") : null;
+  // La que subió en Ajustes › Google y redes o, en la web personal, su logo: esa, en vez de la generada.
+  const logo = data ? await siteImage(data.creator, "og", data.personal) : null;
   if (logo) return logo;
   const t = resolveTheme(null, data?.config.theme, data?.allowCustom ?? true);
   const c = t.colors;

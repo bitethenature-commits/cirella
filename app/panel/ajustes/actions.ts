@@ -18,8 +18,6 @@ export async function updateAccount(form: FormData) {
   const { creator } = await requireCreator();
   const schema = z.object({
     contactEmail: z.string().trim().email("Email de contacto no válido").or(z.literal("")),
-    seoTitle: z.string().trim().max(70),
-    seoDescription: z.string().trim().max(160),
     username: z.string(),
   });
   const parsed = schema.safeParse(Object.fromEntries(form));
@@ -33,10 +31,35 @@ export async function updateAccount(form: FormData) {
   }
   await prisma.creator.update({
     where: { id: creator.id },
-    data: { contactEmail: d.contactEmail || null, seoTitle: d.seoTitle || null, seoDescription: d.seoDescription || null, username },
+    data: { contactEmail: d.contactEmail || null, username },
   });
   revalidatePath("/panel", "layout");
   back("ok", "Ajustes guardados");
+}
+
+/**
+ * Ajustes › Google y redes: el título y la descripción para Google, el favicon y la imagen al compartir. Las imágenes
+ * son suyas, ya subidas (/media/<su id>/…); vacías = su logo (web personal) o la que se genera con su diseño.
+ */
+export async function updateSeo(form: FormData) {
+  const { creator } = await requireCreator();
+  const own = new RegExp(`^/media/${creator.id}/[a-f0-9]{20}\\.webp$`);
+  const image = z.string().trim().refine((v) => !v || own.test(v), "Imagen no válida");
+  const schema = z.object({
+    seoTitle: z.string().trim().max(70, "El título es demasiado largo (máximo 70 caracteres)"),
+    seoDescription: z.string().trim().max(160, "La descripción es demasiado larga (máximo 160 caracteres)"),
+    faviconUrl: image,
+    ogImageUrl: image,
+  });
+  const parsed = schema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("error", parsed.error.issues[0].message);
+  const d = parsed.data!;
+  await prisma.creator.update({
+    where: { id: creator.id },
+    data: { seoTitle: d.seoTitle || null, seoDescription: d.seoDescription || null, faviconUrl: d.faviconUrl || null, ogImageUrl: d.ogImageUrl || null },
+  });
+  revalidatePath("/", "layout");
+  back("ok", "Google y redes guardado");
 }
 
 export async function changePassword(form: FormData) {

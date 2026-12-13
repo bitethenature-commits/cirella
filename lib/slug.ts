@@ -21,7 +21,7 @@ export const RESERVED_USERNAMES = new Set([
 // redirigen allí), «p», las páginas extra (/<usuaria>/p/<página>), y el resto, las páginas de la portada
 // nueva (lib/site-sections.ts).
 export const RESERVED_PRODUCT_SLUGS = new Set([
-  "thanks", "checkout", "opengraph-image", "icon", "login", "legal", "p", "area",
+  "thanks", "checkout", "opengraph-image", "icon", "apple-icon", "login", "legal", "p", "area",
   "news", "portal", "offers", "membership", "courses", "readings", "sessions", "1on1", "gifts",
   "gracias", "cuenta", "entrar", "novedades", "actualidades", "ofertas", "comunidad", "cursos", "lecturas", "sesiones", "uno-a-uno",
 ]);

@@ -807,6 +807,7 @@ export const SHARED: DictEntries = {
   "Ilimitación": { de: "Grenzenlosigkeit", en: "Boundlessness" },
   "Iluminación": { de: "Beleuchtung", en: "Illumination" },
   "Imagen": { de: "Bild", en: "Image" },
+  "Imagen no válida": { de: "Ungültiges Bild", en: "Invalid image" },
   "Imaginación": { de: "Vorstellungskraft", en: "Imagination" },
   "Impaciencia": { de: "Ungeduld", en: "Impatience" },
   "Impecabilidad": { de: "Makellosigkeit", en: "Impeccability" },

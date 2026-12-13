@@ -20,6 +20,7 @@ import { panelNavFlags } from "../nav-flags";
 import { Badge, PageHeader } from "../ui";
 import { PanelLook } from "./panel-look";
 import { changePassword, updateAccount } from "./actions";
+import { SeoCard } from "./seo-card";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -42,6 +43,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const payout = payoutView(creator, { supportEmail: settings.supportEmail });
   const flags = await panelNavFlags(creator.id);
   const pageUrl = personal ? appUrl() : `${appUrl()}/${creator.username}`;
+  // Lo que sale en Google si no escribe título ni descripción (app/[username]/public-page.tsx).
+  const site = readPageConfig(creator.pagePublished ?? creator.pageDraft, creator.displayName);
   const refUrl = `${appUrl()}/?ref=${creator.referralCode}`;
   const rewardText =
     settings.referralRewardType === "FREE_MONTH"
@@ -147,18 +150,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <label className="field-label">{personal && !methods.length ? t("Email para avisos de inscripciones") : t("Email para avisos de ventas")}</label>
           <input name="contactEmail" type="email" defaultValue={creator.contactEmail ?? user.email} className="input" />
         </div>
-        <h3 className="flex items-center gap-2 pt-2 font-semibold"><Search className="h-4 w-4" />{" "}<Tr s={"SEO"} /></h3>
-        <div>
-          <label className="field-label"><Tr s={"Título para Google"} /></label>
-          <input name="seoTitle" defaultValue={creator.seoTitle ?? ""} maxLength={70} className="input" placeholder={`${creator.displayName} · tu especialidad`} />
-        </div>
-        <div>
-          <label className="field-label"><Tr s={"Descripción"} /></label>
-          <textarea name="seoDescription" defaultValue={creator.seoDescription ?? ""} maxLength={160} rows={2} className="input" placeholder={t("Una frase que resuma lo que ofreces.")} />
-          <p className="field-hint">{personal ? <Tr s={"La imagen para redes (Open Graph) y el favicon son tu logo."} /> : <Tr s={"La imagen para redes (Open Graph) y el favicon se generan automáticamente con tu diseño."} />}</p>
-        </div>
         <SubmitButton pendingLabel={t("Guardando…")}><Tr s={"Guardar"} /></SubmitButton>
       </form>
+
+      <SeoCard
+        defaults={{ seoTitle: creator.seoTitle ?? "", seoDescription: creator.seoDescription ?? "", faviconUrl: creator.faviconUrl ?? "", ogImageUrl: creator.ogImageUrl ?? "" }}
+        fallbackTitle={`${site.displayName}${site.tagline ? ` · ${site.tagline}` : ""}`}
+        fallbackDescription={site.bio || site.headline || site.displayName}
+        current={{
+          // Los de siempre (su logo o los generados), con la versión para no ver los de antes guardados en el navegador.
+          favicon: `/${creator.username}/icon?v=${encodeURIComponent(creator.faviconUrl ?? "")}`,
+          og: `/${creator.username}/opengraph-image?v=${encodeURIComponent(creator.ogImageUrl ?? "")}`,
+        }}
+        host={personal ? appHost() : `${appHost()}/${creator.username}`}
+        personal={personal}
+      />
 
       <section id="seguridad" className="card scroll-mt-20 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />{" "}<Tr s={"Seguridad"} /></h2>

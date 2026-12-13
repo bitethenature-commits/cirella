@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(appUrl()),
     title: { default: name, template: "%s" },
     openGraph: { siteName: name || undefined, type: "website", locale: OG_LOCALE[await getLocale()] },
-    ...(owner ? { icons: { icon: [{ url: `/${owner}/icon`, type: "image/png", sizes: "64x64" }], apple: [{ url: "/assets/brand/apple-icon.png", sizes: "180x180" }] } } : {}),
+    ...(owner ? { icons: { icon: [{ url: `/${owner}/icon`, type: "image/png", sizes: "64x64" }], apple: [{ url: `/${owner}/apple-icon`, sizes: "180x180" }] } } : {}),
   };
 }
 
