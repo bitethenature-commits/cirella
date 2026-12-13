@@ -77,7 +77,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
       <PageHeader title="Traducciones" />
       <Flash ok={flash} error={sp.error ? "Ese texto ya no existe." : null} />
 
-      <p className="mb-5 text-sm text-muted"><Tr s={"Escribe tus textos en español. Para traducirlos, pulsa «Copiar lo que falta» y pégalo en el chat con Claude Code: los traduce al alemán y al inglés y los sube a GitHub, y al actualizarse la web salen traducidos. Aquí puedes corregir cualquier traducción: tu corrección se guarda al momento y manda. Si un texto lleva formato (negritas, enlaces, listas), deja sus marcas como están."} /></p>
+      <p className="mb-5 text-sm text-muted"><Tr s={"Escribe tus textos en español. Para traducirlos, pulsa «Copiar lo que falta» y pégalo en el chat con Claude Code: los traduce al alemán y al inglés y los sube a GitHub, y al actualizarse la web salen traducidos. Aquí puedes corregir cualquier texto, también el español: tu corrección se guarda al momento y es la que sale en la web. Si un texto lleva formato (negritas, enlaces, listas), deja sus marcas como están."} /></p>
 
       <ChatTranslate />
 
@@ -133,7 +133,8 @@ async function TextRow({
   const { row, text } = item;
   // Sus textos se escriben en español; las traducciones, lo corregido aquí o, si no, el diccionario de sus textos.
   const lang = (row?.lang as Lang | null | undefined) ?? "es";
-  const value = (l: Lang) => row?.[l] || (l === "es" ? "" : (exactEntry(l, text.trim()) ?? ""));
+  const value = (l: Lang) =>
+    l === lang ? (row?.manual.includes(l) && row[l] ? row[l]! : text) : row?.[l] || (l === "es" ? "" : (exactEntry(l, text.trim()) ?? ""));
   return (
     <li id={row ? `t-${row.id}` : undefined} className="scroll-mt-24 px-4 py-4">
       {/* El original, tal cual lo escribió */}
@@ -150,8 +151,8 @@ async function TextRow({
       {row && (
         <form action={saveTranslationAction}>
           <input type="hidden" name="id" value={row.id} />
-          <div className="grid gap-3 md:grid-cols-2">
-            {LANGS.filter((l) => l !== lang).map((l) => (
+          <div className="grid gap-3 md:grid-cols-3">
+            {[lang, ...LANGS.filter((l) => l !== lang)].map((l) => (
               <label key={l} className="block text-sm">
                 <span className="mb-1 flex items-center gap-2 font-medium">
                   <Tr s={LANG_NAME[l]} />

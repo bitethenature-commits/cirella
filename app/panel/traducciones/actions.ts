@@ -28,10 +28,26 @@ export async function saveTranslationAction(form: FormData) {
   let changed = false;
   for (const l of LANGS) {
     const v = d[l];
-    if (v === undefined || l === lang) continue;
+    if (v === undefined) continue;
     const next = v.replace(/\r\n/g, "\n").trim();
+    const source = row!.source.trim();
+    if (l === lang) {
+      // Su propio idioma (el español): lo corregido aquí sale en la web en vez del original. Vacío o igual que el
+      // original, vuelve a salir el original. Las traducciones siguen siendo las del original.
+      const current = manual.has(l) && row![l] ? row![l]! : source;
+      if (next === current) continue;
+      changed = true;
+      if (!next || next === source) {
+        manual.delete(l);
+        data[l] = source;
+      } else {
+        manual.add(l);
+        data[l] = next;
+      }
+      continue;
+    }
     // Lo que se ve ahora: lo corregido aquí o, si no, el diccionario de sus textos.
-    const current = row![l] || (l === "es" ? "" : (exactEntry(l, row!.source.trim()) ?? ""));
+    const current = row![l] || (l === "es" ? "" : (exactEntry(l, source) ?? ""));
     if (next === current) continue;
     changed = true;
     if (!next) {
