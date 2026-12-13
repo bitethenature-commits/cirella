@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Captions, Languages, Loader2, RefreshCw } from "lucide-react";
-import { isPersonalMode } from "@/lib/site-mode";
+import { Loader2 } from "lucide-react";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { collectCreatorTexts, hashText, LANGS, type Lang } from "@/lib/i18n/content";
-import { translationEnabled } from "@/lib/i18n/translate-ai";
+import { exactEntry } from "@/lib/i18n/dict";
 import { Badge, PageHeader } from "../ui";
-import { retranslateAction, saveTranslationAction, translateMissingAction } from "./actions";
+import { saveTranslationAction } from "./actions";
+import { ChatTranslate } from "./chat-translate";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -22,16 +22,13 @@ const LANG_NAME: Record<Lang, string> = { de: "Alemán", en: "Inglés", es: "Esp
 const FILTERS = [
   { key: "todos", label: "Todos" },
   { key: "pendientes", label: "Por traducir" },
-  { key: "errores", label: "Con error" },
   { key: "corregidos", label: "Corregidos a mano" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["key"];
 
 const FLASH: Record<string, string> = {
-  traduciendo: "Traduciendo en segundo plano. Vuelve a abrir esta página en un rato para ver las traducciones.",
   guardado: "Corrección guardada: ya sale así en la web.",
   "sin-cambios": "No habías cambiado nada.",
-  retraduciendo: "Traduciéndolo de nuevo. En un momento lo tienes.",
 };
 
 /** Alto del cuadro según lo largo del texto. */
@@ -39,14 +36,14 @@ const rowsFor = (s: string) => Math.min(14, Math.max(2, Math.ceil(s.length / 70)
 
 /**
  * «Traducciones» (junto a Actualidades y Ofertas): todos sus textos de la web pública en alemán, inglés y español,
- * agrupados por dónde salen. Lo traduce la IA sola al guardar (lib/i18n/content.ts); aquí se corrige. El original
- * (lo que ella escribió, en el idioma que sea) no se cambia aquí: se cambia donde lo escribió y se traduce de nuevo.
+ * agrupados por dónde salen. Se traducen en el chat con Claude Code («Copiar lo que falta»), que los añade al
+ * diccionario de sus textos (lib/i18n/dict/contenido.ts) y los sube a GitHub; aquí se corrigen. El original no se
+ * cambia aquí: se cambia donde lo escribió y vuelve a salir como «Por traducir».
  */
 export default async function TranslationsPage({ searchParams }: { searchParams: Promise<{ f?: string; ok?: string; error?: string }> }) {
   const { creator } = await requireCreator();
   const sp = await searchParams;
   const filter: Filter = FILTERS.some((f) => f.key === sp.f) ? (sp.f as Filter) : "todos";
-  const enabled = translationEnabled();
 
   const [texts, rows] = await Promise.all([
     collectCreatorTexts(creator.id),
@@ -64,11 +61,12 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
     seen.add(h);
     items.push({ text: t.text, place: t.place, row: byHash.get(h) ?? null });
   }
-  const pending = (i: Item) => !i.row || i.row.status === "PENDING" || i.row.status === "WORKING" || (i.row.status === "FAILED" && !i.row.lang);
-  const failed = (i: Item) => i.row?.status === "FAILED";
+  // Traducido: guardado en la web (corregido aquí) o en el diccionario de sus textos.
+  const inDict = (s: string) => exactEntry("de", s.trim()) !== null && exactEntry("en", s.trim()) !== null;
+  const pending = (i: Item) => !(i.row?.lang && i.row.de && i.row.en) && !inDict(i.text);
   const manual = (i: Item) => !!i.row?.manual.length;
-  const counts = { todos: items.length, pendientes: items.filter(pending).length, errores: items.filter(failed).length, corregidos: items.filter(manual).length };
-  const shown = items.filter((i) => (filter === "pendientes" ? pending(i) : filter === "errores" ? failed(i) : filter === "corregidos" ? manual(i) : true));
+  const counts = { todos: items.length, pendientes: items.filter(pending).length, corregidos: items.filter(manual).length };
+  const shown = items.filter((i) => (filter === "pendientes" ? pending(i) : filter === "corregidos" ? manual(i) : true));
 
   const groups = new Map<string, Item[]>();
   for (const i of shown) groups.set(i.place, [...(groups.get(i.place) ?? []), i]);
@@ -76,33 +74,12 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
 
   return (
     <div className="max-w-5xl">
-      <PageHeader
-        title="Traducciones"
-        actions={
-          <>
-            {isPersonalMode() && (
-              <Link href="/panel/traducciones/subtitulos" className="btn btn-outline btn-sm">
-                <Captions className="h-4 w-4" />{" "}<Tr s={"Subtítulos de los vídeos"} />
-              </Link>
-            )}
-            <form action={translateMissingAction}>
-              <button className="btn btn-primary btn-sm" disabled={!enabled}>
-                <Languages className="h-4 w-4" />{" "}<Tr s={"Traducir lo que falta"} /></button>
-            </form>
-          </>
-        }
-      />
+      <PageHeader title="Traducciones" />
       <Flash ok={flash} error={sp.error ? "Ese texto ya no existe." : null} />
 
-      {!enabled && (
-        <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-gold/50 bg-gold/10 px-4 py-3.5 text-sm">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
-          <p>
-            <strong><Tr s={"Falta la clave de DeepL."} /></strong>{" "}<Tr s={"Para traducir gratis, crea una cuenta en «DeepL API Free» (deepl.com, 500.000 caracteres al mes sin pagar) y pon su clave como"} />{" "}<code>DEEPL_API_KEY</code>{" "}<Tr s={"en las variables del hosting. Mientras tanto, en alemán e inglés tus textos salen tal como los escribiste."} /></p>
-        </div>
-      )}
+      <p className="mb-5 text-sm text-muted"><Tr s={"Escribe tus textos en español. Para traducirlos, pulsa «Copiar lo que falta» y pégalo en el chat con Claude Code: los traduce al alemán y al inglés y los sube a GitHub, y al actualizarse la web salen traducidos. Aquí puedes corregir cualquier traducción: tu corrección se guarda al momento y manda. Si un texto lleva formato (negritas, enlaces, listas), deja sus marcas como están."} /></p>
 
-      <p className="mb-5 text-sm text-muted"><Tr s={"Escribe tus textos en el idioma que quieras: la IA saca los otros dos al guardar. Aquí puedes corregirlos. Lo que corriges queda fijo y la IA no lo vuelve a cambiar, salvo que cambies el texto original. Si un texto lleva formato (negritas, enlaces, listas), deja sus marcas como están."} /></p>
+      <ChatTranslate />
 
       <nav aria-label="Filtrar" className="mb-6 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -135,7 +112,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
               </summary>
               <ul className="divide-y divide-line border-t border-line">
                 {list.map((i) => (
-                  <TextRow key={i.row?.id ?? hashText(i.text)} item={i} pending={pending(i)} enabled={enabled} />
+                  <TextRow key={i.row?.id ?? hashText(i.text)} item={i} pending={pending(i)} />
                 ))}
               </ul>
             </details>
@@ -149,59 +126,44 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
 async function TextRow({
   item,
   pending,
-  enabled,
 }: {
-  item: { text: string; row: { id: string; lang: string | null; de: string | null; en: string | null; es: string | null; manual: string[]; status: string; error: string | null } | null };
+  item: { text: string; row: { id: string; lang: string | null; de: string | null; en: string | null; es: string | null; manual: string[] } | null };
   pending: boolean;
-  enabled: boolean;
 }) {
-  const t = await getT();
   const { row, text } = item;
-  const lang = row?.lang as Lang | null | undefined;
+  // Sus textos se escriben en español; las traducciones, lo corregido aquí o, si no, el diccionario de sus textos.
+  const lang = (row?.lang as Lang | null | undefined) ?? "es";
+  const value = (l: Lang) => row?.[l] || (l === "es" ? "" : (exactEntry(l, text.trim()) ?? ""));
   return (
     <li id={row ? `t-${row.id}` : undefined} className="scroll-mt-24 px-4 py-4">
       {/* El original, tal cual lo escribió */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Badge tone="dark"><Tr s={"Original"} />{lang ? ` · ${LANG_NAME[lang]}` : ""}</Badge>
-        {row?.status === "FAILED" && <Badge tone="danger"><Tr s={"No se pudo traducir"} /></Badge>}
-        {pending && row?.status !== "FAILED" && (
+        <Badge tone="dark"><Tr s={"Original"} />{` · ${LANG_NAME[lang]}`}</Badge>
+        {pending && (
           <span className="inline-flex items-center gap-1 text-xs text-muted">
-            <Loader2 className="h-3.5 w-3.5" aria-hidden /> {row ? t("Por traducir") : t("Aún sin apuntar: pulsa «Traducir lo que falta»")}
+            <Loader2 className="h-3.5 w-3.5" aria-hidden /> <Tr s={"Por traducir"} />
           </span>
         )}
       </div>
       <p className="mb-3 whitespace-pre-line break-words rounded-xl bg-sand/40 px-3 py-2 text-sm"><Tr s={text} /></p>
-      {row?.status === "FAILED" && row.error && <p className="mb-3 text-xs text-[#9a3a2e]"><Tr s={row.error} /></p>}
 
-      {row && lang && (
+      {row && (
         <form action={saveTranslationAction}>
           <input type="hidden" name="id" value={row.id} />
           <div className="grid gap-3 md:grid-cols-2">
-            {LANGS.filter((l) => l !== lang).map((l) => {
-              const value = row[l] ?? "";
-              return (
-                <label key={l} className="block text-sm">
-                  <span className="mb-1 flex items-center gap-2 font-medium">
-                    <Tr s={LANG_NAME[l]} />
-                    {row.manual.includes(l) && <Badge tone="success"><Tr s={"Corregido a mano"} /></Badge>}
-                  </span>
-                  <textarea name={l} defaultValue={value} rows={rowsFor(value || text)} lang={l} className="input w-full resize-y text-sm" />
-                </label>
-              );
-            })}
+            {LANGS.filter((l) => l !== lang).map((l) => (
+              <label key={l} className="block text-sm">
+                <span className="mb-1 flex items-center gap-2 font-medium">
+                  <Tr s={LANG_NAME[l]} />
+                  {row.manual.includes(l) && <Badge tone="success"><Tr s={"Corregido a mano"} /></Badge>}
+                </span>
+                <textarea name={l} defaultValue={value(l)} rows={rowsFor(value(l) || text)} lang={l} className="input w-full resize-y text-sm" />
+              </label>
+            ))}
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            <button formAction={retranslateAction} className="btn btn-outline btn-sm" disabled={!enabled} title={t("Olvida tus correcciones y la IA lo traduce otra vez")}>
-              <RefreshCw className="h-4 w-4" />{" "}<Tr s={"Volver a traducir"} /></button>
+          <div className="mt-3 flex justify-end">
             <button className="btn btn-primary btn-sm"><Tr s={"Guardar"} /></button>
           </div>
-        </form>
-      )}
-      {row && !lang && row.status === "FAILED" && (
-        <form action={retranslateAction} className="flex justify-end">
-          <input type="hidden" name="id" value={row.id} />
-          <button className="btn btn-outline btn-sm" disabled={!enabled}>
-            <RefreshCw className="h-4 w-4" />{" "}<Tr s={"Reintentar"} /></button>
         </form>
       )}
     </li>

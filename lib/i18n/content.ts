@@ -2,7 +2,6 @@ import "server-only";
 import { ownLegalLinesToTranslate } from "./legal-docs";
 import { createHash } from "node:crypto";
 import { after } from "next/server";
-import { revalidatePath } from "next/cache";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { visibleMemberPostWhere } from "@/lib/community-rules";
@@ -15,15 +14,15 @@ import { tr } from "./dict";
 import { getLocale } from "./server";
 import { isHumanText, walkTexts } from "./content-walk";
 import { configSourceTexts } from "./localize-config";
-import { translateBatch, translationEnabled, translationError, translationStops } from "./translate-ai";
 
 /**
  * Sus textos de la web en los tres idiomas (tabla TextTranslation): uno por texto distinto, tal cual lo escribió y
  * en el idioma que sea. Cómo funciona:
  *   · recoger (collectCreatorTexts): todo lo suyo que se ve en la web pública — portada y páginas del Canva,
  *     productos, actualidades, portal, ofertas y códigos;
- *   · traducir (syncTranslations): lo nuevo se apunta y DeepL (o Claude) lo traduce en segundo plano (al guardar algo en el
- *     panel, o al verse en la web un texto que aún no tiene traducción);
+ *   · apuntar (syncTranslations): lo nuevo se apunta al guardar algo en el panel o al verse en la web. No se traduce
+ *     solo: se traduce en el chat con Claude Code (Traducciones › «Copiar lo que falta»), que lo añade al diccionario
+ *     de sus textos (lib/i18n/dict/contenido.ts) y lo sube a GitHub;
  *   · enseñar (getContentTranslator): al pintar la web, cada texto se cambia por el de su idioma. Lo que ella
  *     corrigió a mano manda; si cambia el texto original, es otro texto y se traduce de nuevo.
  */
@@ -130,105 +129,19 @@ export async function registerTexts(creatorId: string, texts: string[]): Promise
   return r.count;
 }
 
-/** Lo que cabe en una llamada a la IA. */
-const BATCH_ITEMS = 25;
-const BATCH_CHARS = 9000;
-/** Lo más que se traduce de una vez (lo demás, en la siguiente). */
-const RUN_MAX = 300;
-const MAX_TRIES = 3;
-
-/** Traduce lo pendiente (y lo que falló, hasta 3 veces). Sin clave de la API no hace nada. */
-export async function translatePending(creatorId: string): Promise<{ done: number; failed: number; skipped?: "no-key" }> {
-  if (!translationEnabled()) return { done: 0, failed: 0, skipped: "no-key" };
-  const stale = new Date(Date.now() - 10 * 60_000);
-  const rows = await prisma.textTranslation.findMany({
-    where: {
-      creatorId,
-      OR: [{ status: "PENDING" }, { status: "FAILED", tries: { lt: MAX_TRIES } }, { status: "WORKING", updatedAt: { lt: stale } }],
-    },
-    orderBy: { createdAt: "asc" },
-    take: RUN_MAX,
-    select: { id: true, source: true, manual: true },
-  });
-  if (!rows.length) return { done: 0, failed: 0 };
-  // Se reservan (otra traducción que empiece a la vez no las coge).
-  await prisma.textTranslation.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { status: "WORKING" } });
-
-  const batches: (typeof rows)[] = [];
-  let cur: typeof rows = [];
-  let chars = 0;
-  for (const r of rows) {
-    if (cur.length && (cur.length >= BATCH_ITEMS || chars + r.source.length > BATCH_CHARS)) {
-      batches.push(cur);
-      cur = [];
-      chars = 0;
-    }
-    cur.push(r);
-    chars += r.source.length;
-  }
-  if (cur.length) batches.push(cur);
-
-  let done = 0;
-  let failed = 0;
-  for (const batch of batches) {
-    try {
-      const items = await translateBatch(batch.map((r) => ({ id: r.id, text: r.source })));
-      const byId = new Map(items.map((i) => [i.id, i]));
-      for (const r of batch) {
-        const it = byId.get(r.id);
-        if (!it) {
-          failed++;
-          await prisma.textTranslation.update({ where: { id: r.id }, data: { status: "FAILED", error: "La IA no lo devolvió.", tries: { increment: 1 } } });
-          continue;
-        }
-        const data: { lang: string; status: string; error: null; de?: string; en?: string; es?: string } = { lang: it.lang, status: "DONE", error: null };
-        for (const l of LANGS) if (!r.manual.includes(l)) data[l] = l === it.lang ? r.source : it[l];
-        await prisma.textTranslation.update({ where: { id: r.id }, data });
-        done++;
-      }
-    } catch (e) {
-      const error = translationError(e);
-      // Clave mala o cupo del mes agotado: esta tanda y las que quedan vuelven a la cola (sin contar como intento).
-      if (translationStops(e)) {
-        const left = batches.slice(batches.indexOf(batch)).flat().map((r) => r.id);
-        failed += left.length;
-        await prisma.textTranslation.updateMany({ where: { id: { in: left } }, data: { status: "PENDING", error } });
-        break;
-      }
-      failed += batch.length;
-      await prisma.textTranslation.updateMany({ where: { id: { in: batch.map((r) => r.id) } }, data: { status: "FAILED", error, tries: { increment: 1 } } });
-      // Sin clave válida no tiene sentido seguir: lo demás vuelve a quedar pendiente.
-      if (error.startsWith("La clave")) {
-        const left = batches.slice(batches.indexOf(batch) + 1).flat().map((r) => r.id);
-        if (left.length) await prisma.textTranslation.updateMany({ where: { id: { in: left } }, data: { status: "PENDING" } });
-        break;
-      }
-    }
-  }
-  if (done) {
-    try {
-      revalidatePath("/", "layout");
-    } catch {
-      // Fuera de una acción o una ruta no se puede: la web ya pinta cada visita con lo último.
-    }
-  }
-  return { done, failed };
-}
-
-/** Recoge sus textos, apunta los nuevos y los traduce. */
+/** Recoge sus textos y apunta los nuevos (para «Copiar lo que falta» en Traducciones). */
 export async function syncTranslations(creatorId: string) {
   const texts = await collectCreatorTexts(creatorId);
-  await registerTexts(
+  return registerTexts(
     creatorId,
     texts.map((t) => t.text),
   );
-  return translatePending(creatorId);
 }
 
 const lastSync = new Map<string, number>();
 
 /**
- * Traducir lo nuevo en segundo plano, después de responder: al guardar algo en el panel (`saved`, siempre) o al
+ * Apuntar lo nuevo en segundo plano, después de responder: al guardar algo en el panel (`saved`, siempre) o al
  * verse en la web un texto sin traducción (como mucho una vez por minuto para cada web).
  */
 export function translateSoon(creatorId: string, saved = false) {

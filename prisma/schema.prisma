@@ -354,7 +354,6 @@ model Creator {
   posts                 Post[]
   discountCodes         DiscountCode[]
   portalItems           PortalItem[]
-  videoCaptions         VideoCaption[]
   textTranslations      TextTranslation[]
   oracleDecks           OracleDeck[]
   oracleCards           OracleCard[]
@@ -855,31 +854,6 @@ model Post {
 // «Portal de Noticias» (lib/portal-rules.ts): lo que la dueña publica gratis solo para quien está
 // suscrita a su newsletter y tiene cuenta. Lo bloqueado (media, linkUrl, body) solo sale del servidor
 // a quien lo tiene desbloqueado; los archivos son privados (app/api/portal/[id]/[n]).
-/// Subtítulos de un vídeo subido (cursos, comunidad, Portal, páginas y publicaciones): lib/captions.ts.
-/// Un servicio de transcripción (AssemblyAI, servidores en la UE) escribe lo que se dice y Claude lo traduce.
-model VideoCaption {
-  id        String   @id @default(cuid())
-  creatorId String
-  creator   Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  // Clave entera del vídeo en el almacenamiento (private/… o public/video/…): una fila por vídeo.
-  videoKey  String   @unique
-  // PENDING (en cola) | SENT (transcribiendo) | TRANSLATING | READY | FAILED
-  status    String   @default("PENDING")
-  // Idioma en que se habla (de | en | es | otro código); null hasta transcribirlo.
-  lang      String?
-  jobId     String?
-  // [{ s: ms, e: ms, de, en, es }] (las traducciones que faltan, vacías)
-  cues      Json?
-  error     String?
-  attempts  Int      @default(0)
-  nextAt    DateTime @default(now())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([status, nextAt])
-  @@index([creatorId])
-}
-
 model PortalItem {
   id          String    @id @default(cuid())
   creatorId   String

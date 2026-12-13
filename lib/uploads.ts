@@ -15,7 +15,6 @@ import { randomBytes } from "node:crypto";
 import { HEIC_ERROR, isHeic, MULTIPART_THRESHOLD, planParts, uploadPolicy, type UploadPolicy } from "./file-types";
 import { storeEmailImage, storeImage } from "./images";
 import { PAGE_VIDEO_MAX, pageVideoUrl, type PageVideo } from "./page-blocks";
-import { queueCaptionQuietly } from "./captions";
 import { probeStoredFile, type MediaInfo } from "./media-probe";
 import { isPersonalMode } from "./site-mode";
 import { IMAGE_TYPES, PRIVATE_TYPES, privateFileType, signToken, storage, storageSecret, verifyToken } from "./storage";
@@ -262,8 +261,6 @@ export async function completeUpload(creatorId: string, ticket: string): Promise
       creatorId,
     },
   });
-  // Subtítulos de los vídeos nuevos (si están activados): se hacen solos.
-  if (kind === "VIDEO") await queueCaptionQuietly(creatorId, t.k);
   return { file: fileOut(record) };
 }
 
@@ -289,7 +286,6 @@ async function completeVideo(t: Ticket): Promise<CompletedUpload> {
   }
   const info = await probeWithTimeout(t.k, t.s, t.ct);
   const [cid, file] = t.k.slice("public/video/".length).split("/");
-  if (t.ct.startsWith("video/")) await queueCaptionQuietly(t.c, t.k);
   return {
     video: {
       src: pageVideoUrl(cid, file),
@@ -324,7 +320,6 @@ async function completePortal(t: Ticket): Promise<CompletedUpload> {
   }
   const kind = (PRIVATE_TYPES[t.ct]?.kind ?? "IMAGE") as "VIDEO" | "AUDIO" | "IMAGE";
   const info = kind === "VIDEO" || kind === "AUDIO" ? await probeWithTimeout(t.k, t.s, t.ct) : null;
-  if (kind === "VIDEO") await queueCaptionQuietly(t.c, t.k);
   const ticket: PortalTicket = {
     p: "portal-media",
     c: t.c,

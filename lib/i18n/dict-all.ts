@@ -2,6 +2,7 @@ import { AREA } from "./dict/area";
 import { AUDIT } from "./dict/audit";
 import { AUTH } from "./dict/auth";
 import { BASE } from "./dict/base";
+import { CONTENIDO } from "./dict/contenido";
 import { EMAIL } from "./dict/email";
 import { EXTRA } from "./dict/extra";
 import { FORMS } from "./dict/forms";
@@ -35,4 +36,5 @@ export const ORDERED: { name: string; entries: DictEntries }[] = [
   { name: "panel", entries: PANEL },
 ];
 
-export const FULL: DictEntries = Object.assign({}, ...ORDERED.map((d) => d.entries));
+/** Los textos de Cirella van primero: si uno coincide con un texto fijo de la web, gana el de la web. */
+export const FULL: DictEntries = Object.assign({}, CONTENIDO, ...ORDERED.map((d) => d.entries));

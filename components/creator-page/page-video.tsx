@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { PageVideo as PageVideoData } from "@/lib/page-blocks";
-import { pageVideoTarget } from "@/lib/captions-rules";
-import { useCaptionTracks } from "@/components/media/caption-tracks";
 import { Tr, useT } from "@/lib/i18n/client";
 
 /**
@@ -16,7 +14,6 @@ export function PageVideo({ video, poster, title }: { video: PageVideoData; post
   const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const [unsupported, setUnsupported] = useState(false);
-  const tracks = useCaptionTracks(ref, pageVideoTarget(video.src));
   useEffect(() => {
     if (video.codec !== "HEVC") return;
     const el = ref.current;
@@ -37,9 +34,7 @@ export function PageVideo({ video, poster, title }: { video: PageVideoData; post
         aria-label={t(title || t("Vídeo"))}
         className="h-full w-full"
         onError={() => setUnsupported(true)}
-      >
-        {tracks}
-      </video>
+      />
       {unsupported && (
         <p className="absolute inset-x-0 bottom-0 bg-black/75 px-4 py-3 text-center text-sm text-white"><Tr s={"Este vídeo no se puede ver en este navegador. Prueba en otro o desde el móvil."} /></p>
       )}
