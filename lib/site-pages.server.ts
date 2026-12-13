@@ -30,6 +30,8 @@ import {
   giftsContent,
   isFixedPageSlug,
   ONE_TO_ONE_SLUG,
+  RETREAT_SLUG,
+  retreatContent,
   oneToOneContent,
   starterContent,
   type SitePageContent,
@@ -238,6 +240,24 @@ export async function ensureCommunityPage(creatorId: string): Promise<void> {
   }
 }
 
+
+/**
+ * El retiro en Páginas (web personal): si aún no se ha creado nunca, se crea ya publicada con el esquema de partida
+ * (retreatContent), para que el banner de la portada lleve a algún sitio. Solo una vez: si la borra, no vuelve.
+ */
+export async function ensureRetreatPage(creatorId: string): Promise<void> {
+  const db = tenantDb(creatorId);
+  const exists = !!(await db.sitePage.findFirst({ where: { slug: RETREAT_SLUG }, select: { id: true } }));
+  if (await fixedPageMade(creatorId, RETREAT_SLUG, exists)) return;
+  const creator = await creatorOf(creatorId);
+  const data = await getPublicCreator(creator.username, true);
+  const content = retreatContent(data?.config.contact.email || null);
+  try {
+    await db.sitePage.create({ data: { creatorId, slug: RETREAT_SLUG, title: content.title, draft: json(content), ...publishedNow(content), showInNav: false } });
+  } catch {
+    // Otra pestaña la acaba de crear: ya está.
+  }
+}
 
 /** Sube o baja una página en la lista (es el orden del pie de la web). */
 export async function moveSitePage(creatorId: string, id: string, dir: "up" | "down"): Promise<void> {

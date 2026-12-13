@@ -6,6 +6,7 @@ import {
   BUBBLES_MAX,
   NEWSLETTER_FORM_DEFAULTS,
   READINGS_DEFAULTS,
+  RETREAT_DEFAULTS,
   SOCIAL_KEYS,
   SOCIAL_LABEL,
   STEPS_MAX,
@@ -136,6 +137,38 @@ export function AboutFields({ cfg, set, linkTargets, personal }: WithLinks & { p
             onChange={(v) => set("about", { ...cfg.about!, imageSide: v })}
           />
           <p className="field-hint"><Tr s={"La forma de la foto (arco, óvalo, círculo…) y su marco, en Diseño › Fotos."} /></p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** El banner del retiro (encima de los accesos): su foto ancha, el nombre, la frase, el botón y adónde lleva. */
+export function RetreatFields({ cfg, set, linkTargets }: WithLinks) {
+  const t = useT();
+  const r = cfg.retreat;
+  return (
+    <section className="card space-y-3 p-5 sm:p-6" aria-labelledby="ed-retreat">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 id="ed-retreat" className="font-semibold"><Tr s={"Banner del retiro"} /></h3>
+          <p className="text-xs text-muted"><Tr s={"Una foto ancha con el nombre del retiro encima, sobre los accesos. Todo el banner lleva a la página del retiro."} /></p>
+        </div>
+        {r ? (
+          <button type="button" onClick={() => set("retreat", null)} className="btn btn-ghost btn-sm shrink-0"><Tr s={"Quitar"} /></button>
+        ) : (
+          <button type="button" onClick={() => set("retreat", { ...RETREAT_DEFAULTS })} className="btn btn-outline btn-sm shrink-0"><Plus className="h-4 w-4" />{" "}<Tr s={"Añadir"} /></button>
+        )}
+      </div>
+      {r && (
+        <div className="space-y-3">
+          <ImageUpload value={r.image} onChange={(v) => set("retreat", { ...r, image: v })} label={t("Foto ancha (mejor horizontal, de al menos 1600 px)")} />
+          <input className="input h-10 text-sm" placeholder={t("Antetítulo (p. ej. Retiro 2027)")} maxLength={40} aria-label={t("Antetítulo del banner del retiro")} value={r.eyebrow} onChange={(e) => set("retreat", { ...r, eyebrow: e.target.value })} />
+          <input className="input h-10 text-sm" placeholder={t("Nombre del retiro")} maxLength={80} aria-label={t("Nombre del retiro")} value={r.title} onChange={(e) => set("retreat", { ...r, title: e.target.value })} />
+          <textarea className="input text-sm" rows={2} placeholder={t("Frase corta (fechas, lugar…)")} maxLength={240} aria-label={t("Frase del banner del retiro")} value={r.text} onChange={(e) => set("retreat", { ...r, text: e.target.value })} />
+          <input className="input h-10 text-sm" placeholder={t("Texto del botón (Ver el retiro)")} maxLength={40} aria-label={t("Texto del botón del banner del retiro")} value={r.button} onChange={(e) => set("retreat", { ...r, button: e.target.value })} />
+          <LinkInput value={r.url} ariaLabel="Enlace del banner del retiro" targets={linkTargets} onChange={(v) => set("retreat", { ...r, url: v })} />
+          <p className="field-hint"><Tr s={"Para esconderlo un tiempo sin perderlo, oculta la sección «Banner del retiro». El año que viene cambia el nombre y la foto y vuelve a enseñarla."} /></p>
         </div>
       )}
     </section>

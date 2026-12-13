@@ -22,6 +22,7 @@ import { publishDraft } from "../pagina/actions";
 import type { DesignGroup } from "../pagina/design-editor";
 import {
   AboutFields,
+  RetreatFields,
   BubblesFields,
   ContactFields,
   FaqFields,
@@ -181,6 +182,7 @@ const PART_META: Record<Exclude<CanvaPart, `code:${string}`>, { chip: string; ti
   socials: { chip: "Editar redes", title: "Redes sociales" },
   links: { chip: "Editar botones", title: "Botones principales" },
   bubbles: { chip: "Editar accesos", title: "Accesos" },
+  retreat: { chip: "Editar banner", title: "Banner del retiro" },
   systems: { chip: "Editar sistemas", title: "Sistemas con los que trabajo" },
   about: { chip: "Editar «Sobre mí»", title: "Tarjeta «Sobre mí»" },
   readings: { chip: "Editar tarjetas", title: "Lecturas, sesiones y círculos" },
@@ -660,6 +662,8 @@ function PartSheet({
       return <SystemsFields {...l} />;
     case "about":
       return <AboutFields {...l} personal={editor.personal} />;
+    case "retreat":
+      return <RetreatFields {...l} />;
     case "readings":
       return <ReadingsFields {...p} />;
     case "testimonials":
@@ -789,6 +793,7 @@ function imageAt(cfg: PageConfig, path: string): string | null {
   if (path === "avatarUrl") return cfg.avatarUrl;
   if (path === "coverUrl") return cfg.coverUrl;
   if (path === "about.image") return cfg.about?.image ?? null;
+  if (path === "retreat.image") return cfg.retreat?.image ?? null;
   const [kind, id] = path.split(":");
   if (kind === "bubble") return cfg.bubbles?.find((b) => b.id === id)?.image ?? null;
   return null;

@@ -1,4 +1,4 @@
-import { NEWSLETTER_FORM_DEFAULTS, READINGS_DEFAULTS, SECTION_META, type PageConfig, type SectionKey } from "@/lib/page-config";
+import { NEWSLETTER_FORM_DEFAULTS, READINGS_DEFAULTS, RETREAT_DEFAULTS, SECTION_META, type PageConfig, type SectionKey } from "@/lib/page-config";
 import { isSiteTextKey, withSiteText } from "@/lib/site-texts";
 
 /**
@@ -7,6 +7,7 @@ import { isSiteTextKey, withSiteText } from "@/lib/site-texts";
  *   section:<clave>                      → el título de esa sección
  *   text:<clave>                         → un texto fijo de la web (lib/site-texts.ts), para todas las páginas
  *   about.eyebrow|title|text|linkLabel|url|image
+ *   retreat.eyebrow|title|text|button|url|image
  *   readings.session|reading.eyebrow|title|text · readings.circlesTitle
  *   link:<id>:label|url · bubble:<id>:label|url|image · system:<id>:title|url · faq:<id>:q|a
  *   testimonial:<id>:quote|author|role
@@ -42,6 +43,11 @@ export function setPath(cfg: PageConfig, path: string, value: string | null): Pa
     const field = path.slice("about.".length);
     const base = cfg.about ?? { eyebrow: "Sobre mí", title: "", text: "", url: "", image: null, linkLabel: "" };
     return { ...cfg, about: { ...base, [field]: field === "image" ? value || null : v } };
+  }
+  if (path.startsWith("retreat.")) {
+    const field = path.slice("retreat.".length);
+    const base = cfg.retreat ?? { ...RETREAT_DEFAULTS };
+    return { ...cfg, retreat: { ...base, [field]: field === "image" ? value || null : v } };
   }
   if (path === "readings.circlesTitle") {
     const base = cfg.readings ?? READINGS_DEFAULTS_CONFIG();

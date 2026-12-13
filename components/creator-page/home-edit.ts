@@ -43,7 +43,7 @@ export type HomeEdit = {
 export type OrderList = "systems" | "bubbles" | "folds" | "codes" | "testimonials" | "faq" | "socials";
 
 /** Las partes con ventanita. «code:<id>» es un código de descuento; «codes», la lista de todos. */
-export type CanvaPart = "socials" | "links" | "bubbles" | "systems" | "about" | "readings" | "testimonials" | "faq" | "contact" | "footer" | "codes" | `code:${string}`;
+export type CanvaPart = "socials" | "links" | "retreat" | "bubbles" | "systems" | "about" | "readings" | "testimonials" | "faq" | "contact" | "footer" | "codes" | `code:${string}`;
 
 /**
  * Un texto fijo de la web escrito encima en el Canva (lib/site-texts.ts). Lo reciben las piezas que van en

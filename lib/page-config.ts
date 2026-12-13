@@ -16,11 +16,12 @@ import { FIGURE_POS_KEYS } from "./sacred-figures";
 /**
  * Orden por defecto de las secciones de una página nueva (y sitio donde entra una sección nueva en una
  * página guardada antes de existir: detrás de la que la precede aquí, ver withAllSections). La portada
- * de la web personal: presentación, botones, accesos (burbujas), actualidades, portal, ofertas, sobre
+ * de la web personal: presentación, botones, el banner del retiro, accesos (burbujas), actualidades, portal, ofertas, sobre
  * mí, sistemas, lecturas y sesiones, cursos y códigos; después lo de siempre.
  */
 export const SECTION_KEYS = [
   "links",
+  "retreat",
   "bubbles",
   "posts",
   "portal",
@@ -44,6 +45,7 @@ export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export const SECTION_META: Record<SectionKey, { label: string; defaultTitle: string; hint: string }> = {
   links: { label: "Botones principales", defaultTitle: "", hint: "Enlaces destacados bajo tu presentación" },
+  retreat: { label: "Banner del retiro", defaultTitle: "", hint: "Banner ancho con foto encima de los accesos, que lleva a la página del retiro" },
   bubbles: { label: "Accesos", defaultTitle: "", hint: "Burbujas redondas con foto: Sobre mí, Cursos, Comunidad…" },
   posts: { label: "Actualidades", defaultTitle: "Actualidades", hint: "Se llena sola con lo nuevo del último mes (cursos, lecturas, sesiones, membresías, códigos y el círculo de la luna): salen 3 y el resto en su página" },
   portal: { label: "Portal de Noticias", defaultTitle: "Portal de Noticias", hint: "Para quien se suscribe a tu newsletter: el audio de arriba y 1 noticia, con «Ver más noticias»" },
@@ -275,6 +277,15 @@ const aboutSchema = z.object({
   imageSize: z.enum(["tall", "portrait", "square"]).optional(),
   imageSide: z.enum(["right", "left"]).optional(),
 });
+/** El banner del retiro (encima de los accesos): foto ancha con el nombre del retiro encima; todo él es el enlace. */
+const retreatSchema = z.object({
+  eyebrow: shortText(40).default(""),
+  title: shortText(80).default(""),
+  text: shortText(240).default(""),
+  button: shortText(40).default(""),
+  url: linkText.default(""),
+  image: ownImage,
+});
 const readingsSchema = z.object({ reading: readingCardSchema, session: readingCardSchema, circlesTitle: shortText(80).default("") });
 
 export const pageConfigSchema = z.object({
@@ -335,6 +346,8 @@ export const pageConfigSchema = z.object({
   hidePoweredBy: z.boolean().default(false),
   // «Accesos»: burbujas redondas con foto bajo la presentación (1–4, en una fila).
   bubbles: z.array(bubbleSchema).max(BUBBLES_MAX, `Máximo ${BUBBLES_MAX} burbujas`).optional(),
+  // El banner del retiro: encima de los accesos (null = quitado; sin poner, la web personal lo trae de serie en Mi página).
+  retreat: retreatSchema.nullable().optional(),
   // Tarjeta «Sobre mí»: foto a la derecha y título y texto a la izquierda; toda la tarjeta es el enlace.
   about: aboutSchema.nullable().optional(),
   // «Sistemas con los que trabajo»: tarjetas horizontales que llevan a la página de cada método.
@@ -377,6 +390,19 @@ export function defaultPageConfig(input: { displayName: string; tagline?: string
     ...(input.personal ? personalHomeDefaults(input.displayName) : {}),
   });
 }
+
+/**
+ * El banner del retiro de serie (web personal): el de este año, que lleva a su página (RETREAT_SLUG en
+ * lib/site-pages.ts, /retiro). Cada año se cambian encima el nombre, la frase y la foto.
+ */
+export const RETREAT_DEFAULTS: NonNullable<PageConfig["retreat"]> = {
+  eyebrow: "Nuevo retiro",
+  title: "Pleiadian Rose",
+  text: "Unos días para volver a ti. Plazas limitadas.",
+  button: "Ver el retiro",
+  url: "/retiro",
+  image: null,
+};
 
 /** Lo que trae de serie la portada de una web personal nueva (todo editable en Mi página). */
 export function personalHomeDefaults(displayName: string): Pick<PageConfig, "bubbles" | "about" | "readings"> {
@@ -438,6 +464,7 @@ export function readPageConfig(raw: unknown, fallbackName = "Mi página"): PageC
       ...("bubbles" in r ? { bubbles: readList(r.bubbles, bubbleSchema, BUBBLES_MAX) } : {}),
       ...("systems" in r ? { systems: readList(r.systems, systemSchema, SYSTEMS_MAX) } : {}),
       ...("about" in r ? { about: readObject(r.about, aboutSchema) } : {}),
+      ...("retreat" in r ? { retreat: readObject(r.retreat, retreatSchema) } : {}),
       ...("readings" in r ? { readings: readObject(r.readings, readingsSchema) } : {}),
       // El diseño, pieza a pieza; una página guardada con una plantilla de antes pasa a su diseño propio.
       template: "custom",
@@ -475,6 +502,12 @@ export function withAllSections(sections: PageConfig["sections"]): PageConfig["s
   SECTION_KEYS.forEach((key, i) => {
     if (seen.has(key)) return;
     seen.add(key);
+    // El banner del retiro, justo encima de los accesos (estén donde estén).
+    const bubbles = key === "retreat" ? out.findIndex((s) => s.key === "bubbles") : -1;
+    if (bubbles >= 0) {
+      out.splice(bubbles, 0, { key, enabled: true });
+      return;
+    }
     // Detrás de la sección anterior en el orden por defecto que ya esté; si no hay, al principio.
     let at = 0;
     for (let j = i - 1; j >= 0; j--) {

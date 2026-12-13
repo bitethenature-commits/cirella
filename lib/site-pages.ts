@@ -148,6 +148,96 @@ export function giftCards(content: SitePageContent) {
   });
 }
 
+/**
+ * El retiro de este año (/retiro): una página más de Páginas, a la que lleva el banner de la portada (RETREAT_DEFAULTS
+ * en lib/page-config.ts). Se crea una vez ya rellena con un esquema de retiro, que se reescribe en Mi página; su
+ * «Reservar plaza» abre la carta «Escríbeme». Es una página normal: se puede cambiar o borrar.
+ */
+export const RETREAT_SLUG = "retiro";
+
+/** El contenido de partida del retiro: el esquema de siempre (qué es, qué vivirás, fechas, qué incluye, los días, reservar). */
+export function retreatContent(email: string | null): SitePageContent {
+  const list = (lines: string[]) => lines.join(String.fromCharCode(10));
+  const blocks: ContentBlock[] = [
+    {
+      id: "retiro-intro",
+      kind: "text",
+      enabled: true,
+      look: "bare",
+      title: "",
+      body: "Unos días lejos del ruido para escucharte, descansar y volver a tu esencia. Un grupo pequeño, con tiempo para ti y la naturaleza alrededor.",
+      format: "MD",
+    },
+    {
+      id: "retiro-viviras",
+      kind: "cards",
+      enabled: true,
+      look: "bare",
+      goldTitle: true,
+      title: "Lo que vivirás",
+      cards: [
+        { image: null, title: "Círculos y ceremonias", text: "Espacios para compartir, soltar e intencionar en grupo." },
+        { image: null, title: "Tu mapa", text: "Leemos juntas tu carta y tu Diseño Humano para este momento." },
+        { image: null, title: "Descanso", text: "Naturaleza, silencio y tiempo para ti, sin prisas." },
+      ],
+    },
+    {
+      id: "retiro-fechas",
+      kind: "text",
+      enabled: true,
+      look: "panel",
+      title: "Fechas y lugar",
+      body: list(["- **Fechas:** del … al …", "- **Lugar:** …", "- **Plazas:** …", "- **Precio:** …"]),
+      format: "MD",
+    },
+    {
+      id: "retiro-incluye",
+      kind: "text",
+      enabled: true,
+      look: "panel",
+      title: "Qué incluye",
+      body: list(["- Alojamiento", "- Todas las comidas", "- Las ceremonias, los círculos y las actividades", "- Los materiales del retiro"]),
+      format: "MD",
+    },
+    {
+      id: "retiro-dias",
+      kind: "timeline",
+      enabled: true,
+      look: "panel",
+      title: "Cómo serán los días",
+      items: [
+        { label: "I", title: "Llegada", text: "Nos conocemos, nos instalamos y abrimos el círculo." },
+        { label: "II", title: "Adentro", text: "Ceremonias, lecturas y tiempo para ti." },
+        { label: "III", title: "Despedida", text: "Cerramos el círculo y te llevas lo vivido a tu día a día." },
+      ],
+    },
+    {
+      id: "retiro-para-ti",
+      kind: "text",
+      enabled: true,
+      look: "panel",
+      title: "Es para ti si…",
+      body: list([
+        "- Necesitas parar y escucharte.",
+        "- Quieres compartir el camino con otras personas que buscan lo mismo.",
+        "- Te llaman las estrellas, la luna y los ciclos.",
+      ]),
+      format: "MD",
+    },
+    {
+      id: "retiro-reservar",
+      kind: "text",
+      enabled: true,
+      look: "panel",
+      title: "¿Vienes?",
+      body: "Las plazas son pocas. Escríbeme y te cuento todo lo que necesitas saber para reservar la tuya.",
+      format: "MD",
+      ...(email ? { buttonLabel: "Reservar plaza", buttonUrl: "mailto:" + email } : {}),
+    },
+  ];
+  return { title: "Pleiadian Rose", subtitle: "Un retiro para volver a ti.", cover: null, blocks, seoTitle: "", seoDescription: "" };
+}
+
 /** El contenido de partida de la 1:1: lo mismo que la 1:1 de siempre, en bloques que se pueden editar. */
 export function oneToOneContent(displayName: string, email: string | null): SitePageContent {
   const first = (displayName.trim().split(" ")[0] || displayName).toUpperCase();

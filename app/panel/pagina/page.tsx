@@ -9,11 +9,11 @@ import { appHost, appUrl } from "@/lib/env";
 import { creatorLegalHref } from "@/lib/legal";
 import { nextMoonCircles } from "@/lib/moon-circles";
 import { getPublishedOracleDecks } from "@/lib/oracle-decks";
-import { readPageConfig } from "@/lib/page-config";
+import { readPageConfig, RETREAT_DEFAULTS } from "@/lib/page-config";
 import { getPublicCreator } from "@/lib/public";
 import { isPersonalMode } from "@/lib/site-mode";
 import { COMMUNITY_SLUG, isFixedPageSlug, readSitePageContent, sitePagePath, sitePageState } from "@/lib/site-pages";
-import { ensureCommunityPage, ensureGiftsPage, ensureOneToOnePage, sitePageLinkTargets } from "@/lib/site-pages.server";
+import { ensureCommunityPage, ensureGiftsPage, ensureOneToOnePage, ensureRetreatPage, sitePageLinkTargets } from "@/lib/site-pages.server";
 import { webTiers } from "@/lib/web-tiers.server";
 import { sectionPagePath, type SectionPage } from "@/lib/site-sections";
 import { tenantDb } from "@/lib/tenant";
@@ -100,6 +100,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
   await ensureOneToOnePage(creator.id);
   await ensureGiftsPage(creator.id);
   await ensureCommunityPage(creator.id);
+  // El retiro (web personal): su página, una vez, para que el banner de la portada lleve a algún sitio.
+  if (personal) await ensureRetreatPage(creator.id);
   const [data, pages, oracleDecks, linkTargets] = await Promise.all([
     getPublicCreator(creator.username, true),
     db.sitePage.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
@@ -142,6 +144,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
   const designPages = pages.map((p) => ({ title: p.title, slug: p.slug }));
   // El diseño de la web va en la portada (también el de cada página).
   const draft = readPageConfig(creator.pageDraft, creator.displayName);
+  // El banner del retiro (web personal): si nunca lo ha tenido, entra en el borrador; en la web sale al publicar.
+  if (personal && draft.retreat === undefined) draft.retreat = { ...RETREAT_DEFAULTS };
   const page = pagina ? pages.find((p) => p.slug === pagina) : undefined;
 
   if (page && data) {
