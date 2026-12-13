@@ -210,4 +210,6 @@ export const SITE: DictEntries = {
   "El velo se abre del todo: entrégate al cambio y deja que tu intuición marque el rumbo.": { de: "Der Schleier öffnet sich ganz: Gib dich dem Wandel hin und lass deine Intuition die Richtung bestimmen.", en: "The veil opens completely: surrender to change and let your intuition set the course." },
   "Nuevo retiro": { de: "Neues Retreat", en: "New retreat" },
   "Unos días para volver a ti. Plazas limitadas.": { de: "Ein paar Tage, um zu dir zurückzukehren. Begrenzte Plätze.", en: "A few days to come back to yourself. Limited places." },
+  "Sí, quiero recibir por email las novedades de": { de: "Ja, ich möchte per E-Mail die Neuigkeiten erhalten von", en: "Yes, I'd like to receive news by email from" },
+  "Novedades, lecturas y ofertas. Te das de baja cuando quieras con el enlace de cada email.": { de: "Neuigkeiten, Lesungen und Angebote. Du kannst dich jederzeit über den Link in jeder E-Mail abmelden.", en: "News, readings and offers. Unsubscribe anytime with the link in each email." },
 };

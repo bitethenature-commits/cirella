@@ -1,5 +1,6 @@
 "use client";
 
+import { NewsletterOptIn } from "@/components/creator-page/newsletter-opt-in";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import { useActionState, useState } from "react";
@@ -85,10 +86,9 @@ export function ClaimForm({
             .
           </span>
         </label>
-        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 px-1 py-1 text-xs leading-relaxed" style={{ color: "var(--c-muted)" }}>
-          <input type="checkbox" name="newsletter" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--c-accent)]" />
-          <span><Tr s={"Quiero recibir novedades de"} />{" "}<Tr s={creatorDisplayName} />{" "}<Tr s={"por email (opcional). Puedes darte de baja cuando quieras."} /></span>
-        </label>
+        <div className="pt-1.5">
+          <NewsletterOptIn name={creatorDisplayName} checked={newsletter} onChange={setNewsletter} />
+        </div>
       </div>
       {state?.error && (
         <p role="alert" className="rounded-xl px-3 py-2.5 text-sm" style={{ background: "color-mix(in oklab, #c0392b 12%, transparent)", color: "var(--c-text)" }}>

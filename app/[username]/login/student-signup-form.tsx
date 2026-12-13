@@ -1,4 +1,5 @@
 "use client";
+import { NewsletterOptIn } from "@/components/creator-page/newsletter-opt-in";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { MailCheck } from "lucide-react";
@@ -50,10 +51,7 @@ export function StudentSignupForm({ username, ownerName, turnstileSiteKey, demo 
           defaultValue={state?.email}
         />
       </div>
-      <label className="flex items-start gap-2.5 text-sm">
-        <input type="checkbox" name="newsletter" className="mt-0.5 h-4 w-4 shrink-0" />
-        <span><Tr s={"Quiero recibir las novedades de"} />{" "}<Tr s={ownerName} />{" "}<Tr s={"por email (puedes darte de baja cuando quieras)."} /></span>
-      </label>
+      <NewsletterOptIn name={ownerName} />
       {turnstileSiteKey && (
         <>
           <input type="hidden" name="turnstile" value={token} />

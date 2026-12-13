@@ -1,5 +1,6 @@
 "use client";
 
+import { NewsletterOptIn } from "@/components/creator-page/newsletter-opt-in";
 import { Loader2, Mail, Send } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useCreatorBranding, usePersonalMode } from "./branding-context";
@@ -151,10 +152,7 @@ export function ContactForm({
               </span>
             </label>
             {personal && (
-              <label className="flex min-h-11 cursor-pointer items-start gap-2.5 px-1 py-1 text-xs leading-relaxed" style={{ color: "var(--c-muted)" }}>
-                <input type="checkbox" name="newsletter" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--c-accent)]" />
-                <span><Tr s={"Quiero recibir también las novedades de"} />{" "}<Tr s={owner} />.</span>
-              </label>
+              <NewsletterOptIn name={owner} checked={newsletter} onChange={setNewsletter} />
             )}
             {state?.error && (
               <p role="alert" className="rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "#e8b4ab", background: "color-mix(in oklab, #e05a47 12%, transparent)" }}>
