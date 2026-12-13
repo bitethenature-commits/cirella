@@ -182,10 +182,10 @@ export default async function SubscriberCard({ params }: { params: Promise<{ id:
             <button className="btn btn-outline btn-sm"><Tr s={"Dar de baja"} /></button>
           </ConfirmForm>
         )}
-        <ConfirmForm action={deleteSubscriber} message={`¿Borrar a ${s.email} para siempre? Se pierde también la prueba de su consentimiento y de su baja. No se puede deshacer.`}>
+        <ConfirmForm action={deleteSubscriber} message={`¿Borrar a ${s.email}? Sale de tu newsletter, con la prueba de su consentimiento y de su baja. Va a la Papelera de Personas, por si te equivocas; para que no quede nada, bórrala también de allí.`}>
           <input type="hidden" name="id" value={s.id} />
           
-          <button className="btn btn-ghost btn-sm text-rose"><Tr s={"Borrar definitivamente"} /></button>
+          <button className="btn btn-ghost btn-sm text-rose"><Tr s={"Borrar"} /></button>
         </ConfirmForm>
       </section>
     </div>

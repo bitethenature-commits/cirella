@@ -45,6 +45,8 @@ export type StudioProduct = {
   description: string;
   descriptionFormat: string | null;
   imageUrl: string | null;
+  /** Círculo de la luna: la foto de su página, encima de «Qué incluye» (solo suya; vacía, no sale). */
+  pageImageUrl: string | null;
   emoji: string;
   price: string;
   ctaLabel: string;
@@ -233,6 +235,11 @@ export function ReadingStudio({
   const [upload, setUpload] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Círculo de la luna: la foto de su página (si quiere), solo de este círculo.
+  const [pagePhoto, setPagePhoto] = useState(product.pageImageUrl);
+  const [pageUpload, setPageUpload] = useState<number | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const pageInput = useRef<HTMLInputElement>(null);
 
   const word = circle ? (product.moonCircle ? "Círculo" : "Taller") : topic ? COURSE_CATEGORY_LABEL[topic] : session ? "Sesión" : "Lectura";
   const kindWord = circle ? (product.moonCircle ? "Círculo de la luna" : "Taller en directo") : session ? (topics.length ? `Sesión · ${topicsLabel}` : "Sesión") : topics.length ? `Lectura de ${topicsLabel}` : "Lectura";
@@ -314,6 +321,25 @@ export function ReadingStudio({
       </span>
     </span>
   );
+  const onPagePhoto = async (f: File) => {
+    setPageUpload(0);
+    setPageError(null);
+    try {
+      const img = await uploadImageInfo(f, { onProgress: setPageUpload });
+      setPagePhoto(img.url);
+    } catch (e) {
+      setPageError(e instanceof Error ? e.message : "No se ha podido subir la foto");
+    } finally {
+      setPageUpload(null);
+    }
+  };
+  const pageBusy = pageUpload !== null && (
+    <span className="absolute inset-0 z-[4] grid place-items-center rounded-[inherit] bg-black/60 text-sm text-white">
+      <span className="flex items-center gap-2">
+        <Loader2 className="h-5 w-5 animate-spin" /> {pageUpload < 100 ? `${pageUpload} %` : t("Optimizando…")}
+      </span>
+    </span>
+  );
   const addQuote = () => {
     if (!newQuote.trim() || quotes.length >= PRODUCT_TESTIMONIALS_MAX) return;
     setQuotes((q) => [...q, { id: `t${Date.now().toString(36)}`, quote: newQuote.trim(), author: newAuthor.trim() || "Anónima" }]);
@@ -339,6 +365,7 @@ export function ReadingStudio({
     >
       <input type="hidden" name="id" value={product.id} />
       <input type="hidden" name="imageUrl" value={image ?? ""} />
+      {moonMode && <input type="hidden" name="pageImageUrl" value={pagePhoto ?? ""} />}
       <input type="hidden" name="emoji" value={moonMode ? MOON_KIND_ICON[moonPhase] : product.emoji} />
       <input type="hidden" name="title" value={shownTitle} />
       <input type="hidden" name="summary" value={summary} />
@@ -387,6 +414,18 @@ export function ReadingStudio({
           const f = e.target.files?.[0];
           e.target.value = "";
           if (f) onPhoto(f);
+        }}
+      />
+      <input
+        ref={pageInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="hidden"
+        aria-label={t("Subir la foto de su página")}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) onPagePhoto(f);
         }}
       />
 
@@ -443,7 +482,7 @@ export function ReadingStudio({
           <>
             {/* II · Su luna (círculo de la luna: no tiene carta ni foto) o la carta */}
             {moonMode ? (
-              <Step n={2} id="luna" title={t("Su luna")} hint={t("En su página, en lugar de una foto, sale su luna: nueva, llena o eclipse, en su signo, con una frase. Así sale en tu web.")}>
+              <Step n={2} id="luna" title={t("Su luna")} hint={t("En su página sale su luna: nueva, llena o eclipse, en su signo, con una frase. Debajo, si quieres, una foto para su página. Así sale en tu web.")}>
                 <div className="grid gap-10 md:grid-cols-[minmax(0,330px)_1fr] md:items-start">
                   <div className="mx-auto w-full max-w-[330px] md:mx-0">
                     <div className="cp-show-photo">
@@ -510,6 +549,43 @@ export function ReadingStudio({
                       <textarea value={moonText} onChange={(e) => setMoonText(e.target.value)} maxLength={240} rows={3} className={`cp-thin-text w-full resize-none px-3 py-2 text-[1rem] italic leading-relaxed ${inline}`} aria-label={t("La frase de su luna")} />
                     </label>
                   </div>
+                </div>
+
+                {/* La foto de su página (si quiere): sale encima de «Qué incluye», solo en este círculo. */}
+                <div id="foto-pagina" className="mx-auto mt-14 max-w-3xl scroll-mt-24 text-center">
+                  <p className="cp-eyebrow !text-[0.65rem]"><Tr s={"La foto de su página"} /></p>
+                  <p className="cp-muted mx-auto mt-1.5 max-w-lg text-sm"><Tr s={"Si quieres. Sale en su página, encima de «Qué incluye», solo en este círculo. Sin foto, su página se queda como está."} /></p>
+                  {pagePhoto ? (
+                    <>
+                      <button type="button" onClick={() => pageInput.current?.click()} className="cp-luxe-frame relative mt-5 block aspect-[16/9] w-full" aria-label={t("Cambiar la foto de su página")}>
+                        <ProductImage src={pagePhoto} title={shownTitle} sizes="(min-width: 768px) 768px, 92vw" />
+                        <span className="absolute inset-0 z-[3] grid place-items-center bg-black/0 text-white opacity-0 transition hover:bg-black/40 hover:opacity-100">
+                          <span className="flex flex-col items-center gap-1.5 text-sm font-semibold">
+                            <ImagePlus className="h-6 w-6" /> <Tr s={"Cambiar la foto"} />
+                          </span>
+                        </span>
+                        {pageBusy}
+                      </button>
+                      <button type="button" onClick={() => setPagePhoto(null)} className="cp-muted mt-4 inline-flex items-center gap-1.5 text-sm underline underline-offset-4 hover:text-[var(--c-gold)]">
+                        <X className="h-4 w-4" /> <Tr s={"Quitar la foto"} />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => pageInput.current?.click()}
+                      className="relative mt-5 grid w-full place-items-center rounded-[var(--r-card)] border border-dashed px-4 py-12 transition hover:border-[var(--c-gold)]"
+                      style={{ borderColor: "color-mix(in oklab, var(--c-gold) 40%, transparent)" }}
+                    >
+                      <span className="flex flex-col items-center gap-2 text-sm">
+                        <ImagePlus className="cp-gold h-7 w-7" strokeWidth={1.3} />
+                        <span className="font-semibold"><Tr s={"Añadir una foto"} /></span>
+                        <span className="cp-muted text-xs"><Tr s={"Mejor apaisada (más ancha que alta)."} /></span>
+                      </span>
+                      {pageBusy}
+                    </button>
+                  )}
+                  {pageError && <p className="mt-3 text-center text-sm text-rose"><Tr s={pageError} /></p>}
                 </div>
               </Step>
             ) : (
@@ -661,7 +737,13 @@ export function ReadingStudio({
                 </section>
               </div>
 
-              <div className="mx-auto mt-16 max-w-3xl">
+              {/* La foto de su página (paso II): solo de este círculo. */}
+              {moonMode && pagePhoto && (
+                <a href="#foto-pagina" className="cp-luxe-frame relative mx-auto mt-16 block aspect-[16/9] max-w-3xl" aria-label={t("Cambiar la foto de su página")}>
+                  <ProductImage src={pagePhoto} title={shownTitle} sizes="(min-width: 768px) 768px, 92vw" />
+                </a>
+              )}
+              <div className={`mx-auto max-w-3xl ${moonMode && pagePhoto ? "mt-12" : "mt-16"}`}>
                 <div className="text-center">
                   <p className="cp-eyebrow !tracking-[0.4em]" style={{ color: "var(--c-gold)" }}><Tr s={"Para ti"} /></p>
                   <p className="cp-display cp-thin mt-2 text-[2.4rem] italic"><Tr s={"Qué incluye"} /></p>

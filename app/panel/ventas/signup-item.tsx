@@ -68,7 +68,7 @@ export function SignupItem({ r, back, timezone }: { r: SignupRow; back: string; 
               <Lock className="h-4 w-4" />{" "}<Tr s={"Denegar acceso"} /></button>
           </ConfirmForm>
         )}
-        <DeleteButton action={deleteOrderAction} id={r.orderId} what={r.productTitle} fields={{ back }} message={`¿Borrar la inscripción de ${r.name ?? r.email} en «${r.productTitle}»? Pierde el acceso y desaparece de la lista. No se puede deshacer.`} />
+        <DeleteButton action={deleteOrderAction} id={r.orderId} what={r.productTitle} fields={{ back }} message={`¿Borrar la inscripción de ${r.name ?? r.email} en «${r.productTitle}»? Pierde el acceso y desaparece de la lista. Va a la Papelera de Personas, por si te equivocas.`} />
       </span>
     </li>
   );

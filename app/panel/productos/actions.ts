@@ -170,6 +170,8 @@ const productSchema = z.object({
   // Formato de la descripción (lib/rich-text.ts): tolerante; "" = texto de antes, ausente = el guardado.
   descriptionFormat: z.string().max(8).optional().transform(parseTextFormat),
   imageUrl: z.string().max(500).optional(),
+  // Círculo de la luna: la foto de su página (el estudio la manda siempre; vacía = sin foto).
+  pageImageUrl: z.string().max(500).optional(),
   price: z.string(),
   ctaLabel: z.string().trim().max(30).optional(),
   status: z.enum(["DRAFT", "PUBLISHED"]),
@@ -269,6 +271,7 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
     intakeJson = cfg.value ? (cfg.value as unknown as Prisma.InputJsonObject) : Prisma.DbNull;
   }
   if (d.imageUrl && !d.imageUrl.startsWith("/media/") && !d.imageUrl.startsWith("/demo/")) return { error: "Imagen no válida" };
+  if (d.pageImageUrl && !d.pageImageUrl.startsWith("/media/") && !d.pageImageUrl.startsWith("/demo/")) return { error: "Imagen no válida" };
   // Oferta (lib/offers.ts): solo en lo que se paga en la web. Las fechas son días enteros en su zona:
   // empieza a las 00:00 del día de inicio y termina al acabar el día de fin.
   let saleData: { salePriceCents: number | null; saleStartsAt: Date | null; saleEndsAt: Date | null; saleLabel: string | null } | null = null;
@@ -302,6 +305,7 @@ export async function updateProduct(_: ActionState, form: FormData): Promise<Act
       description: description && descriptionFormat ? cleanRichInput(description, { creatorId: creator.id, images: true }) : description,
       descriptionFormat,
       imageUrl: d.imageUrl || null,
+      ...(product.moonCircle && d.pageImageUrl !== undefined ? { pageImageUrl: d.pageImageUrl || null } : {}),
       priceCents,
       ctaLabel: d.ctaLabel || (accessMode === "FREE_EMAIL" ? FREE_CTA : DEFAULT_CTA[product.type as ProductType]),
       accessMode,

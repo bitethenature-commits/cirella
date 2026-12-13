@@ -182,6 +182,7 @@ export async function ProductSettings({ id, sp = {}, inSheet = false }: { id: st
             description: product.description ?? "",
             descriptionFormat: product.descriptionFormat,
             imageUrl: product.imageUrl,
+            pageImageUrl: product.pageImageUrl,
             emoji: product.emoji ?? "",
             price: product.priceCents ? String(product.priceCents / 100).replace(".", ",") : "",
             ctaLabel: product.ctaLabel ?? "",

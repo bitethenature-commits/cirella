@@ -88,10 +88,11 @@ const PRODUCT_KIND: { label: string; is: (p: { type: string; moonCircle?: boolea
  * cambia en formularios al lado (las partes y el Diseño). Arriba, «Mis páginas» lleva a cada página (?pagina=):
  *   · la portada (sin nada) y las suyas (también la 1:1 y Gifts): se escriben encima;
  *   · las que se crean solas (Cursos, Ofertas…) y las legales: se ven de verdad, con sus textos fijos encima.
- * ?ver=paginas abre «Mis páginas» al llegar y ?ver=codigos, la lista de códigos de la portada.
+ * ?ver=paginas abre «Mis páginas» al llegar y ?ver=codigos, la lista de códigos de la portada. ?vista= (del botón
+ * «Diseñar» de la web): en las que se elige qué ver, la que se estaba viendo.
  */
-export default async function MiPagina({ searchParams }: { searchParams: Promise<{ pagina?: string; ver?: string }> }) {
-  const { pagina, ver } = await searchParams;
+export default async function MiPagina({ searchParams }: { searchParams: Promise<{ pagina?: string; ver?: string; vista?: string }> }) {
+  const { pagina, ver, vista } = await searchParams;
   const { creator } = await requireCreator();
   const personal = isPersonalMode();
   const db = tenantDb(creator.id);
@@ -264,7 +265,9 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     else if (other.key === "_404") views = [{ label: "", src: personal ? "/pagina-no-encontrada" : `/${u}/pagina-no-encontrada` }];
     else views = [{ label: "", src: `/${u}/_vista-error` }];
     const info = OTHER_INFO[other.key];
-    const first = views[0]?.src ?? null;
+    // ?vista=: la que se estaba viendo en la web al pulsar «Diseñar» (si no está, la primera).
+    const noHash = (s: string) => s.split("#")[0];
+    const first = (vista ? views.find((v) => noHash(v.src) === vista) ?? views.find((v) => noHash(v.src).split("?")[0] === vista.split("?")[0]) : undefined)?.src ?? views[0]?.src ?? null;
     return (
       <BuiltinCanva
         key={other.key}

@@ -149,7 +149,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                   </span>
                   <span className="col-span-2 flex justify-start md:col-span-1 md:justify-end"><Badge tone={partial ? "warning" : TONE[o.status]}>{orderStatusLabel(o)}</Badge>{o.disputeStatus && <span className="ml-1.5"><Badge tone={o.disputeStatus === "WON" ? "neutral" : "danger"}><Tr s={DISPUTE_STATUS_LABEL[o.disputeStatus]} /></Badge></span>}<span className="ml-2 text-xs text-faint md:hidden"><Tr s={PRODUCT_TYPE_LABEL[o.productType as ProductType]} /></span></span>
                 </Link>
-                <DeleteButton action={deleteOrderAction} id={o.id} what={o.productTitle} message={`¿Borrar esta venta de «${o.productTitle}»? ${o.buyerName ?? o.buyerEmail} pierde el acceso y desaparece de Ventas. No se puede deshacer.`} />
+                <DeleteButton action={deleteOrderAction} id={o.id} what={o.productTitle} message={`¿Borrar esta venta de «${o.productTitle}»? ${o.buyerName ?? o.buyerEmail} pierde el acceso y desaparece de Ventas. Va a la Papelera de Personas, por si te equivocas.`} />
               </li>
             );
           })}

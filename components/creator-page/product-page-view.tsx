@@ -61,6 +61,8 @@ export type ProductPageProduct = ProductViewSource & {
   posts: { id: string; title: string; publishedAt: Date }[];
   /** Lecturas, sesiones y círculos: sus frases y pasos propios (lib/product-texts.ts). */
   pageTexts?: unknown;
+  /** Círculo de la luna: la foto de su página, encima de «Qué incluye» (vacía, no sale). */
+  pageImageUrl?: string | null;
 };
 
 export type ProductPageViewProps = {
@@ -232,6 +234,7 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
   const kindParts = [kindHead, ...((type === "COURSE" || (type === "SESSION" && !p.groupSession)) ? topics.map((c) => COURSE_CATEGORY_LABEL[c]) : [])];
   // El icono junto a «Comunidad»: la luna en la de los círculos; en las demás, el de su tema o unas chispas.
   const showTopics: typeof topics = membership && p.moonCircle ? ["LUNA"] : topics;
+  const circlePhoto = p.moonCircle && type === "SESSION" ? (p.pageImageUrl ?? null) : null;
 
   return (
     <>
@@ -419,8 +422,14 @@ export function ProductPageView({ username, product: p, timeZone, seller, seatsL
         )}
 
         <div className="md:col-span-2">
+          {/* Círculo de la luna: su foto (si la tiene), encima de «Qué incluye». */}
+          {circlePhoto && (
+            <div className="cp-luxe-frame relative mx-auto mt-16 aspect-[16/9] max-w-3xl" data-circle-photo>
+              <ProductImage src={circlePhoto} title={p.title} sizes="(min-width: 768px) 768px, 92vw" />
+            </div>
+          )}
           {p.description && (
-            <section className="mx-auto mt-16 max-w-3xl" aria-labelledby="incluye">
+            <section className={`mx-auto max-w-3xl ${circlePhoto ? "mt-12" : "mt-16"}`} aria-labelledby="incluye">
               <div className="text-center">
                 <p className="cp-eyebrow !tracking-[0.4em]" style={{ color: "var(--c-gold)" }}><Tr s={"Para ti"} /></p>
                 <h2 id="incluye" className="cp-display cp-thin mt-2 text-[2.4rem] italic"><Tr s={"Qué incluye"} /></h2>

@@ -11,7 +11,7 @@ import { legalIdentityComplete, WAIVER_TEXT, waiverKindFor } from "./legal";
 import { WAIVER_REQUIRED_ERROR } from "./checkout-consents";
 import { NO_ONLINE_PAYMENTS, chooseCheckoutProvider, isPaymentProviderEnabled, paidCheckoutOpen, paymentProviderByKey, type PaymentMethodInput } from "./payments";
 import { canAcceptPayments, chargeDestination } from "./payouts";
-import { syncConsent } from "./newsletter";
+import { sendConfirmation, subscribe, syncConsent } from "./newsletter";
 import { isPersonalMode } from "./site-mode";
 import { canSellType, effectiveCommissionBps } from "./plans";
 import { pushBookingEvent } from "./calendar";
@@ -251,8 +251,10 @@ export async function fulfillOrder(orderId: string, paymentRef: string, opts: Sa
 
   // Los avisos (recibo, acceso, reserva, calendario) se guardan en la misma transacción que el
   // pedido y se envían ya, tras el commit. Si el proceso cae justo después, /api/cron los envía.
-  const { eventIds, duplicateMembership, ...fulfilled } = result;
+  const { eventIds, duplicateMembership, confirmSubscriber, ...fulfilled } = result;
   await dispatchEvents(eventIds);
+  // Una solicitud con la casilla de novedades: el email para confirmarla (doble opt-in), tras el de su acceso.
+  if (confirmSubscriber) await sendConfirmation(confirmSubscriber);
   if (duplicateMembership) await refundDuplicateMembership(orderId);
   return fulfilled;
 }
@@ -297,7 +299,7 @@ async function fulfillInTransaction(orderId: string, paymentRef: string, saved: 
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { product: true } });
     const existingUser = await tx.user.findUnique({ where: { email: order.buyerEmail } });
     if (!FULFILLABLE.includes(order.status)) {
-      return { order, userId: existingUser?.id ?? "", isNewUser: false, alreadyPaid: true, duplicateMembership: false, eventIds: [] as string[] };
+      return { order, userId: existingUser?.id ?? "", isNewUser: false, alreadyPaid: true, duplicateMembership: false, eventIds: [] as string[], confirmSubscriber: null as string | null };
     }
     const now = new Date();
     // 0 €, sin cobro (lib/access-mode.ts): ni transacción ni suscripción que renovar.
@@ -314,7 +316,30 @@ async function fulfillInTransaction(orderId: string, paymentRef: string, saved: 
     // Novedades: solo con la casilla marcada en el checkout (RGPD art. 7). En el formulario gratis
     // no hay pago que demuestre quién escribe el email: se confirman desde el email
     // (lib/free-access.ts, confirmNewsletter), nunca aquí.
-    const optIn = order.marketingOptIn && order.paymentProvider !== "free";
+    // Una solicitud (o un acceso dado a mano) tampoco demuestra el email: queda pendiente y se le envía el email para
+    // confirmarla (después del commit, en fulfillOrder); entra en la newsletter cuando lo confirma ella.
+    const optIn = order.marketingOptIn && order.paymentProvider !== "free" && order.paymentProvider !== "manual";
+    let confirmSubscriber: string | null = null;
+    if (order.marketingOptIn && order.paymentProvider === "manual") {
+      const r = await subscribe(
+        order.creatorId,
+        {
+          email: user.email,
+          name: order.buyerName ?? user.name,
+          source: "FORM",
+          sourceRef: order.id,
+          confirmed: false,
+          consentText: "Casilla «Quiero recibir también las novedades» marcada al enviar la solicitud",
+          consentMeta: { form: "solicitud", ...(order.ipHash ? { ipHash: order.ipHash } : {}) },
+        },
+        tx,
+      );
+      if (r.needsConfirmation) {
+        // En su idioma (el de la solicitud), no en el del panel de quien la acepta.
+        if (order.locale) await tx.subscriber.update({ where: { id: r.subscriberId }, data: { locale: order.locale } });
+        confirmSubscriber = r.subscriberId;
+      }
+    }
 
     const prevCustomer = await tx.customer.findUnique({
       where: { creatorId_userId: { creatorId: order.creatorId, userId: user.id } },
@@ -483,7 +508,7 @@ async function fulfillInTransaction(orderId: string, paymentRef: string, saved: 
       });
     events.unshift({ type: "order.paid", orderId: order.id });
     const eventIds = await recordEvents(tx, events);
-    return { order: paid, userId: user.id, isNewUser: !existingUser, alreadyPaid: false, duplicateMembership, eventIds };
+    return { order: paid, userId: user.id, isNewUser: !existingUser, alreadyPaid: false, duplicateMembership, eventIds, confirmSubscriber };
   }, { timeout: 15_000 });
 }
 

@@ -2,7 +2,7 @@
 export const RESERVED_USERNAMES = new Set([
   "admin", "api", "panel", "cuenta", "entrar", "registro", "salir", "onboarding",
   "auth", "dev", "media", "checkout", "precios", "ayuda", "soporte", "legal",
-  "terminos", "privacidad", "blog", "app", "www", "static", "public", "assets",
+  "terminos", "privacidad", "withdrawal", "cancel-membership", "blog", "app", "www", "static", "public", "assets",
   "demo", "explorar", "login", "signup", "settings", "dashboard", "_next",
   "favicon.ico", "robots.txt", "sitemap.xml", "cirella", "plataforma", "pedido",
   "vista-previa", "aviso-legal", "cookies", "contrasena", "pago-simulado",

@@ -124,7 +124,7 @@ export async function RequestCard({ o, tz, back }: { o: PendingRequest; tz: stri
           <SubmitButton className="btn btn-ghost btn-sm text-muted" pendingLabel={t("Descartando…")}>
             <X className="h-4 w-4" />{" "}<Tr s={"Descartar"} /></SubmitButton>
         </ConfirmForm>
-        <DeleteButton action={deleteRequestAction} id={o.id} what={o.productTitle} fields={{ back }} message={`¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Desaparece del todo. No se le envía nada. No se puede deshacer.`} />
+        <DeleteButton action={deleteRequestAction} id={o.id} what={o.productTitle} fields={{ back }} message={`¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? No se le envía nada. Va a la Papelera de Personas, por si te equivocas.`} />
       </div>
     </article>
   );
@@ -171,7 +171,7 @@ export function AnsweredRow({ o, back, inFicha = false }: { o: AnsweredRequest; 
         id={o.id}
         what={o.productTitle}
         fields={{ back }}
-        message={declined ? `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Desaparece del todo. No se puede deshacer.` : `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Se borra también lo que le diste (acceso o plaza). No se puede deshacer.`}
+        message={declined ? `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Va a la Papelera de Personas, por si te equivocas.` : `¿Borrar la solicitud de ${o.buyerName ?? o.buyerEmail}? Se borra también lo que le diste (acceso o plaza). Va a la Papelera de Personas, por si te equivocas.`}
       />
     </li>
   );

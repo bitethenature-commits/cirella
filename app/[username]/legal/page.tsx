@@ -93,7 +93,9 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
     metodos: personalPaymentMethodsText(keys),
     procesadores: personalProcessorsText(keys),
   };
-  const doc = (s: string) => translateLegalDoc(s, locale, docVars);
+  // Quién recibe un desistimiento: su nombre, su dirección y su email (en las instrucciones y en el formulario).
+  const titular = [identity.legalName, formatLegalAddress(identity), identity.legalEmail].map((x) => x?.trim()).filter(Boolean).join(", ") || t("la titular indicada en el aviso legal");
+  const doc = (s: string) => translateLegalDoc(s, locale, docVars).split("{titular}").join(titular);
   const legal = (s: string) => (own.has(s) ? tx(s) : doc(s));
 
   // Impressum: quién es, quién la representa (empresas), su número fiscal, dónde está y cómo contactar.
@@ -107,6 +109,7 @@ export default async function CreatorLegalPage({ params, searchParams }: { param
     ["Email", identity.legalEmail ?? ""],
     ...(identity.legalRegistry ? [["Datos registrales", identity.legalRegistry] as [string, string]] : []),
     ...(personal && representative ? [["Responsable del contenido", representative] as [string, string]] : []),
+    ...(identity.legalEuRep?.trim() ? [["Representante en la UE (RGPD)", identity.legalEuRep.trim()] as [string, string]] : []),
   ];
 
   return (

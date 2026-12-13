@@ -98,6 +98,11 @@ export function LegalIdentityFields({ defaults, contactFallback }: { defaults: P
         <input id="legalRegistry" name="legalRegistry" defaultValue={defaults.legalRegistry ?? ""} maxLength={300} className="input" />
         <p className="field-hint">{company ? t("El registro donde está inscrita la empresa y su número (p. ej., «Wyoming Secretary of State, n.º 2024-001234567»).") : t("Solo si estás inscrita en un registro o tu profesión está colegiada (p. ej., psicóloga).")}</p>
       </div>
+      <div>
+        <label className="field-label" htmlFor="legalEuRep"><Tr s={"Representante en la UE (protección de datos)"} /></label>
+        <input id="legalEuRep" name="legalEuRep" defaultValue={defaults.legalEuRep ?? ""} maxLength={300} className="input" placeholder={t("Nombre, calle y número, código postal, ciudad, país")} />
+        <p className="field-hint"><Tr s={"Obligatorio si tu empresa no tiene sede en la Unión Europea (por ejemplo, una LLC de EE. UU.): la persona o empresa que contratas como representante (art. 27 del RGPD). Sale en el aviso legal y en la privacidad."} /></p>
+      </div>
     </div>
   );
 }

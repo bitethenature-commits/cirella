@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/money";
 import { PRODUCT_TYPE_LABEL, type ProductType } from "@/lib/types";
 import { readingLabel, type CourseCategory } from "@/lib/course-categories";
 import { SiteText } from "@/components/creator-page/site-text";
+import { SentEnvelope } from "@/components/creator-page/sent-envelope";
 import type { SiteTextKey, SiteTexts } from "@/lib/site-texts";
 import { sendRequest, type RequestState } from "./actions";
 import { Tr, useT } from "@/lib/i18n/client";
@@ -113,12 +114,7 @@ export function RequestForm({
     const visitor = (state?.sent ? name : (previewSent?.name ?? "")).split(" ")[0];
     return (
       <div className="cp-letter px-6 py-12 text-center sm:px-10" role="status" data-request-sent>
-        <div className="cp-envelope" aria-hidden>
-          <div className="cp-envelope-body" />
-          <div className="cp-envelope-letter" />
-          <div className="cp-envelope-flap" />
-          <div className="cp-envelope-seal">✦</div>
-        </div>
+        <SentEnvelope />
         <p className="cp-eyebrow mt-8"><SiteText texts={texts} k="pg.sent.eyebrow" /></p>
         <h1 className="cp-display mt-3 text-[2.4rem]"><SiteText texts={texts} k="pg.sent.title" /></h1>
         <p className="cp-muted mx-auto mt-4 max-w-sm leading-relaxed"><SiteText texts={texts} k="pg.sent.text" vars={{ nombre: visitor }} />{" "}<strong style={{ color: "var(--c-text)" }}>{sent.email}</strong>{" "}<SiteText texts={texts} k="pg.sent.text2" />

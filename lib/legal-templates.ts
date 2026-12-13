@@ -16,7 +16,7 @@ import { formatLegalAddress, SESSION_CHANGE_NOTICE_HOURS, type LegalIdentity } f
 export type CreatorLegalDocs = { terms: string; refunds: string; privacy: string };
 
 /** Modelo de formulario de desistimiento (TRLGDCU, anexo B). */
-export const WITHDRAWAL_FORM_TEXT = `A la atención de: [la vendedora indicada en el aviso legal, con su nombre, dirección y email]
+export const WITHDRAWAL_FORM_TEXT = `A la atención de: {titular}
 
 Por la presente le comunico que desisto de mi contrato de venta del siguiente bien / prestación del siguiente servicio:
 [producto]
@@ -132,13 +132,18 @@ export function currentLegalDocs(
 export function renderPersonalPrivacy(_i: { displayName: string }): string {
   return `## Qué datos tratamos
 • Tu nombre y tu email, cuando creas tu cuenta, te apuntas a un contenido gratuito o la titular te da acceso a algo que compraste en otra web.
-• Los contenidos a los que tienes acceso, tu progreso en los cursos y los mensajes que envías.
+• Los contenidos a los que tienes acceso y tu progreso en los cursos.
+• Lo que nos escribes con el formulario de contacto («Escríbeme») o en una solicitud: tu nombre, tu email, tu mensaje, desde qué página escribes y, en una solicitud, lo que pides y tus respuestas.
+• Los comentarios y los «me gusta» que dejas en la comunidad, con tu nombre.
+• Si participas en un círculo en directo por Zoom: el nombre que pones en Zoom y, si enciendes la cámara o el micrófono, tu imagen y tu voz.
 • Si los guardas en «Mi energía», los datos de nacimiento (nombre, fecha, hora y lugar) tuyos y de las personas que añadas.
 • Si te apuntas a las novedades, tu email y la fecha en que lo confirmaste.
 • Al visitar la web, datos técnicos (dirección IP, navegador, página y hora) que el servidor registra por seguridad.
 
 ## Para qué y con qué base legal
 • Darte acceso a tu cuenta y a lo que pides o compraste, y enviarte el enlace para entrar: ejecución del contrato (art. 6.1.b del RGPD).
+• Responder a tus mensajes y solicitudes: medidas previas a un contrato o el contrato (art. 6.1.b del RGPD) y, si solo preguntas algo, nuestro interés legítimo en responderte (art. 6.1.f del RGPD).
+• Publicar tus comentarios para las personas con el mismo acceso y cuidar que se cumplan las normas de la comunidad: el contrato (art. 6.1.b del RGPD) y nuestro interés legítimo en una comunidad segura (art. 6.1.f del RGPD).
 • Calcular cartas con los datos de nacimiento que guardas en «Mi energía» y, con la fecha de los tuyos, felicitarte por email el día de tu cumpleaños si recibes las novedades: tu consentimiento (art. 6.1.a del RGPD), que das al marcar la casilla al guardarlos (si son de otra persona, confirmas que tienes su permiso). Solo los ves tú y puedes borrarlos cuando quieras; la felicitación la dejas de recibir también al darte de baja de las novedades.
 • Enviarte novedades, solo si te apuntas y lo confirmas: tu consentimiento (art. 6.1.a del RGPD). Puedes retirarlo cuando quieras desde el enlace de cada email o desde tu cuenta.
 • Mantener la web segura y en marcha, y contar las visitas de forma agregada y anónima, sin cookies: interés legítimo (art. 6.1.f del RGPD).
@@ -153,11 +158,15 @@ Aquí no se cobra nada ni se guardan datos de tarjetas. Lo que es de pago se pag
 ## Proveedores
 Para alojar la web, guardar los archivos y enviar los emails se usan proveedores tecnológicos que tratan los datos solo por encargo y con las garantías del Reglamento General de Protección de Datos. Si alguno está fuera del Espacio Económico Europeo, la transferencia se hace con esas garantías (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).
 
+## Círculos en directo por Zoom y sus grabaciones
+Los círculos en directo se hacen por Zoom. Zoom Video Communications, Inc. (EE. UU.) recibe tu dirección IP, los datos de tu dispositivo y el nombre que pones y, si los enciendes, tu imagen y tu voz, para hacer la videollamada. Está adherida al Marco de Privacidad de Datos UE-EE. UU. y trata los datos según su propia política de privacidad. Base: el contrato (art. 6.1.b del RGPD).
+Si un círculo se graba, se avisa al empezar. Si no quieres salir en la grabación, apaga la cámara y el micrófono y, si quieres, cambia tu nombre en Zoom. Si los dejas encendidos, aceptas salir en ella (art. 6.1.a del RGPD); puedes retirar ese consentimiento escribiendo a la titular y se quita tu parte cuando sea posible. La grabación solo la ven las personas con acceso a ese círculo.
+
 ## Vídeos de YouTube y Vimeo
 Cuando ves un vídeo de YouTube o de Vimeo, su reproductor (YouTube en el modo de privacidad mejorada, Vimeo sin seguimiento) recibe tu dirección IP y los datos de tu navegador y los trata según su propia política de privacidad. En la página principal, los vídeos no se cargan hasta que pulsas ▶.
 
 ## Cuánto tiempo
-Mientras tengas tu cuenta o el acceso a los contenidos, o hasta que pidas que se borren tus datos. Los de las novedades, hasta que retires tu consentimiento. Los datos de nacimiento guardados en «Mi energía», hasta que los borres. Los registros técnicos del servidor, solo unos días. Lo que exija la ley (por ejemplo, la contabilidad), el tiempo que marque.
+Mientras tengas tu cuenta o el acceso a los contenidos, o hasta que pidas que se borren tus datos. Los de las novedades, hasta que retires tu consentimiento. Los mensajes y solicitudes, mientras hagan falta para responderte o atender lo que pediste. Los comentarios, mientras exista el contenido donde los dejaste o hasta que los borres. Las grabaciones de los círculos, mientras ese círculo esté disponible. Los datos de nacimiento guardados en «Mi energía», hasta que los borres. Los registros técnicos del servidor, solo unos días. Lo que exija la ley (por ejemplo, la contabilidad), el tiempo que marque.
 
 ## ¿Tienes que darnos tus datos?
 Sin tu email no podemos crear tu cuenta ni darte acceso. Todo lo demás es voluntario. No tomamos decisiones automatizadas sobre ti ni hacemos perfiles.
@@ -168,22 +177,34 @@ También puedes reclamar ante una autoridad de protección de datos, sobre todo 
 }
 
 /**
- * Modo personal sin cobros en la web: lo de pago se paga en otra web, pero lo vende la titular. Qué recibes y
+ * Modo personal sin cobros en la web: lo de pago se paga en otra web, pero lo vende la titular. Cómo se cierra el
+ * contrato, las instrucciones de desistimiento al modelo de la UE (con {titular}: nombre, dirección y email, que pone la
+ * página legal), salud, uso de los contenidos, comunidad (DSA), responsabilidad según el derecho alemán. Qué recibes y
  * cuándo hay reembolso (membresía mensual sin devolución, cursos y contenido digital que pierden el desistimiento al
  * empezar, lecturas y sesiones con reembolso hasta 3 días antes). Lo enseña la página legal en «Condiciones y
  * devoluciones» y lo resume la ficha junto al botón de compra (externalPolicyLine en lib/legal.ts).
  * BORRADOR: revisar con una asesoría de consumo antes de publicarlo (sobre todo el alemán).
  */
 export const PERSONAL_TERMS_TEXT = `## Quién vende y cómo se paga
-Los productos de pago los vende la titular indicada en el aviso legal. Se pagan fuera de esta web, por Bizum o PayPal, como te indique la titular. Aquí se explica qué recibes y cuándo puedes cancelar o recibir un reembolso.
+Los productos de pago los vende la titular indicada en el aviso legal. Se pagan fuera de esta web, por Bizum o PayPal, como te indique la titular. Aquí se explica qué recibes, cómo se cierra el contrato y cuándo puedes cancelar, desistir o recibir un reembolso.
 
-## Tu derecho de desistimiento
-Si compras como consumidora, en general tienes 14 días para desistir de una compra a distancia sin dar explicaciones. En la membresía, los cursos y el contenido digital, ese derecho se pierde en cuanto empieza tu acceso, porque pides empezar ya y confirmas que lo sabes (art. 16 de la Directiva 2011/83/UE). En las lecturas y las sesiones valen las reglas de su apartado.
+## Para quién es
+Para comprar tienes que tener al menos 18 años. Estas condiciones son para quien compra como consumidora, es decir, para uso personal y no para su trabajo o su empresa.
+
+## Cómo se cierra el contrato
+• En la ficha de un producto envías una solicitud o escribes a la titular. Eso todavía no es una compra: es tu petición.
+• Antes de enviar una solicitud puedes revisar y corregir todo lo que has escrito.
+• La titular te responde por email con lo que incluye, el precio y cómo pagar. El contrato se cierra cuando pagas lo que te indica. Después te confirma por email tu acceso o tu plaza.
+• El contrato se puede cerrar en alemán, español o inglés.
+• Estas condiciones las puedes ver, guardar e imprimir siempre en esta página. La versión que aceptas al enviar una solicitud queda guardada y te la podemos enviar si la pides.
+
+## Precios
+Los precios que se indican son precios finales, en euros.
 
 ## Membresía
 • Se paga por meses: cada pago te da 30 días de acceso y se renueva sola hasta que la canceles.
 • Empiezas en cuanto pagas. Al unirte pides empezar ya y confirmas que así pierdes tu derecho de desistimiento. Por eso los pagos ya hechos no se devuelven.
-• Puedes cancelarla cuando quieras: no se vuelve a cobrar y mantienes el acceso hasta el final de los 30 días ya pagados.
+• Puedes cancelarla cuando quieras: no se vuelve a cobrar y mantienes el acceso hasta el final de los 30 días ya pagados. Para cancelarla, usa el botón «Cancelar membresía» del pie de la web, hazlo desde tu cuenta o escribe al email del aviso legal.
 
 ## Cursos y contenido digital
 • Tienes acceso en cuanto pagas.
@@ -195,16 +216,60 @@ Si compras como consumidora, en general tienes 14 días para desistir de una com
 • Puedes cancelar una sesión con reembolso completo hasta 3 días (72 horas) antes de la fecha. Con menos de 3 días, o si no te presentas, no hay reembolso.
 • Para cambiar la fecha de una sesión, escribe a la titular hasta 24 horas antes y se busca otra.
 • Si es la titular quien cancela la sesión, eliges entre otra fecha o el reembolso completo.
-• Lecturas: la titular la prepara para ti y te la envía por email cuando está lista. Hasta que empiece a prepararla, puedes cancelarla con reembolso completo. Al pagar pides que empiece ya y confirmas que, desde ese momento, pierdes tu derecho de desistimiento.
+• Lecturas: la titular la prepara para ti y te la envía por email cuando está lista. Hasta que empiece a prepararla, puedes cancelarla con reembolso completo. Si desistes dentro de los 14 días cuando ya ha empezado, pagas solo la parte ya hecha. Una vez que te la ha enviado completa, ya no puedes desistir.
 
-## Cómo cancelar o desistir
-Escribe al email del aviso legal o envía el formulario de desistimiento que encontrarás más abajo. Basta con una declaración clara de tu decisión. La membresía también la puedes cancelar en la web donde la pagaste.
+## Derecho de desistimiento
+Tienes derecho a desistir de este contrato en un plazo de 14 días sin dar ninguna explicación. El plazo es de 14 días desde el día en que se cierra el contrato.
+Para ejercerlo, tienes que comunicarnos tu decisión de desistir del contrato con una declaración clara (por ejemplo, una carta enviada por correo postal o un email) a: {titular}.
+Puedes usar el formulario de desistimiento de más abajo, aunque no es obligatorio. También puedes usar el botón «Desistir del contrato» del pie de esta web.
+Para cumplir el plazo, basta con que envíes la comunicación de que desistes antes de que terminen los 14 días.
+
+## Consecuencias del desistimiento
+Si desistes de este contrato, te devolvemos todos los pagos que hayamos recibido de ti sin demora y, como muy tarde, en 14 días desde el día en que nos llega tu desistimiento. Para la devolución usamos el mismo medio de pago que usaste, salvo que acordemos otro de forma expresa. En ningún caso te cobramos nada por esta devolución.
+Si pediste que el servicio (una lectura o una sesión) empezara durante el plazo de desistimiento, tienes que pagarnos una cantidad razonable: la parte que ya se había prestado hasta que nos comunicas que desistes, comparada con el servicio completo.
+
+## Cuándo se pierde el derecho de desistimiento
+• Contenido digital (los cursos y los contenidos de la membresía): el derecho se pierde cuando empieza tu acceso, si pediste de forma expresa empezar ya, confirmaste que sabes que así lo pierdes y te enviamos la confirmación por email.
+• Servicios (lecturas y sesiones): el derecho se pierde cuando el servicio está prestado por completo, si pediste de forma expresa que empezara antes de que terminen los 14 días y confirmaste que sabes que así lo pierdes.
 
 ## Reembolsos
-Cuando hay reembolso, te devolvemos el dinero en un máximo de 14 días, por el mismo medio de pago que usaste.
+Cuando hay un reembolso, te devolvemos el dinero en un máximo de 14 días, por el mismo medio de pago que usaste.
+
+## Salud y resultados
+La astrología, el Human Design y los Gene Keys son herramientas de autoconocimiento y reflexión. Lo que ofrece la titular no es un diagnóstico ni un tratamiento y no sustituye el consejo ni la atención de un médico, un psicoterapeuta, un psicólogo, un abogado o un asesor financiero.
+Si tienes un problema de salud física o mental, acude a un profesional. No se prometen resultados concretos: lo que hagas con lo que descubres es decisión tuya.
+
+## Uso de los contenidos
+• Todo lo de esta web (textos, vídeos, audios, PDF, lecturas, grabaciones, imágenes y diseños) está protegido por derechos de autor y es de la titular o de quien se indique.
+• Con tu compra o tu acceso recibes un derecho personal, no exclusivo e intransferible a usar los contenidos para ti, sin fines comerciales, mientras dure tu acceso.
+• No puedes copiar, grabar, compartir, vender ni publicar los contenidos, ni descargar lo que no se ofrece para descargar.
+• Los círculos en directo no se pueden grabar ni difundir por tu cuenta, ni se pueden hacer capturas de las demás participantes.
+
+## Tu cuenta
+• Tu acceso es solo para ti: no lo compartas ni des a nadie tus datos de acceso ni los enlaces para entrar.
+• Si crees que otra persona usa tu cuenta, escribe enseguida a la titular.
+• Si alguien incumple estas condiciones de forma grave (por ejemplo, comparte su acceso o falta al respeto en la comunidad), la titular puede bloquear su acceso, avisándole antes siempre que sea posible.
+
+## Comunidad y comentarios
+• En los comentarios y en los círculos, trata a todas con respeto. No se permiten insultos, acoso, discriminación (por origen, religión, cultura, orientación sexual, género o identidad), contenido ilegal, publicidad propia ni enlaces de spam.
+• Lo que escribes en los comentarios lo ven, con tu nombre, las demás personas que tienen el mismo acceso. Eres responsable de lo que publicas.
+• La titular puede quitar los comentarios que no cumplan estas normas o la ley. Si quita algo tuyo, te dice por qué y puedes responder.
+• Para avisar de un comentario o un contenido ilegal, escribe a la titular (al email del aviso legal o con el formulario de contacto) diciendo dónde está y por qué crees que es ilegal. Lo revisamos con rapidez y te respondemos.
+• Punto de contacto para las autoridades y para ti (Reglamento de Servicios Digitales de la UE): el email del aviso legal, en alemán, español o inglés.
+
+## Qué necesitas
+Para ver los contenidos necesitas conexión a internet y un navegador actual. Para los círculos en directo, Zoom (la app o el navegador). La calidad de los vídeos depende de tu conexión y de tu dispositivo.
+
+## Responsabilidad
+• La titular responde sin límite cuando hay dolo o negligencia grave, por daños a la vida, al cuerpo o a la salud, y según la ley de responsabilidad por productos defectuosos.
+• Por negligencia leve, solo responde si se incumple una obligación esencial del contrato (la que hace posible el contrato y en la que confías), y solo hasta el daño típico que se podía prever.
+• Tus derechos legales de garantía no cambian.
+
+## Cambios en estas condiciones
+Para lo que ya has comprado valen las condiciones que aceptaste. Si cambian mientras tienes la membresía, te avisamos por email al menos 6 semanas antes. Si no estás de acuerdo, puedes cancelarla sin coste antes de que entren en vigor. Un cambio de precio o de lo esencial de lo que recibes solo vale si lo aceptas.
 
 ## Atención y ley aplicable
-Escribe al email del aviso legal: respondemos en un máximo de 30 días. Si eres consumidora, conservas siempre la protección que te dan las leyes de tu país de residencia y puedes reclamar ante los tribunales de tu domicilio.`;
+Escribe al email del aviso legal o usa el formulario de contacto: respondemos en un máximo de 30 días. No se aplica la Convención de las Naciones Unidas sobre la compraventa internacional de mercaderías. Si eres consumidora, conservas siempre la protección que te dan las leyes de tu país de residencia y puedes reclamar ante los tribunales de tu domicilio.`;
 
 /** Las cookies que puede poner la web personal a quien la visita (todas técnicas; las del panel no salen). */
 export const COOKIES_LIST_TEXT = `## Las cookies que usa
@@ -364,7 +429,8 @@ export function acceptedLegalDocs(
 /** Primer apartado de la privacidad, generado al mostrarla a partir de la identidad. */
 export function privacyResponsibleLine(i: Partial<LegalIdentity>): string {
   const parts = [i.legalName, i.legalTaxId, formatLegalAddress(i), i.legalEmail].map((s) => s?.trim()).filter(Boolean);
-  return `## Responsable\n${parts.length ? parts.join(" · ") : "Pendiente de completar"}`;
+  const rep = i.legalEuRep?.trim();
+  return `## Responsable\n${parts.length ? parts.join(" · ") : "Pendiente de completar"}${rep ? `\n\n## Representante en la Unión Europea\nComo la titular no tiene sede en la Unión Europea, ha nombrado representante en la UE (art. 27 del RGPD). Para todo lo que tenga que ver con tus datos, puedes dirigirte también a:\n\n${rep}` : ""}`;
 }
 
 /** Texto plano para el email (anexo del recibo): los apartados en mayúsculas, sin «## ». */

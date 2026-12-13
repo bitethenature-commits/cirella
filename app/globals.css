@@ -1114,17 +1114,43 @@ html:has([data-canva]) [data-panel-top-right] { display: none; }
 .cp-step-dot { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--c-gold) 45%, transparent); color: var(--c-gold); background: color-mix(in oklab, var(--c-gold) 8%, transparent); }
 
 /* Sobre que se cierra al enviar */
-.cp-envelope { width: 9rem; height: 6.2rem; position: relative; margin: 0 auto; perspective: 600px; }
-.cp-envelope-body { position: absolute; inset: 0; border-radius: .6rem; background: color-mix(in oklab, var(--c-gold) 18%, var(--c-surface)); border: 1px solid color-mix(in oklab, var(--c-gold) 55%, transparent); overflow: hidden; }
-.cp-envelope-body::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 70%; background: linear-gradient(to top right, transparent 49.5%, color-mix(in oklab, var(--c-gold) 30%, transparent) 50%, transparent 50.5%), linear-gradient(to top left, transparent 49.5%, color-mix(in oklab, var(--c-gold) 30%, transparent) 50%, transparent 50.5%); }
-.cp-envelope-letter { position: absolute; left: 12%; right: 12%; top: 14%; height: 70%; border-radius: .3rem; background: var(--c-bg); border: 1px solid var(--c-line); animation: cp-letter-in .9s cubic-bezier(.2,.7,.2,1) .1s both; }
-.cp-envelope-flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; transform-origin: top; clip-path: polygon(0 0, 100% 0, 50% 100%); background: color-mix(in oklab, var(--c-gold) 30%, var(--c-surface)); border-top: 1px solid color-mix(in oklab, var(--c-gold) 55%, transparent); animation: cp-flap-close .7s cubic-bezier(.2,.7,.2,1) 1s both; }
-.cp-envelope-seal { position: absolute; left: 50%; top: 46%; width: 1.6rem; height: 1.6rem; margin-left: -.8rem; border-radius: 999px; background: var(--c-gold); color: var(--c-bg); display: grid; place-items: center; font-size: .8rem; animation: cp-seal .45s cubic-bezier(.2,1.4,.4,1) 1.65s both; }
-@keyframes cp-letter-in { from { transform: translateY(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes cp-flap-close { from { transform: rotateX(180deg); } to { transform: rotateX(0); } }
-@keyframes cp-seal { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* El sobre de «Mensaje enviado» (components/creator-page/sent-envelope.tsx): con el dorado y el fondo de su web. */
+.cp-env { width: 11.5rem; max-width: 70%; margin: 0 auto; padding-top: 2.2rem; }
+.cp-env-s-back1 { stop-color: color-mix(in oklab, var(--c-gold) 16%, var(--c-bg)); }
+.cp-env-s-back2 { stop-color: color-mix(in oklab, var(--c-gold) 8%, var(--c-bg)); }
+.cp-env-s-side1 { stop-color: color-mix(in oklab, var(--c-gold) 30%, var(--c-surface)); }
+.cp-env-s-side2 { stop-color: color-mix(in oklab, var(--c-gold) 20%, var(--c-surface)); }
+.cp-env-s-bottom1 { stop-color: color-mix(in oklab, var(--c-gold) 34%, var(--c-surface)); }
+.cp-env-s-bottom2 { stop-color: color-mix(in oklab, var(--c-gold) 24%, var(--c-surface)); }
+.cp-env-s-flap1 { stop-color: color-mix(in oklab, var(--c-gold) 40%, var(--c-surface)); }
+.cp-env-s-flap2 { stop-color: color-mix(in oklab, var(--c-gold) 28%, var(--c-surface)); }
+.cp-env-s-paper1 { stop-color: color-mix(in oklab, var(--c-gold) 8%, #fffbf3); }
+.cp-env-s-paper2 { stop-color: color-mix(in oklab, var(--c-gold) 18%, #fbf2e2); }
+.cp-env-s-wax1 { stop-color: color-mix(in oklab, var(--c-gold) 55%, #fff); }
+.cp-env-s-wax2 { stop-color: var(--c-gold); }
+.cp-env-s-wax3 { stop-color: color-mix(in oklab, var(--c-gold) 62%, #000); }
+.cp-env-edge { stroke: color-mix(in oklab, var(--c-gold) 60%, transparent); stroke-width: 1; }
+.cp-env-fold { stroke: color-mix(in oklab, var(--c-gold) 45%, transparent); stroke-width: .8; stroke-linejoin: round; }
+.cp-env-flap-line { stroke: color-mix(in oklab, var(--c-gold) 38%, transparent); stroke-width: .6; stroke-dasharray: 2 2.5; }
+.cp-env-paper-edge { stroke: color-mix(in oklab, var(--c-gold) 35%, transparent); stroke-width: .6; }
+.cp-env-ink { fill: color-mix(in oklab, var(--c-gold) 40%, #5d4c36); opacity: .4; }
+.cp-env-ink-gold { fill: var(--c-gold); }
+.cp-env-wax-edge { stroke: color-mix(in oklab, var(--c-gold) 55%, #000); stroke-width: .5; filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / .35)); }
+.cp-env-wax-ring { stroke: color-mix(in oklab, var(--c-gold) 55%, #000); stroke-width: .7; opacity: .55; }
+.cp-env-wax-star { fill: color-mix(in oklab, var(--c-gold) 40%, #2a1d0c); }
+.cp-env-letter { animation: cp-env-letter .9s cubic-bezier(.2,.7,.2,1) .1s both; }
+.cp-env-flap-open { animation: cp-env-hide .01s linear 1s forwards; }
+.cp-env-flap > path:first-child { filter: drop-shadow(0 2px 2px rgb(0 0 0 / .22)); }
+.cp-env-flap { transform-box: fill-box; transform-origin: top; animation: cp-env-flap .7s cubic-bezier(.2,.7,.2,1) 1s both; }
+.cp-env-seal { transform-box: fill-box; transform-origin: center; animation: cp-env-seal .45s cubic-bezier(.2,1.4,.4,1) 1.65s both; }
+@keyframes cp-env-letter { from { transform: translateY(-46px); opacity: 0; } 35% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes cp-env-hide { to { opacity: 0; } }
+@keyframes cp-env-flap { 0% { transform: scaleY(-1); opacity: 0; } 1% { opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
+@keyframes cp-env-seal { from { transform: scale(0); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .cp-envelope-letter, .cp-envelope-flap, .cp-envelope-seal { animation: none; }
+  .cp-env-letter, .cp-env-flap, .cp-env-seal { animation: none; }
+  .cp-env-flap-open { display: none; }
 }
 
 /* ── Ficha: invitación a escribir (precio, botón y pasos) ── */

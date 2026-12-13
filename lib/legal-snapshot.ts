@@ -35,6 +35,8 @@ export function legalIdentityOf(c: LegalIdentity): LegalIdentity {
     legalEmail: c.legalEmail,
     legalRegistry: c.legalRegistry,
     legalRepresentative: c.legalRepresentative ?? null,
+    // Solo si lo tiene: así las versiones de antes (sin él) siguen siendo la misma.
+    ...(c.legalEuRep ? { legalEuRep: c.legalEuRep } : {}),
   };
 }
 

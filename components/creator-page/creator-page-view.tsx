@@ -2,6 +2,7 @@ import { productPath } from "@/lib/public-paths";
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { CanvaPart, HomeEdit, TextEdit } from "./home-edit";
+import { ContactForm } from "./contact-form";
 import { siteText, type SiteTextKey, type TextVars } from "@/lib/site-texts";
 import { ArrowRight, ArrowUpRight, ExternalLink, FileText, Gift, Mail, Moon, Plus, Video } from "lucide-react";
 import { productTopics, readingLabel } from "@/lib/course-categories";
@@ -920,11 +921,16 @@ export function CreatorPageView(props: Props) {
             <div className="cp-card p-7 text-center sm:p-9">
               <p className="cp-eyebrow">{ST(key)}</p>
               <p className="cp-display mx-auto mt-3 max-w-md text-[1.7rem]">{T("contact.message", c.message || "¿Tienes alguna pregunta? Escríbeme.", { multiline: true })}</p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <a href={`mailto:${c.email}`} className="cp-btn-ghost">
-                  <Mail className="h-4 w-4" /> {TX("contact.email")}
-                </a>
-              </div>
+              {/* En la web, «Email» abre aquí mismo la carta, que le llega por email (sin programa de correo). */}
+              {edit || preview ? (
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <span className="cp-btn-ghost">
+                    <Mail className="h-4 w-4" /> {TX("contact.email")}
+                  </span>
+                </div>
+              ) : (
+                <ContactForm username={username} label={siteText(config.texts, "contact.email")} look="ghost" page="Portada" anchor="escribeme" wrapClassName="mt-1 flex flex-wrap justify-center gap-3" site={{ displayName: config.displayName, texts: config.texts, personal: !!personal }} />
+              )}
               {contactNewsletter && (
                 <div className="mx-auto mt-7 flex max-w-md justify-center border-t pt-6" style={{ borderColor: "var(--c-line)" }}>
                   <NewsletterSignup

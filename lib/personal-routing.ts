@@ -51,7 +51,8 @@ function segmentsOf(pathname: string): string[] | null {
 /** Lo que hay después del producto: pagar o pedir (una sesión o una lectura). */
 const PRODUCT_SUBPAGES = new Set(["checkout", "request"]);
 /** Páginas de la dueña en la raíz además de las de la portada. */
-const OWNER_ROOT_PAGES = new Set(["legal", "thanks"]);
+/** «Desistir del contrato» y «Cancelar membresía» (los botones de la ley alemana) también. */
+const OWNER_ROOT_PAGES = new Set(["legal", "thanks", "withdrawal", "cancel-membership"]);
 
 /**
  * En modo personal todo vive en la raíz, sin el usuario de la dueña (un rewrite: la dirección no cambia; el

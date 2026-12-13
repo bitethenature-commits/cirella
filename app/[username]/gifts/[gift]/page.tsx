@@ -4,8 +4,9 @@ import { mapTexts } from "@/lib/i18n/content-walk";
 import { getLocale } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Gift, Mail } from "lucide-react";
+import { ArrowLeft, Gift } from "lucide-react";
 import { CreatorShell } from "@/components/creator-page/creator-shell";
+import { ContactForm } from "@/components/creator-page/contact-form";
 import { TrackOnMount } from "@/components/creator-page/tracking";
 import { appUrl } from "@/lib/env";
 import { safeHref } from "@/lib/page-config";
@@ -46,7 +47,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 /**
  * Un regalo de «Gifts» en su página: la foto en grande, el nombre, el precio en dorado, lo que es y el botón
- * para pedirlo (el enlace de su tarjeta o, si no tiene, un email a la creadora). Sale de las tarjetas de la
+ * para pedirlo: el enlace de su tarjeta (otra web) o, si no tiene o es un email, la carta de contacto aquí mismo,
+ * que le llega a ella por email (components/creator-page/contact-form.tsx). Sale de las tarjetas de la
  * página «Gifts» (Páginas → Gifts); su dirección es la de su título (lib/site-pages.ts → giftCards).
  */
 export default async function GiftPage({ params }: { params: Promise<Params> }) {
@@ -56,8 +58,9 @@ export default async function GiftPage({ params }: { params: Promise<Params> }) 
   const { data, gift, email, pageTitle } = found;
   const { creator, config } = data;
   const t = await getT();
-  const order = gift.href?.trim() ? safeHref(gift.href) : email ? `mailto:${email}?subject=${encodeURIComponent(`${pageTitle}: ${gift.title}`)}` : null;
-  const external = !!order && !order.startsWith("/") && !order.startsWith("mailto:");
+  // Un enlace de verdad (otra web o una página suya); vacío o un email (mailto:), la carta.
+  const link = gift.href?.trim() && !/^mailto:/i.test(gift.href.trim()) ? safeHref(gift.href) : null;
+  const external = !!link && !link.startsWith("/");
   const sale = giftSale(gift);
   return (
     <CreatorShell page="gifts" username={creator.username} config={config} allowCustom={data.allowCustom} personal={data.personal} signupsOnly={data.signupsOnly} pages={data.pages}>
@@ -92,11 +95,22 @@ export default async function GiftPage({ params }: { params: Promise<Params> }) 
               )}
             </div>
             {gift.text && <p className="cp-muted mt-3 whitespace-pre-line text-[0.98rem] leading-relaxed"><Tr s={gift.text} /></p>}
-            {order && (
-              <a href={order} className="cp-btn mt-6 h-12 w-full text-base sm:w-auto sm:px-8" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                {order.startsWith("mailto:") ? <Mail className="h-4 w-4" /> : <Gift className="h-4 w-4" strokeWidth={1.4} />} {t("Lo quiero")}
+            {link ? (
+              <a href={link} className="cp-btn mt-6 h-12 w-full text-base sm:w-auto sm:px-8" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                <Gift className="h-4 w-4" strokeWidth={1.4} /> {t("Lo quiero")}
               </a>
-            )}
+            ) : email || data.personal ? (
+              <ContactForm
+                username={creator.username}
+                label="Lo quiero"
+                look="solid"
+                page={`${pageTitle}: ${gift.title}${gift.price?.trim() ? ` (${gift.price.trim()})` : ""}`}
+                anchor="lo-quiero"
+                wrapClassName="mt-1"
+                buttonClassName="h-12 w-full justify-center text-base sm:w-auto sm:px-8"
+                placeholder="Cuéntame cuál quieres, para quién es y para cuándo lo necesitas…"
+              />
+            ) : null}
           </div>
         </article>
       </main>

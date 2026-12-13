@@ -634,14 +634,17 @@ function EditableBlock(p: EditProps) {
                     </span>
                   )}
                   <Grow value={c.text} onChange={(v) => setCard(i, "text", v)} placeholder={t("Texto corto")} maxLength={240} label={t("Texto de la tarjeta")} className={`cp-muted mt-2 text-[0.95rem] leading-relaxed ${fancy ? "cp-thin-text text-center" : ""}`} />
-                  <input
-                    value={c.price ?? ""}
-                    onChange={(e) => patchCard(i, { price: e.target.value })}
-                    maxLength={40}
-                    placeholder={t("Precio (opcional)")}
-                    aria-label={t("Precio de la tarjeta")}
-                    className={`cp-gold cp-display mt-3 w-full px-2 py-0.5 text-[1.3rem] ${fancy ? "text-center" : ""} ${inline}`}
-                  />
+                  <label className="mt-4 block w-full">
+                    <span className={`cp-faint block text-[0.62rem] uppercase tracking-[0.2em] ${fancy ? "text-center" : ""}`}><Tr s={"Precio"} /></span>
+                    <input
+                      value={c.price ?? ""}
+                      onChange={(e) => patchCard(i, { price: e.target.value })}
+                      maxLength={40}
+                      placeholder={t("Ej.: 25 € (opcional)")}
+                      aria-label={t("Precio de la tarjeta")}
+                      className={`cp-gold cp-display mt-1 w-full rounded-lg px-2 py-0.5 text-[1.3rem] ${c.price?.trim() ? "" : "border border-dashed border-[color-mix(in_oklab,var(--c-gold)_45%,transparent)]"} ${fancy ? "text-center" : ""} ${inline}`}
+                    />
+                  </label>
                   {/* En oferta: el precio de antes sale tachado delante del de ahora, con su etiqueta encima. */}
                   <input
                     value={c.oldPrice ?? ""}
@@ -673,7 +676,7 @@ function EditableBlock(p: EditProps) {
                     value={c.href ?? ""}
                     onChange={(e) => patchCard(i, { href: e.target.value || undefined })}
                     maxLength={500}
-                    placeholder={t("Enlace del botón: https://… o mailto:tu@email (opcional)")}
+                    placeholder={t("Enlace del botón (opcional): vacío, te escriben desde tu web")}
                     aria-label={t("Enlace de la tarjeta")}
                     className={`cp-faint mt-3 w-full px-2 py-1 text-[0.72rem] ${fancy ? "text-center" : ""} ${inline}`}
                   />

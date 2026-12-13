@@ -219,9 +219,9 @@ export async function PeopleList({ creatorId, tz, q, az, page, label }: { creato
                   </span>
                 </Link>
                 {e.kind === "customer" ? (
-                  <DeleteButton action={deleteCustomerAction} id={e.id} what={who} message={`¿Borrar a ${who} con todas sus ventas, inscripciones, reservas y accesos? Deja de entrar en lo que tenía. No se puede deshacer.`} />
+                  <DeleteButton action={deleteCustomerAction} id={e.id} what={who} message={`¿Borrar a ${who} con todas sus ventas, inscripciones, reservas y accesos? Deja de entrar en lo que tenía. Va a la Papelera de Personas, por si te equivocas.`} />
                 ) : (
-                  <DeleteButton action={deleteSubscriber} id={e.id} what={who} message={`¿Borrar a ${e.email} de tu newsletter, sin dejar rastro? No se puede deshacer.`} />
+                  <DeleteButton action={deleteSubscriber} id={e.id} what={who} message={`¿Borrar a ${e.email} de tu newsletter? Va a la Papelera de Personas, por si te equivocas.`} />
                 )}
               </div>
             );

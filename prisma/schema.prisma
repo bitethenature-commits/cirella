@@ -303,6 +303,7 @@ model Creator {
   legalEmail      String? // email público de contacto (aviso legal y recibos)
   legalRegistry   String? // datos registrales o colegio profesional (opcional)
   legalRepresentative String? // quien representa a la empresa (Impressum: «Vertreten durch»; opcional)
+  legalEuRep      String? // representante en la UE (art. 27 RGPD): nombre y dirección; solo si no tiene sede en la UE
   // Plantilla de la newsletter (su estilo) con la que salen los emails automáticos para clientas; null = la de siempre.
   autoEmailTemplateId String?
   // Textos legales personalizados; null = plantilla de lib/legal-templates.ts
@@ -353,6 +354,8 @@ model Creator {
   sectionsSeen          SectionSeen[]
   sitePages             SitePage[]
   subscribers           Subscriber[]
+  trash                 TrashItem[]
+  contactMessages       ContactMessage[]
   campaigns             Campaign[]
   newsletterTemplates   NewsletterTemplate[]
   campaignRecipients    CampaignRecipient[]
@@ -378,6 +381,8 @@ model Product {
   // "MD" = texto con formato (lib/rich-text.ts). Pasa a "MD" cuando la creadora edita el texto con el editor.
   descriptionFormat String?
   imageUrl          String?
+  // Círculo de la luna: una foto en su página, encima de «Qué incluye» (solo suya; vacía, no sale).
+  pageImageUrl      String?
   priceCents        Int
   currency          String  @default("EUR")
   billingInterval   String? // "month" | "year" (solo membresías)
@@ -1639,4 +1644,38 @@ model CampaignRecipient {
 
   @@unique([campaignId, subscriberId])
   @@index([campaignId, status])
+}
+
+/// Papelera de Personas: lo que se borra (una persona, una solicitud o venta, una reserva, alguien de la newsletter)
+/// se guarda aquí tal cual estaba (`data`, todas sus filas) hasta que ella lo recupere o vacíe la papelera
+/// (lib/trash.ts). Mientras, ya no está en ningún sitio: quien tenía acceso lo pierde.
+model TrashItem {
+  id        String   @id @default(cuid())
+  creatorId String
+  creator   Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  kind      String // "persona" | "newsletter" | "solicitud" | "venta" | "reserva"
+  title     String // su nombre (o su email)
+  email     String?
+  detail    String? // lo que era (el producto, la fecha…)
+  data      Json
+  deletedAt DateTime @default(now())
+
+  @@index([creatorId, deletedAt])
+}
+
+/// Las cartas de «Escríbeme» de su web (components/creator-page/contact-actions.ts): le llegan por email y se
+/// guardan aquí para verlas en Personas › Mensajes (y en la ficha de quien ya es clienta).
+model ContactMessage {
+  id        String    @id @default(cuid())
+  creatorId String
+  creator   Creator   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  message   String
+  page      String? // desde qué página escribió
+  readAt    DateTime? // null = nueva
+  createdAt DateTime  @default(now())
+
+  @@index([creatorId, readAt, createdAt])
+  @@index([creatorId, email])
 }

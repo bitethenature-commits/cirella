@@ -10,7 +10,7 @@ import { normalizeDeliveryMode } from "./delivery";
 import { isWorkshopProduct } from "./withdrawal";
 
 /** Versión de las plantillas de textos legales de las creadoras (lib/legal-templates.ts). */
-export const LEGAL_TEMPLATE_VERSION = "2026-12a";
+export const LEGAL_TEMPLATE_VERSION = "2026-12b";
 /** Versión de los Términos del servicio de la plataforma que aceptan las creadoras. */
 export const PLATFORM_TERMS_VERSION = "2026-10-15";
 /** La clienta puede cambiar la fecha de una sesión gratis hasta estas horas antes. */
@@ -30,6 +30,8 @@ export type LegalIdentity = {
   legalRegistry: string | null;
   /** Quien representa a la empresa (Impressum: «Vertreten durch»). Opcional; solo en empresas. */
   legalRepresentative?: string | null;
+  /** Representante en la UE (art. 27 RGPD), nombre y dirección: si la titular no tiene sede en la Unión. Opcional. */
+  legalEuRep?: string | null;
 };
 
 /** Datos sin los que no se puede vender (el registro o colegio profesional es opcional). */
@@ -54,6 +56,7 @@ export const LEGAL_FIELD_LABEL: Record<keyof LegalIdentity, string> = {
   legalEmail: "email de contacto",
   legalRegistry: "datos registrales",
   legalRepresentative: "representante legal",
+  legalEuRep: "representante en la UE",
 };
 
 /** Países del desplegable de los datos legales (el resto, «Otro» con su código). */
@@ -277,6 +280,11 @@ export function externalPolicyLine(type: string, instant: boolean): string {
 }
 
 /** La página legal de la creadora: /legal en la web personal (sin su usuario delante), /<usuaria>/legal en la plataforma. */
+/** «Desistir del contrato» y «Cancelar membresía» (los botones de la ley alemana), en la raíz de la web personal. */
+export function creatorLegalActionHref(username: string, page: "withdrawal" | "cancel-membership"): string {
+  return process.env.NEXT_PUBLIC_SITE_MODE?.trim() === "personal" ? `/${page}` : `/${username}/${page}`;
+}
+
 export function creatorLegalHref(username: string, section?: LegalSection): string {
   const base = process.env.NEXT_PUBLIC_SITE_MODE?.trim() === "personal" ? "/legal" : `/${username}/legal`;
   return `${base}${section ? `#${section}` : ""}`;

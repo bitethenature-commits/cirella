@@ -18,6 +18,8 @@ import { SignupItem } from "../../ventas/signup-item";
 import { listSignups } from "../../ventas/signups-data";
 import { deleteCustomerAction } from "../actions";
 import { ANSWERED_INCLUDE, ANSWERED_WHERE, AnsweredRow, PENDING_INCLUDE, RequestCard } from "../solicitudes";
+import { MessageRow } from "../mensajes";
+import { prisma } from "@/lib/db";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -46,12 +48,14 @@ export default async function CustomerDetail({ params, searchParams }: { params:
   const here = `/panel/clientes/${c.id}`;
   // Las solicitudes no tienen ficha propia: son suyas las que llegaron con su email.
   const sameEmail = { buyerEmail: { equals: c.email, mode: "insensitive" as const } };
-  const [pending, answered, signups, subscriber] = await Promise.all([
+  const [pending, answered, signups, subscriber, messages] = await Promise.all([
     db.order.findMany({ where: { status: REQUESTED, ...sameEmail }, orderBy: { createdAt: "desc" }, include: PENDING_INCLUDE }),
     db.order.findMany({ where: { ...ANSWERED_WHERE(creator.id), ...sameEmail }, orderBy: { createdAt: "desc" }, take: 30, include: ANSWERED_INCLUDE }),
     personal ? listSignups(creator.id, { since: null, customerId: c.id, timeZone: tz }) : null,
     // Su página de la newsletter (la newsletter solo existe en la web personal).
     isPersonalMode() ? db.subscriber.findFirst({ where: { email: c.email.toLowerCase() }, select: { id: true, status: true } }) : null,
+    // Sus cartas de «Escríbeme» (con su email).
+    prisma.contactMessage.findMany({ where: { creatorId: creator.id, email: { equals: c.email, mode: "insensitive" } }, orderBy: { createdAt: "desc" }, take: 30 }),
   ]);
 
   return (
@@ -87,7 +91,7 @@ export default async function CustomerDetail({ params, searchParams }: { params:
               <Newspaper className="h-4 w-4" />{" "}<Tr s={"Newsletter"} />{" "}<X className="h-4 w-4 text-[#B4473C]" strokeWidth={3} />
             </span>
           ))}
-        <DeleteButton action={deleteCustomerAction} id={c.id} variant="button" what={c.name ?? c.email} message={`¿Borrar a ${c.name ?? c.email} con todas sus ventas, inscripciones, reservas y accesos? Deja de entrar en lo que tenía. No se puede deshacer.`} />
+        <DeleteButton action={deleteCustomerAction} id={c.id} variant="button" what={c.name ?? c.email} message={`¿Borrar a ${c.name ?? c.email} con todas sus ventas, inscripciones, reservas y accesos? Deja de entrar en lo que tenía. Va a la Papelera de Personas, por si te equivocas.`} />
       </div>
       <div className="mt-4">
         <Flash ok={sp.ok} error={sp.error} />
@@ -125,6 +129,17 @@ export default async function CustomerDetail({ params, searchParams }: { params:
           <p className="px-5 pb-5 pt-2 text-sm text-muted">{pending.length ? t("Todavía no le has contestado ninguna.") : t("No te ha pedido nada desde la web.")}</p>
         )}
       </section>
+
+      {messages.length > 0 && (
+        <section id="mensajes" className="card mt-4 scroll-mt-24 overflow-hidden">
+          <h2 className="px-5 pt-5 font-semibold"><Tr s={"Mensajes"} /></h2>
+          <ul className="mt-2 divide-y divide-line">
+            {messages.map((m) => (
+              <MessageRow key={m.id} m={m} back={here} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {c.subscriptions.length > 0 && (
         <section className="card mt-4 p-5">

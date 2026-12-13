@@ -66,7 +66,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
         <h1 className="display min-w-0 flex-1 text-[2rem] leading-tight"><Tr s={o.product.emoji} /> <Tr s={o.productTitle} /></h1>
         <Badge tone={o.status === "PAID" && o.refundedCents > 0 ? "warning" : o.status === "PAID" ? "success" : o.status === "FAILED" ? "danger" : "neutral"}>{orderStatusLabel(o)}</Badge>
         {o.disputeStatus && <Badge tone={o.disputeStatus === "WON" ? "neutral" : "danger"}><Tr s={DISPUTE_STATUS_LABEL[o.disputeStatus]} /></Badge>}
-        <DeleteButton action={deleteOrderAction} id={o.id} variant="link" what={o.productTitle} message={`¿Borrar esta venta de «${o.productTitle}»? ${o.buyerName ?? o.buyerEmail} pierde el acceso y desaparece de Ventas. No se puede deshacer.`} />
+        <DeleteButton action={deleteOrderAction} id={o.id} variant="link" what={o.productTitle} message={`¿Borrar esta venta de «${o.productTitle}»? ${o.buyerName ?? o.buyerEmail} pierde el acceso y desaparece de Ventas. Va a la Papelera de Personas, por si te equivocas.`} />
       </div>
 
       <dl className="card mt-5 divide-y divide-line text-sm">
@@ -157,7 +157,7 @@ async function SignupDetail({ creatorId, orderId, given }: { creatorId: string; 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <h1 className="display min-w-0 flex-1 text-[2rem] leading-tight"><Tr s={o.product.emoji} /> <Tr s={o.productTitle} /></h1>
         <Badge tone={active ? "success" : "neutral"}>{active ? t("Con acceso") : t("Acceso retirado")}</Badge>
-        <DeleteButton action={deleteOrderAction} id={o.id} fields={o.customer ? { back: `/panel/clientes/${o.customer.id}?ok=Borrada.` } : undefined} variant="link" what={o.productTitle} message={`¿Borrar esta venta de «${o.productTitle}»? ${o.buyerName ?? o.buyerEmail} pierde el acceso y desaparece de Ventas. No se puede deshacer.`} />
+        <DeleteButton action={deleteOrderAction} id={o.id} fields={o.customer ? { back: `/panel/clientes/${o.customer.id}?ok=Borrada.` } : undefined} variant="link" what={o.productTitle} message={`¿Borrar esta venta de «${o.productTitle}»? ${o.buyerName ?? o.buyerEmail} pierde el acceso y desaparece de Ventas. Va a la Papelera de Personas, por si te equivocas.`} />
       </div>
       <dl className="card mt-5 divide-y divide-line text-sm">
         <Row label={t("Persona")}>

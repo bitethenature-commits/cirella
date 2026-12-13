@@ -8,9 +8,12 @@ import { esc, p } from "@/lib/email/html";
 import { layout } from "@/lib/email/templates";
 import { et, inMail } from "@/lib/i18n/email";
 import { limitContact } from "@/lib/limits";
+import { brandName, sendConfirmation, subscribe } from "@/lib/newsletter";
+import { newsletterConsentText } from "@/lib/newsletter-rules";
+import { isPersonalMode } from "@/lib/site-mode";
 
-/** sent: el mensaje ha salido (su nombre, para darle las gracias). */
-export type ContactState = { error?: string; sent?: { name: string; email: string } } | undefined;
+/** sent: el mensaje ha salido (su nombre, para darle las gracias; `newsletter`: le llega el email para confirmar). */
+export type ContactState = { error?: string; sent?: { name: string; email: string; newsletter?: boolean } } | undefined;
 
 const schema = z.object({
   username: z.string().min(1).max(60),
@@ -22,7 +25,10 @@ const schema = z.object({
 
 /**
  * «Escríbeme» de sus páginas (el botón que antes abría el correo): el mensaje le llega a la dueña por email, a su
- * email de contacto, y al responder le contesta directamente a quien escribió. No se guarda en el panel.
+ * email de contacto, y al responder le contesta directamente a quien escribió. También se guarda para verla en su panel
+ * (Personas › Mensajes y la ficha de quien ya es clienta). Con la casilla
+ * «Quiero recibir también las novedades» (sin marcar de entrada), se apunta a su newsletter: le llega el email para
+ * confirmarlo (doble opt-in, como el formulario de la newsletter).
  */
 export async function sendContactMessage(_: ContactState, form: FormData): Promise<ContactState> {
   const raw = Object.fromEntries(form);
@@ -34,11 +40,13 @@ export async function sendContactMessage(_: ContactState, form: FormData): Promi
   if (raw.privacy !== "on") return { error: "Marca la casilla de privacidad para enviar tu mensaje." };
   const creator = await prisma.creator.findUnique({
     where: { username: input.username },
-    select: { id: true, status: true, published: true, contactEmail: true, user: { select: { email: true } } },
+    select: { id: true, status: true, published: true, contactEmail: true, displayName: true, pagePublished: true, pageDraft: true, user: { select: { email: true } } },
   });
   if (!creator || creator.status !== "ACTIVE" || !creator.published) return { error: "Ahora mismo no se puede enviar el mensaje. Prueba más tarde." };
-  const gate = await limitContact(input.email, (await requestClient()).ipHash);
+  const client = await requestClient();
+  const gate = await limitContact(input.email, client.ipHash);
   if (!gate.ok) return { error: gate.message };
+  await prisma.contactMessage.create({ data: { creatorId: creator.id, name: input.name, email: input.email, message: input.message, page: input.page || null } });
   const to = creator.contactEmail || creator.user.email;
   await enqueueEmail({
     to,
@@ -48,7 +56,19 @@ export async function sendContactMessage(_: ContactState, form: FormData): Promi
     replyTo: input.email,
     ...(await inMail(to, () => contactOwnerEmail(input))),
   });
-  return { sent: { name: input.name, email: input.email } };
+  let newsletter = false;
+  if (raw.newsletter === "on" && isPersonalMode()) {
+    const r = await subscribe(creator.id, {
+      email: input.email,
+      name: input.name,
+      source: "FORM",
+      confirmed: false,
+      consentText: newsletterConsentText(brandName(creator)),
+      consentMeta: { form: "carta", ...(input.page ? { page: input.page } : {}), ipHash: client.ipHash },
+    });
+    if (r.needsConfirmation) newsletter = await sendConfirmation(r.subscriberId);
+  }
+  return { sent: { name: input.name, email: input.email, newsletter } };
 }
 
 /** El aviso a la dueña: quién escribe, desde qué página y su mensaje tal cual (todo pasa por esc). */

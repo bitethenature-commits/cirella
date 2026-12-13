@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Gift, Inbox, UserPlus, UserRound } from "lucide-react";
+import { Gift, Inbox, Trash2, UserPlus, UserRound } from "lucide-react";
 import { Flash } from "@/components/ui/flash";
 import { requireCreator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { REQUESTED } from "@/lib/requests";
+import { DECLINED, REQUESTED } from "@/lib/requests";
 import { peopleLabel } from "@/lib/site-mode";
 import { tenantDb } from "@/lib/tenant";
 import { formatDate } from "@/lib/tz";
 import { Badge, PersonDot } from "../ui";
 import { PeopleList } from "./people-list";
+import { Messages } from "./mensajes";
 import { PENDING_INCLUDE, RequestCard, type PendingRequest } from "./solicitudes";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
@@ -22,7 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const HERE = "/panel/clientes";
 
 /**
- * Personas (en la plataforma, «Clientes»). Arriba, las Solicitudes nuevas (para contestar aquí) y, a la
+ * Personas (en la plataforma, «Clientes»). Arriba, las Solicitudes nuevas (para contestar aquí), debajo los Mensajes
+ * (las cartas de «Escríbeme» de su web, app/panel/clientes/mensajes.tsx) y, a la
  * derecha, «Dar acceso» y «Dar una plaza» (en un taller o un círculo). Debajo, todas las personas como
  * mensajes: la de lo último que ha pedido o hecho arriba (o por nombre, A–Z). Lo de cada una, con su
  * historial, está en su ficha.
@@ -32,7 +34,13 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { creator } = await requireCreator();
   const tz = creator.timezone;
-  const pending = await prisma.order.findMany({ where: { creatorId: creator.id, status: REQUESTED }, orderBy: { createdAt: "desc" }, include: PENDING_INCLUDE });
+  const [pending, declinedCount, trashCount] = await Promise.all([
+    prisma.order.findMany({ where: { creatorId: creator.id, status: REQUESTED }, orderBy: { createdAt: "desc" }, include: PENDING_INCLUDE }),
+    // La Papelera: las descartadas y lo borrado (app/panel/clientes/papelera).
+    prisma.order.count({ where: { creatorId: creator.id, status: DECLINED } }),
+    prisma.trashItem.count({ where: { creatorId: creator.id } }),
+  ]);
+  const inTrash = declinedCount + trashCount;
   // Quién pide: sus solicitudes juntas.
   const people = new Map<string, PendingRequest[]>();
   for (const o of pending) {
@@ -44,7 +52,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <h1 className="sr-only"><Tr s={label} /></h1>
-      <Flash ok={sp.borrada ? "Borrada, con todo lo suyo." : sp.ok} error={sp.error} />
+      <Flash ok={sp.borrada ? "Borrada, con todo lo suyo. Está en la Papelera por si te equivocas." : sp.ok} error={sp.error} />
 
       {/* Móvil: los botones y las solicitudes, uno detrás de otro. Escritorio: solicitudes a la izquierda; a la
           derecha, los botones. */}
@@ -54,9 +62,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <UserPlus className="h-4 w-4" />{" "}<Tr s={"Dar acceso"} /></Link>
           <Link href="/panel/solicitudes/dar/sesion" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
             <Gift className="h-4 w-4" />{" "}<Tr s={"Dar una plaza en un círculo"} /></Link>
+          <Link href="/panel/clientes/papelera" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink" title={t("Lo que has descartado o borrado, para recuperarlo")}>
+            <Trash2 className="h-4 w-4" />{" "}<Tr s={"Papelera"} />{inTrash > 0 && <span className="rounded-full bg-line px-2 py-0.5 text-xs font-semibold">{inTrash}</span>}</Link>
         </div>
 
-        <section className="min-w-0 lg:col-start-1 lg:row-start-1" aria-label={t("Solicitudes")}>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <section aria-label={t("Solicitudes")}>
           <h2 className="mb-4 flex items-center gap-2.5 font-serif text-[1.5rem] font-semibold leading-tight">
             <span className="panel-emblem h-10 w-10">
               <Inbox className="h-5 w-5" />
@@ -68,6 +79,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <NewRequests people={people} creatorId={creator.id} tz={tz} />
           )}
         </section>
+        <Messages creatorId={creator.id} back={HERE} />
+        </div>
       </div>
 
       <PeopleList creatorId={creator.id} tz={tz} q={sp.q?.trim() || ""} az={sp.orden === "az"} page={Math.max(1, Number(sp.p) || 1)} label={t(label)} />

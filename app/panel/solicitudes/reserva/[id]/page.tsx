@@ -65,7 +65,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p className="text-sm text-muted"><Tr s={b.product.emoji} /> {b.product.title}</p>
           <h1 className="display mt-1 text-[2.2rem] leading-tight">{name}</h1>
         </div>
-        <DeleteButton action={deleteBookingAction} id={b.id} fields={{ back: `/panel/clientes/${b.customer.id}` }} variant="button" label={t("Borrar la reserva")} message={`¿Borrar la reserva de ${name} en «${b.product.title}»? Se borra también su venta y su plaza vuelve a quedar libre. No se le envía nada. No se puede deshacer.`} />
+        <DeleteButton action={deleteBookingAction} id={b.id} fields={{ back: `/panel/clientes/${b.customer.id}` }} variant="button" label={t("Borrar la reserva")} message={`¿Borrar la reserva de ${name} en «${b.product.title}»? Se borra también su venta y su plaza vuelve a quedar libre. No se le envía nada. Va a la Papelera de Personas, por si te equivocas.`} />
       </div>
 
       <section className="card p-5">

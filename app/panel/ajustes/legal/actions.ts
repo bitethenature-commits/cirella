@@ -27,6 +27,7 @@ const identitySchema = z.object({
   legalEmail: z.string().trim().toLowerCase().email("Email no válido"),
   legalRegistry: z.string().trim().max(300, "Los datos registrales son demasiado largos").optional(),
   legalRepresentative: z.string().trim().max(120, "El nombre de quien representa a la empresa es demasiado largo").optional(),
+  legalEuRep: z.string().trim().max(300, "Los datos del representante en la UE son demasiado largos").optional(),
 });
 
 /** Valida la identidad legal de un formulario (panel u onboarding) y la guarda en la creadora. */
@@ -58,6 +59,7 @@ export async function saveLegalIdentity(form: FormData): Promise<Result> {
       legalRegistry: d.legalRegistry || null,
       // Solo las empresas tienen representante: en una persona física se borra.
       legalRepresentative: d.legalEntityType === "COMPANY" ? d.legalRepresentative || null : null,
+      legalEuRep: d.legalEuRep || null,
     },
   });
   revalidatePath("/panel", "layout");
