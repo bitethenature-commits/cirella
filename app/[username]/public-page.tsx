@@ -59,7 +59,7 @@ export async function creatorPageMetadata(username: string, opts: { root?: boole
     // En la raíz no aplican el favicon ni la imagen para redes de /[username]: se apuntan a mano
     // (son las mismas rutas generadas de la dueña).
     const image = { url: `/${creator.username}/opengraph-image`, width: 1200, height: 630, alt: config.displayName };
-    metadata.icons = { icon: [{ url: `/${creator.username}/icon`, type: "image/png", sizes: "64x64" }] };
+    metadata.icons = { icon: [{ url: `/${creator.username}/icon`, type: "image/png", sizes: "64x64" }], apple: [{ url: "/assets/brand/apple-icon.png", sizes: "180x180" }] };
     metadata.openGraph = { ...metadata.openGraph, images: [image] };
     metadata.twitter = { ...metadata.twitter, images: [image.url] };
   }

@@ -3203,4 +3203,5 @@ export const PANEL: DictEntries = {
   "Este dato no puede quedar vacío": { de: "Diese Angabe darf nicht leer sein", en: "This detail can't be left empty" },
   "Texto no válido": { de: "Ungültiger Text", en: "Invalid text" },
   "Dato no válido": { de: "Ungültige Angabe", en: "Invalid detail" },
+  "La imagen para redes (Open Graph) y el favicon son tu logo.": { de: "Das Bild für soziale Netzwerke (Open Graph) und das Favicon sind dein Logo.", en: "The social media image (Open Graph) and the favicon are your logo." },
 };

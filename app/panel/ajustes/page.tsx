@@ -155,7 +155,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div>
           <label className="field-label"><Tr s={"Descripción"} /></label>
           <textarea name="seoDescription" defaultValue={creator.seoDescription ?? ""} maxLength={160} rows={2} className="input" placeholder={t("Una frase que resuma lo que ofreces.")} />
-          <p className="field-hint"><Tr s={"La imagen para redes (Open Graph) y el favicon se generan automáticamente con tu diseño."} /></p>
+          <p className="field-hint">{personal ? <Tr s={"La imagen para redes (Open Graph) y el favicon son tu logo."} /> : <Tr s={"La imagen para redes (Open Graph) y el favicon se generan automáticamente con tu diseño."} />}</p>
         </div>
         <SubmitButton pendingLabel={t("Guardando…")}><Tr s={"Guardar"} /></SubmitButton>
       </form>
