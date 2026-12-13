@@ -404,6 +404,11 @@ export const RETREAT_DEFAULTS: NonNullable<PageConfig["retreat"]> = {
   image: null,
 };
 
+/** La web personal que nunca ha tenido banner del retiro: el de serie (sin guardarlo; quitado = null, no vuelve). */
+export function withRetreat(cfg: PageConfig, personal: boolean): PageConfig {
+  return personal && cfg.retreat === undefined ? { ...cfg, retreat: { ...RETREAT_DEFAULTS } } : cfg;
+}
+
 /** Lo que trae de serie la portada de una web personal nueva (todo editable en Mi página). */
 export function personalHomeDefaults(displayName: string): Pick<PageConfig, "bubbles" | "about" | "readings"> {
   const first = displayName.trim().split(/\s+/)[0] || "";

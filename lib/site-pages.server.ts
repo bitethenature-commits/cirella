@@ -60,7 +60,25 @@ export const getPublicSitePage = cache(async (username: string, slug: string) =>
     where: { slug, status: "PUBLISHED", creator: { username: username.toLowerCase() } },
     select: { id: true, slug: true, title: true, published: true, publishedAt: true, updatedAt: true },
   });
-  if (!page?.published) return null;
+  if (!page?.published) {
+    // El retiro de la web personal aún sin crear (nadie ha abierto Mi página): se crea ahora, como la del banner.
+    if (slug !== RETREAT_SLUG || !isPersonalMode() || ownerUsername() !== username.toLowerCase()) return null;
+    const owner = await prisma.creator.findUnique({ where: { username: username.toLowerCase() }, select: { id: true } });
+    if (!owner) return null;
+    const exists = await prisma.sitePage.findFirst({ where: { creatorId: owner.id, slug }, select: { id: true } });
+    if (exists) return null;
+    await ensureRetreatPage(owner.id);
+    const made = await prisma.sitePage.findFirst({
+      where: { creatorId: owner.id, slug, status: "PUBLISHED" },
+      select: { id: true, slug: true, title: true, published: true, publishedAt: true, updatedAt: true },
+    });
+    if (!made?.published) return null;
+    return sitePageResult(username, made);
+  }
+  return sitePageResult(username, page);
+});
+
+async function sitePageResult(username: string, page: { id: string; slug: string; title: string; published: unknown; publishedAt: Date | null; updatedAt: Date }) {
   const data = await getPublicCreator(username);
   if (!data?.creator.published) return null;
   const path = sitePagePath(data.creator.username, page.slug, data.personal);
@@ -68,7 +86,7 @@ export const getPublicSitePage = cache(async (username: string, slug: string) =>
   const tx = await getContentTranslator(data.creator.id, await getLocale());
   const content = mapTexts(readSitePageContent(page.published, page.title), tx);
   return { data, page, content, path, url: `${appUrl()}${path}` };
-});
+}
 
 // ── Panel ──
 

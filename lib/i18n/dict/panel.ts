@@ -3238,4 +3238,5 @@ export const PANEL: DictEntries = {
   "No hay banner del retiro: toca aquí para ponerlo.": { de: "Kein Retreat-Banner: Tippe hier, um es hinzuzufügen.", en: "No retreat banner: tap here to add it." },
   "Frase corta": { de: "Kurzer Satz", en: "Short sentence" },
   "Ver el retiro": { de: "Retreat ansehen", en: "See the retreat" },
+  "Cambiar foto de fondo": { de: "Hintergrundfoto ändern", en: "Change background photo" },
 };

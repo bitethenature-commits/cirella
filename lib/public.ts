@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "./db";
 import { expiryLabel, readCodePhotos, readCodeRecommendations, visibleCodeWhere } from "./discount-codes";
-import { readPageConfig } from "./page-config";
+import { readPageConfig, withRetreat } from "./page-config";
 import { planFeatures, type PlanFeatures } from "./plans";
 import { POSTS_ON_PAGE, POSTS_PER_PAGE, postDateBadge, postExcerpt, publicPostWhere, readPostMedia } from "./posts";
 import { publicPortalItem, type PublicPortalItem } from "./portal-rules";
@@ -53,7 +53,9 @@ export const getPublicCreator = cache(async (username: string, draft = false) =>
   // borrador (Canva y vistas previas del panel) va siempre tal cual.
   const locale = draft ? "es" : await getLocale();
   const tx = draft ? (s: string) => s : await getContentTranslator(creator.id, locale);
-  const config = draft ? readPageConfig(raw, creator.displayName) : localizeConfig(readPageConfig(raw, creator.displayName), locale, tx);
+  // Con el banner del retiro de serie si nunca lo ha tenido (web personal).
+  const base = withRetreat(readPageConfig(raw, creator.displayName), personal);
+  const config = draft ? base : localizeConfig(base, locale, tx);
   const now = new Date();
   const [rows, postRows, postCount, codeRows, settings, pageRows, portalRows] = await Promise.all([
     prisma.product.findMany({

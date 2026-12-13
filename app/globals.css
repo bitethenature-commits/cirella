@@ -1329,6 +1329,54 @@ html:has([data-canva]) [data-panel-top-right] { display: none; }
 .cp-include-text li + li { border-top: 1px solid color-mix(in oklab, var(--c-gold) 12%, transparent); }
 .cp-include-text strong, .cp-include-text b { font-weight: 500; color: var(--c-text); }
 
+/* El banner del retiro (portada, encima de los accesos): una franja fina con doble filete dorado como los paneles de
+   la web, la foto de fondo oscurecida y todo centrado; el nombre en cursiva fina y «Ver el retiro ✦» en texto. */
+.cp-retreat {
+  position: relative; isolation: isolate; overflow: hidden; display: block; text-align: center;
+  padding: 2.4rem 1.6rem 2.2rem; border-radius: 1.6rem; color: var(--c-text);
+  border: 1px solid color-mix(in oklab, var(--c-gold) 45%, transparent);
+  background: color-mix(in oklab, var(--c-bg) 86%, #000);
+  box-shadow: 0 40px 80px -55px rgb(0 0 0 / .8);
+  transition: border-color .5s ease;
+}
+@media (min-width: 768px) { .cp-retreat { padding: 2.6rem 3rem 2.4rem; } }
+.cp-retreat:hover { border-color: color-mix(in oklab, var(--c-gold) 70%, transparent); }
+.cp-retreat::before, .cp-retreat::after { content: "✦"; position: absolute; z-index: 2; font-size: .6rem; color: var(--c-gold); opacity: .7; }
+.cp-retreat::before { top: .85rem; left: 1.05rem; }
+.cp-retreat::after { bottom: .85rem; right: 1.05rem; }
+.cp-retreat-photo {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover;
+  opacity: .5; filter: saturate(.8); transform: scale(1.02); transition: transform 1.6s ease, opacity .6s ease;
+}
+.cp-retreat:hover .cp-retreat-photo { transform: scale(1.06); opacity: .58; }
+/* Un velo del color de la web: más oscuro en el centro, donde van las letras; un brillo dorado muy suave arriba. */
+.cp-retreat-veil {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(70% 60% at 50% 0%, color-mix(in oklab, var(--c-gold) 10%, transparent), transparent 70%),
+    radial-gradient(60% 75% at 50% 55%, color-mix(in oklab, var(--c-bg) 78%, transparent), color-mix(in oklab, var(--c-bg) 35%, transparent));
+}
+.cp-retreat-frame {
+  position: absolute; inset: 6px; z-index: 1; pointer-events: none; border-radius: calc(1.6rem - 6px);
+  border: 1px solid color-mix(in oklab, var(--c-gold) 20%, transparent);
+}
+.cp-retreat-eyebrow { font-size: .62rem; font-weight: 600; letter-spacing: .42em; text-transform: uppercase; color: var(--c-gold); padding-left: .42em; }
+.cp-retreat-title {
+  margin-top: .55rem; font-family: var(--font-display); font-style: italic; font-weight: 400;
+  font-size: 2.15rem; line-height: 1.05; letter-spacing: .01em; color: var(--c-text);
+}
+@media (min-width: 768px) { .cp-retreat-title { font-size: 2.8rem; } }
+.cp-retreat-rule { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 .8rem; font-size: .55rem; color: var(--c-gold); }
+.cp-retreat-rule > span { display: block; width: 2.6rem; height: 1px; background: linear-gradient(90deg, transparent, var(--c-gold)); }
+.cp-retreat-rule > span:last-child { background: linear-gradient(90deg, var(--c-gold), transparent); }
+.cp-retreat-text { max-width: 26rem; font-size: .92rem; font-weight: 300; line-height: 1.65; color: color-mix(in oklab, var(--c-text) 78%, transparent); }
+.cp-retreat-link {
+  margin-top: 1rem; display: inline-flex; align-items: center; gap: .45rem; padding-bottom: .2rem;
+  font-size: .72rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--c-gold);
+  border-bottom: 1px solid color-mix(in oklab, var(--c-gold) 35%, transparent); transition: border-color .3s ease, gap .3s ease;
+}
+.cp-retreat:hover .cp-retreat-link { border-color: var(--c-gold); gap: .7rem; }
+
 .cp-show-closed { padding: .9rem 1rem; text-align: center; border-radius: 999px; font-family: var(--font-display); font-style: italic; font-size: 1.15rem; color: var(--c-muted); border: 1px dashed color-mix(in oklab, var(--c-gold) 40%, transparent); }
 
 /* Tarjeta de lectura o sesión: entera clicable (a su ficha); el botón, por encima, al formulario. */

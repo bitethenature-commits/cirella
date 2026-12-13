@@ -7,7 +7,8 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { visibleMemberPostWhere } from "@/lib/community-rules";
 import { readCodePhotos, readCodeRecommendations, visibleCodeWhere } from "@/lib/discount-codes";
-import { readPageConfig } from "@/lib/page-config";
+import { readPageConfig, withRetreat } from "@/lib/page-config";
+import { isPersonalMode } from "@/lib/site-mode";
 import { GIFTS_SLUG, giftsContent, readSitePageContent } from "@/lib/site-pages";
 import type { Locale } from "./config";
 import { tr } from "./dict";
@@ -69,7 +70,7 @@ export async function collectCreatorTexts(creatorId: string): Promise<SourceText
   // La portada: la publicada y el borrador (así está traducido antes de publicarlo).
   for (const raw of [creator.pagePublished, creator.pageDraft]) {
     if (!raw) continue;
-    const cfg = readPageConfig(raw, creator.displayName);
+    const cfg = withRetreat(readPageConfig(raw, creator.displayName), isPersonalMode());
     for (const t of configSourceTexts(cfg)) add("Portada", t);
   }
   // Cómo sale en Google y al compartirla.

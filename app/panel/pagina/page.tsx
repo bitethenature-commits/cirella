@@ -9,7 +9,7 @@ import { appHost, appUrl } from "@/lib/env";
 import { creatorLegalHref } from "@/lib/legal";
 import { nextMoonCircles } from "@/lib/moon-circles";
 import { getPublishedOracleDecks } from "@/lib/oracle-decks";
-import { readPageConfig, RETREAT_DEFAULTS } from "@/lib/page-config";
+import { readPageConfig, withRetreat } from "@/lib/page-config";
 import { getPublicCreator } from "@/lib/public";
 import { isPersonalMode } from "@/lib/site-mode";
 import { COMMUNITY_SLUG, isFixedPageSlug, readSitePageContent, sitePagePath, sitePageState } from "@/lib/site-pages";
@@ -143,9 +143,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
   }
   const designPages = pages.map((p) => ({ title: p.title, slug: p.slug }));
   // El diseño de la web va en la portada (también el de cada página).
-  const draft = readPageConfig(creator.pageDraft, creator.displayName);
-  // El banner del retiro (web personal): si nunca lo ha tenido, entra en el borrador; en la web sale al publicar.
-  if (personal && draft.retreat === undefined) draft.retreat = { ...RETREAT_DEFAULTS };
+  // El banner del retiro (web personal): si nunca lo ha tenido, el de serie, como en la web.
+  const draft = withRetreat(readPageConfig(creator.pageDraft, creator.displayName), personal);
   const page = pagina ? pages.find((p) => p.slug === pagina) : undefined;
 
   if (page && data) {

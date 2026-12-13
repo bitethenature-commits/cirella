@@ -528,44 +528,51 @@ export function CreatorPageView(props: Props) {
         // Ya no es una sección: cada bloque va en su sitio entre las secciones (homeLayout, abajo).
         return null;
       case "retreat": {
-        // El banner del retiro: la foto ancha con el nombre encima (abajo a la izquierda, sobre una sombra) y su botón.
+        // El banner del retiro: una franja fina con doble filete dorado, la foto de fondo oscurecida y todo centrado.
         const r = config.retreat;
         if (!r || (!r.title && !edit)) return null;
         const href = r.url || "#";
         const photo = r.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={r.image} srcSet={imageSrcSet(r.image)} sizes="(min-width: 768px) 720px, 100vw" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
-        ) : (
-          // Sin foto: un cielo de noche con su dorado.
-          <span aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(120% 90% at 80% 10%, color-mix(in oklab, var(--c-gold) 38%, transparent), transparent 60%), linear-gradient(160deg, #1c1830, #0d0d0f)" }} />
-        );
+          <img src={r.image} srcSet={imageSrcSet(r.image)} sizes="(min-width: 768px) 720px, 100vw" alt="" aria-hidden loading="lazy" decoding="async" className="cp-retreat-photo" />
+        ) : null;
         return P(
           "retreat",
           <section key={key} id="retiro" className="mt-12" {...reveal}>
-            <a
-              href={safeHref(href)}
-              className="group relative block aspect-[4/5] overflow-hidden rounded-[var(--r-card)] text-white shadow-[0_24px_60px_-30px_rgba(0,0,0,.6)] sm:aspect-[16/9]"
-              {...(isExternal(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              {edit ? edit.image("retreat.image", <span className="absolute inset-0 block">{photo}</span>, { removable: true, className: "!absolute inset-0" }) : photo}
-              <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-              {/* Los textos, abajo: el centro queda libre (en Diseño, ahí sale «Cambiar foto»). */}
-              <span className={`absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-1.5 p-6 sm:p-9 ${edit ? "pointer-events-none [&_[contenteditable]]:pointer-events-auto [&_button]:pointer-events-auto" : ""}`}>
-                {(r.eyebrow || edit) && (
-                  <span className="text-[0.7rem] font-semibold uppercase tracking-[0.32em]" style={{ color: "var(--c-gold)" }}>
-                    {T("retreat.eyebrow", r.eyebrow, { placeholder: "Antetítulo" })}
-                  </span>
-                )}
-                <span className="cp-display text-[2.4rem] leading-[1] drop-shadow-[0_2px_12px_rgba(0,0,0,.45)] sm:text-[3.4rem]">{T("retreat.title", r.title, { placeholder: "Nombre del retiro" })}</span>
-                {(r.text || edit) && <span className="max-w-md text-[0.92rem] leading-relaxed text-white/85 sm:text-base">{T("retreat.text", r.text, { multiline: true, placeholder: "Frase corta" })}</span>}
+            <a href={safeHref(href)} className="cp-retreat group" {...(isExternal(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+              {photo}
+              <span aria-hidden className="cp-retreat-veil" />
+              <span aria-hidden className="cp-retreat-frame" />
+              <span className="relative z-10 flex flex-col items-center">
+                {(r.eyebrow || edit) && <span className="cp-retreat-eyebrow">{T("retreat.eyebrow", r.eyebrow, { placeholder: "Antetítulo" })}</span>}
+                <span className="cp-retreat-title">{T("retreat.title", r.title, { placeholder: "Nombre del retiro" })}</span>
+                <span aria-hidden className="cp-retreat-rule">
+                  <span />✦<span />
+                </span>
+                {(r.text || edit) && <span className="cp-retreat-text">{T("retreat.text", r.text, { multiline: true, placeholder: "Frase corta" })}</span>}
                 {(r.button || edit) && (
-                  <span className="mt-3 inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-[0.85rem] font-semibold backdrop-blur-sm transition group-hover:gap-3" style={{ borderColor: "color-mix(in oklab, var(--c-gold) 80%, transparent)", color: "var(--c-gold)", background: "rgba(0,0,0,.28)" }}>
-                    {T("retreat.button", r.button, { placeholder: "Ver el retiro" })} <ArrowRight className="h-4 w-4" />
+                  <span className="cp-retreat-link">
+                    {T("retreat.button", r.button, { placeholder: "Ver el retiro" })} <span aria-hidden>✦</span>
                   </span>
                 )}
               </span>
             </a>
-            {L("retreat.url", r.url)}
+            {edit && (
+              // En Diseño, la foto de fondo se cambia debajo (encima taparía los textos, que van en el centro).
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                {edit.image(
+                  "retreat.image",
+                  <span className="relative block h-20 w-36 overflow-hidden rounded-xl border" style={{ borderColor: "color-mix(in oklab, var(--c-gold) 40%, transparent)", background: "var(--c-surface)" }}>
+                    {r.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={r.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    )}
+                  </span>,
+                  { removable: true, label: r.image ? "Cambiar foto de fondo" : "Añadir foto de fondo" },
+                )}
+                {L("retreat.url", r.url)}
+              </div>
+            )}
           </section>,
         );
       }

@@ -208,4 +208,6 @@ export const SITE: DictEntries = {
   "Siembra desde la intuición: sueña, medita y escucha lo que te susurra el alma.": { de: "Säe aus der Intuition: Träume, meditiere und hör, was dir deine Seele zuflüstert.", en: "Sow from intuition: dream, meditate and listen to what your soul whispers." },
   "El velo se vuelve fino: entrégate, perdona y deja que todo se disuelva en amor.": { de: "Der Schleier wird dünn: Gib dich hin, vergib und lass alles in Liebe aufgehen.", en: "The veil grows thin: surrender, forgive and let everything dissolve into love." },
   "El velo se abre del todo: entrégate al cambio y deja que tu intuición marque el rumbo.": { de: "Der Schleier öffnet sich ganz: Gib dich dem Wandel hin und lass deine Intuition die Richtung bestimmen.", en: "The veil opens completely: surrender to change and let your intuition set the course." },
+  "Nuevo retiro": { de: "Neues Retreat", en: "New retreat" },
+  "Unos días para volver a ti. Plazas limitadas.": { de: "Ein paar Tage, um zu dir zurückzukehren. Begrenzte Plätze.", en: "A few days to come back to yourself. Limited places." },
 };
