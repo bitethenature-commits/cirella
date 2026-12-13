@@ -421,7 +421,7 @@ export function acceptedLegalDocs(
   kind: LegalKind,
   paymentKeys: readonly string[] = [],
 ): CreatorLegalDocs {
-  if (kind === "personal") return { terms: PERSONAL_TERMS_TEXT, refunds: "", privacy: currentPersonalPrivacy(c) };
+  if (kind === "personal") return { terms: c.legalTerms ?? PERSONAL_TERMS_TEXT, refunds: "", privacy: currentPersonalPrivacy(c) };
   if (kind === "personal-sales") return currentPersonalSalesDocs(c, paymentKeys);
   return currentLegalDocs(c, platformName);
 }
@@ -444,6 +444,98 @@ export type LegalTextBlock = { kind: "heading"; text: string } | { kind: "paragr
  * Trocea un texto legal en apartados («## »), viñetas («• ») y párrafos (líneas seguidas; una
  * línea en blanco los separa). Lo pinta components/legal-text.tsx, siempre como texto (nunca HTML).
  */
+/**
+ * Un trozo de un texto legal con las líneas de donde sale (start incluida, end no), para escribir encima en
+ * Mi página › Aviso legal: un apartado, un párrafo (sus líneas seguidas) o una viñeta. Trocea igual que parseLegalText.
+ */
+export type LegalSourceBlock = { kind: "heading" | "paragraph" | "item"; text: string; start: number; end: number };
+
+export function legalSourceBlocks(text: string): LegalSourceBlock[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const out: LegalSourceBlock[] = [];
+  let para: { start: number; parts: string[] } | null = null;
+  const flush = (i: number) => {
+    if (para) out.push({ kind: "paragraph", text: para.parts.join(" "), start: para.start, end: i });
+    para = null;
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) flush(i);
+    else if (line.startsWith("## ")) {
+      flush(i);
+      out.push({ kind: "heading", text: line.slice(3).trim(), start: i, end: i + 1 });
+    } else if (line.startsWith("•")) {
+      flush(i);
+      out.push({ kind: "item", text: line.replace(/^•\s*/, ""), start: i, end: i + 1 });
+    } else {
+      if (!para) para = { start: i, parts: [] };
+      para.parts.push(line);
+    }
+  });
+  flush(lines.length);
+  return out;
+}
+
+const sameText = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+
+/**
+ * Cambia un trozo de un texto legal por lo escrito encima. Se busca por lo que decía (`orig`; si sale más de una vez,
+ * el más cercano a `near`, su posición en la página): así no importa que otro trozo haya cambiado antes. Lo escrito:
+ *   · vacío → el trozo se quita;
+ *   · en un apartado, la primera línea es el apartado y las demás, párrafos;
+ *   · en una viñeta, cada línea es una viñeta;
+ *   · en un párrafo, una línea en blanco empieza otro párrafo.
+ * Una línea que empieza por «## » es un apartado nuevo y una por «• », una viñeta. null = ya no está (se cambió antes).
+ */
+export function replaceLegalBlock(source: string, orig: string, value: string, near = 0): string | null {
+  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  const blocks = legalSourceBlocks(source);
+  const found = blocks
+    .map((b, i) => ({ b, i }))
+    .filter(({ b }) => sameText(b.text, orig))
+    .sort((x, y) => Math.abs(x.i - near) - Math.abs(y.i - near))[0];
+  if (!found) return null;
+  const { b } = found;
+  const typed = value.replace(/\r\n/g, "\n").replace(/\u00a0/g, " ").trim();
+  let next: string[] = [];
+  if (typed) {
+    const rows = typed.split("\n").map((l) => l.trim());
+    if (b.kind === "heading") {
+      const [first, ...rest] = rows;
+      next = [/^(## |•)/.test(first) ? first : `## ${first}`, ...paragraphs(rest)];
+    } else if (b.kind === "item") {
+      next = rows.filter(Boolean).map((l) => (/^(## |•)/.test(l) ? l.replace(/^•\s*/, "• ") : `• ${l}`));
+    } else {
+      next = paragraphs(rows);
+    }
+  }
+  // Un párrafo nuevo al final no se junta con el que venía detrás (p. ej. tras un apartado con texto debajo).
+  const after = lines[b.end]?.trim() ?? "";
+  const mark = /^(## |•)/;
+  if (next.length && after && !mark.test(after) && !mark.test(next[next.length - 1])) next.push("");
+  const out = [...lines.slice(0, b.start), ...next, ...lines.slice(b.end)].join("\n");
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Líneas escritas → párrafos separados por una línea en blanco (los apartados y las viñetas, en su línea). */
+function paragraphs(rows: string[]): string[] {
+  const out: string[] = [];
+  let cur: string[] = [];
+  const flush = () => {
+    if (cur.length) out.push("", cur.join(" "));
+    cur = [];
+  };
+  for (const r of rows) {
+    if (!r) flush();
+    else if (/^(## |•)/.test(r)) {
+      flush();
+      out.push(r.startsWith("•") ? r.replace(/^•\s*/, "• ") : r);
+    } else cur.push(r);
+  }
+  flush();
+  return out[0] === "" ? out.slice(1) : out;
+}
+
 export function parseLegalText(text: string): LegalTextBlock[] {
   const blocks: LegalTextBlock[] = [];
   let paragraph: string[] = [];

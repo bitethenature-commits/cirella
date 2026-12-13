@@ -142,6 +142,15 @@ export function formatLegalAddress(c: Partial<LegalIdentity>): string {
   return country ? `${line}${line ? " " : ""}(${country})` : line;
 }
 
+/** Quién recibe un desistimiento: su nombre, su dirección y su email (el hueco {titular} de los textos legales). */
+export function legalTitularLine(c: Partial<LegalIdentity>): string {
+  return [c.legalName, formatLegalAddress(c), c.legalEmail].map((x) => x?.trim()).filter(Boolean).join(", ");
+}
+/** {titular} si aún no hay datos. */
+export const LEGAL_TITULAR_FALLBACK = "la titular indicada en el aviso legal";
+/** Lo que se ve en un dato vacío del aviso legal mientras se escribe encima (no cuenta como escrito). */
+export const LEGAL_EMPTY_MARKS = ["Pendiente de completar", "Vacío: no sale en tu web"];
+
 /** Cómo se llama su número fiscal: NIF o CIF en España, EIN en EE. UU. y, en el resto, «Identificación fiscal». */
 export function taxIdLabel(entityType: string | undefined, country?: string | null) {
   if (country && country !== "ES") return country === "US" ? "EIN" : "Identificación fiscal";

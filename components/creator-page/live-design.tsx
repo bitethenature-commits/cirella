@@ -23,8 +23,11 @@ export type LiveDesignMessage = {
   /** La página llena la pantalla bajo las pestañas del panel: su cabecera baja hasta debajo de ellas. */
   underTabs?: boolean;
 };
-/** Lo que manda la página al cambiar un texto escrito encima: su marca («t:…» o «c:…»), lo escrito y sus huecos. */
-export type LiveTextMessage = { type: "cirella:text"; target: string; value: string; vars?: Record<string, string | number> };
+/**
+ * Lo que manda la página al cambiar un texto escrito encima: su marca («t:…», «c:…», «l:…» un trozo de un texto legal,
+ * «i:…» un dato del aviso legal), lo escrito, sus huecos y, en los legales, lo que decía antes (para encontrarlo).
+ */
+export type LiveTextMessage = { type: "cirella:text"; target: string; value: string; vars?: Record<string, string | number>; orig?: string };
 /** Lo que manda la página al tocar una tarjeta, un panel o un botón: su dirección (lib/pieces.ts), qué es y su texto. */
 /** Se ha tocado la foto o el icono de un producto (Mi página): el editor abre su ventanita para cambiarlo. */
 export type LiveMediaMessage = { type: "cirella:media"; target: string; label: string };

@@ -5,6 +5,7 @@ import type { LiveTextMessage } from "@/components/creator-page/live-design";
 import type { PageConfig } from "@/lib/page-config";
 import { isSiteTextKey, unfillText, withSiteText, type SiteTexts } from "@/lib/site-texts";
 import { savePageText, saveSiteTexts } from "./actions";
+import { saveLegalBlock, saveLegalField, toggleLegalEntity } from "../ajustes/legal/inline-actions";
 import { BarButton, CanvaBar, CanvaShell, oneAtATime, type SaveState } from "./canva-ui";
 import { DesignLive, DesignSheet, useDesignPanel, useSavedDesign, designNote } from "./design-side";
 import { PagesMenu } from "./pages-menu";
@@ -74,10 +75,23 @@ export function BuiltinCanva({
   const media = useProductMedia(() => setReload((n) => n + 1));
   const liveSrc = shown && reload ? (([p, h]) => `${p}${p.includes("?") ? "&" : "?"}v=${reload}${h ? `#${h}` : ""}`)(shown.split("#")) : shown;
 
-  /** Lo escrito encima de la página: un texto fijo de la web o uno de la portada. Se publica al momento. */
+  /** Guarda y, si hace falta (cambió el orden de la página legal o un dato que sale en otro sitio), vuelve a cargarla. */
+  const save = useCallback(async (run: () => Promise<{ ok: true; reload?: boolean } | { ok: false; error: string; reload?: boolean }>) => {
+    setState({ kind: "saving" });
+    const r = await oneAtATime(run).catch(() => ({ ok: false as const, error: "sin conexión", reload: false }));
+    setState(r.ok ? { kind: "ok" } : { kind: "error", error: r.error });
+    if (r.reload) setReload((n) => n + 1);
+  }, []);
+
+  /**
+   * Lo escrito encima de la página: un texto fijo de la web, uno de la portada o, en el aviso legal, un trozo de sus
+   * textos («l:») o uno de sus datos («i:»). Se publica al momento.
+   */
   const onText = useCallback(
-    async ({ target, value, vars }: Omit<LiveTextMessage, "type">) => {
+    async ({ target, value, vars, orig }: Omit<LiveTextMessage, "type">) => {
       const [kind, key] = [target.slice(0, 2), target.slice(2)];
+      if (kind === "l:") return save(() => saveLegalBlock(key, orig ?? "", value));
+      if (kind === "i:") return save(() => saveLegalField(key, value));
       let run: (() => Promise<{ ok: true } | { ok: false; error: string }>) | null = null;
       if (kind === "t:" && isSiteTextKey(key)) {
         const next = withSiteText(texts, key, vars ? unfillText(value, vars) : value);
@@ -91,7 +105,12 @@ export function BuiltinCanva({
       const r = await oneAtATime(run).catch(() => ({ ok: false as const, error: "sin conexión" }));
       setState(r.ok ? { kind: "ok" } : { kind: "error", error: r.error });
     },
-    [texts],
+    [texts, save],
+  );
+  // Tocar una foto o un icono: su ventanita; en el aviso legal, «cambiar a empresa / a persona física».
+  const onMedia = useCallback(
+    (m: { target: string; label: string }) => (m.target === "legal:entity" ? void save(toggleLegalEntity) : media.open(m)),
+    [save, media],
   );
 
   return (
@@ -100,7 +119,7 @@ export function BuiltinCanva({
       side={media.sheet ?? (panel.open && <DesignSheet panel={panel} cfg={design} setCfg={setDesign} label={t(label)} pages={designPages} allowCustom={allowCustom} canPick />)}
       live={
         shown ? (
-          <DesignLive panel={panel} cfg={design} src={liveSrc ?? shown} allowCustom={allowCustom} onText={onText} onMedia={media.open} underTabs={device === "pc"} />
+          <DesignLive panel={panel} cfg={design} src={liveSrc ?? shown} allowCustom={allowCustom} onText={onText} onMedia={onMedia} underTabs={device === "pc"} />
         ) : (
           <div className="grid h-full place-items-center px-6 text-center text-sm text-[#f2ecdf]/70">
             <p className="max-w-sm"><Tr s={empty ?? "Aún no hay nada que enseñar aquí."} /></p>

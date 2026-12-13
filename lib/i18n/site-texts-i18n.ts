@@ -85,6 +85,10 @@ export const SITE_TEXTS_DE: Record<SiteTextKey, string> = {
   "pg.legal.cookiesText":
     "Diese Website verwendet nur technisch notwendige Cookies – keine Werbe- oder Tracking-Cookies. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 TDDDG bzw. Art. 5 Abs. 3 der ePrivacy-Richtlinie). Besuche zählen wir gesammelt und anonym, ohne Cookies.",
   "pg.legal.otras": "Andere Websites",
+  "pg.legal.odr": "Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.",
+  "pg.legal.formTitle": "Widerrufsformular",
+  "pg.legal.formHint": "Du kannst es kopieren und per E-Mail senden. Die Verwendung ist nicht verpflichtend.",
+  "pg.legal.footer": "Diese Texte veröffentlicht die Inhaberin dieser Seite; sie ist dafür verantwortlich.",
   "pg.request.eyebrow": "Schreib mir",
   "pg.request.title": "Lass uns über deinen Weg sprechen",
   "pg.request.text": "Hier zahlst du nichts. Erzähl mir, was du suchst, und ich antworte dir selbst per E-Mail, um die Details zu klären.",
@@ -211,6 +215,10 @@ export const SITE_TEXTS_EN: Record<SiteTextKey, string> = {
   "pg.legal.cookiesText":
     "This website only uses technical cookies that it needs in order to work – no advertising or tracking cookies. That is why no consent is needed (Art. 5(3) of the ePrivacy Directive). Visits are counted in an aggregated, anonymous way, without cookies.",
   "pg.legal.otras": "Other websites",
+  "pg.legal.odr": "We are neither obliged nor willing to take part in dispute resolution proceedings before a consumer arbitration body.",
+  "pg.legal.formTitle": "Withdrawal form",
+  "pg.legal.formHint": "You can copy it and send it by email. Using it is not mandatory.",
+  "pg.legal.footer": "These texts are published by the owner of this page, who is responsible for them.",
   "pg.request.eyebrow": "Write to me",
   "pg.request.title": "Let's talk about your journey",
   "pg.request.text": "Nothing is paid here. Tell me what you're looking for and I'll reply personally by email to arrange the details.",

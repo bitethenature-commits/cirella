@@ -1,0 +1,3 @@
+ALTER TABLE "Creator" ADD COLUMN IF NOT EXISTS "legalWithdrawal" TEXT;
+ALTER TABLE "Creator" ADD COLUMN IF NOT EXISTS "legalCookies" TEXT;
+ALTER TABLE "Creator" ADD COLUMN IF NOT EXISTS "legalOthers" TEXT;

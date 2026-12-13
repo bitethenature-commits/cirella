@@ -5,12 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireCreator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { normalizeTaxId, SESSION_CHANGE_NOTICE_HOURS, validatePostalCode, validateTaxId } from "@/lib/legal";
-import { currentLegalKind } from "@/lib/commerce";
-import { renderCreatorLegalTemplates, renderPersonalPrivacy, renderPersonalSalesTemplates, type CreatorLegalDocs } from "@/lib/legal-templates";
-import { paymentProviderKeys } from "@/lib/payments";
-import { legalIdentityOf } from "@/lib/legal-snapshot";
-import { getSettings } from "@/lib/settings";
+import { normalizeTaxId, validatePostalCode, validateTaxId } from "@/lib/legal";
+import { isOwnLegalKey, OWN_LEGAL_FIELD, OWN_LEGAL_KEYS, ownLegalSources, type OwnLegalKey } from "@/lib/legal-own";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -74,43 +70,28 @@ export async function saveLegalIdentityForm(form: FormData) {
   back("ok", "Datos legales guardados");
 }
 
-const DOC_KEYS = ["terms", "refunds", "privacy"] as const satisfies readonly (keyof CreatorLegalDocs)[];
-const DOC_FIELD = { terms: "legalTerms", refunds: "legalRefunds", privacy: "legalPrivacy" } as const;
 const MAX_DOC_LENGTH = 20_000;
 
 /**
- * Guarda los textos legales. Un texto igual a la plantilla se guarda como null para que siga las
- * mejoras de la plantilla; «Restaurar plantilla» (reset=terms|refunds|privacy) vuelve a ella.
+ * Guarda los textos legales (lib/legal-own.ts). Un texto igual a la plantilla se guarda como null para que siga las
+ * mejoras de la plantilla; «Restaurar plantilla» (reset=<clave>) vuelve a ella.
  */
 export async function saveLegalDocs(form: FormData) {
-  const { creator } = await requireCreator();
-  const { platformName } = await getSettings();
-  // Plantillas de la web: la de la plataforma, la personal que cobra (sin plataforma) o, si no cobra,
-  // solo la privacidad personal (sin plataforma ni pagos aquí).
-  const kind = currentLegalKind();
-  const template =
-    kind === "personal-sales"
-      ? renderPersonalSalesTemplates({ displayName: creator.displayName, changeNoticeHours: SESSION_CHANGE_NOTICE_HOURS, paymentKeys: paymentProviderKeys() })
-      : renderCreatorLegalTemplates({
-          identity: legalIdentityOf(creator),
-          displayName: creator.displayName,
-          platformName,
-          changeNoticeHours: SESSION_CHANGE_NOTICE_HOURS,
-        });
-  if (kind === "personal") template.privacy = renderPersonalPrivacy({ displayName: creator.displayName });
+  const { creator: session } = await requireCreator();
+  const creator = await prisma.creator.findUniqueOrThrow({ where: { id: session.id } });
+  const { template } = await ownLegalSources(creator);
   const reset = String(form.get("reset") ?? "");
   if (reset) {
-    const key = DOC_KEYS.find((k) => k === reset);
-    if (!key) back("error", "Texto no válido");
-    await prisma.creator.update({ where: { id: creator.id }, data: { [DOC_FIELD[key!]]: null } });
+    if (!isOwnLegalKey(reset)) back("error", "Texto no válido");
+    await prisma.creator.update({ where: { id: creator.id }, data: { [OWN_LEGAL_FIELD[reset as OwnLegalKey]]: null } });
   } else {
-    const data: Partial<Record<(typeof DOC_FIELD)[keyof typeof DOC_FIELD], string | null>> = {};
-    for (const key of DOC_KEYS) {
+    const data: Partial<Record<(typeof OWN_LEGAL_FIELD)[OwnLegalKey], string | null>> = {};
+    for (const key of OWN_LEGAL_KEYS) {
       const value = form.get(key);
       if (typeof value !== "string") continue;
       const text = value.replace(/\r\n/g, "\n").trim();
       if (text.length > MAX_DOC_LENGTH) back("error", "Uno de los textos es demasiado largo (máximo 20.000 caracteres)");
-      data[DOC_FIELD[key]] = !text || text === template[key].trim() ? null : text;
+      data[OWN_LEGAL_FIELD[key]] = !text || text === template[key].trim() ? null : text;
     }
     await prisma.creator.update({ where: { id: creator.id }, data });
   }

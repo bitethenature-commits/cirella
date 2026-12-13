@@ -89,6 +89,10 @@ export const SITE_TEXTS = {
   "pg.legal.cookiesText":
     "Esta web solo usa cookies técnicas, necesarias para que funcione: ninguna de publicidad ni de seguimiento. Por eso no hace falta pedirte permiso (art. 5.3 de la Directiva sobre la privacidad electrónica). Las visitas se cuentan de forma agregada y anónima, sin cookies.",
   "pg.legal.otras": "Otras webs",
+  "pg.legal.odr": "No estamos obligadas ni dispuestas a participar en un procedimiento de resolución de litigios ante una entidad de conciliación de consumo.",
+  "pg.legal.formTitle": "Formulario de desistimiento",
+  "pg.legal.formHint": "Puedes copiarlo y enviarlo por email. No es obligatorio usarlo.",
+  "pg.legal.footer": "Estos textos los publica la titular de esta página y son responsabilidad suya.",
   // Otras páginas (Mi página › Otras páginas): la solicitud y su «Mensaje enviado», entrar y crear cuenta, el 404 y el error
   "pg.request.eyebrow": "Escríbeme",
   "pg.request.title": "Hablemos de tu camino",

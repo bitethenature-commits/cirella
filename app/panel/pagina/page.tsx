@@ -304,6 +304,7 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
         src={viewHref}
         viewHref={viewHref}
         manage={MANAGE[web ? web.key : "legal"] ?? null}
+        hint={legal ? "Escribe encima de cualquier texto o dato: se publica al momento. Un apartado nuevo empieza con «## » y una viñeta con «• »; para quitar un párrafo, bórralo entero. Para volver a la plantilla:" : undefined}
         menu={menu}
         personal={personal}
         design={draft}

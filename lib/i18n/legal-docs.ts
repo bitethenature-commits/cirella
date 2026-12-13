@@ -36,3 +36,32 @@ export function translateLegalDoc(text: string, locale: Locale, vars: Record<str
     })
     .join("\n");
 }
+
+/**
+ * Un texto legal que ha cambiado la dueña, en el idioma de la página: cada línea que sigue como en la plantilla, con
+ * el diccionario (su traducción revisada); las suyas, con `tx` (la IA, corregible en Traducciones).
+ */
+export function translateOwnLegalDoc(text: string, locale: Locale, vars: Record<string, string>, tx: (s: string) => string): string {
+  if (locale === "es" || !text) return text;
+  const whole = exactEntry(locale, text);
+  if (whole !== null) return whole;
+  return text
+    .split("\n")
+    .map((line) => {
+      if (!line.trim()) return line;
+      const known = translateLegalDoc(line, locale, vars);
+      if (known !== line) return known;
+      const m = line.match(/^(## |• ?)?([\s\S]*)$/);
+      return (m?.[1] ?? "") + tx(m?.[2] ?? line);
+    })
+    .join("\n");
+}
+
+/** Las líneas de un texto legal suyo que el diccionario no conoce: las que hay que traducir con la IA. */
+export function ownLegalLinesToTranslate(text: string | null | undefined): string[] {
+  if (!text) return [];
+  return text
+    .split("\n")
+    .map((line) => line.match(/^(## |• ?)?([\s\S]*)$/)?.[2]?.trim() ?? "")
+    .filter((body) => body && translateLegalDoc(body, "de") === body);
+}

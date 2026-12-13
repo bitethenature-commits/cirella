@@ -9,9 +9,7 @@ import { prisma } from "@/lib/db";
 import { creatorLegalHref, LEGAL_TEMPLATE_VERSION } from "@/lib/legal";
 import { legalIdentityOf } from "@/lib/legal-snapshot";
 import { currentLegalKind } from "@/lib/commerce";
-import { acceptedLegalDocs } from "@/lib/legal-templates";
-import { paymentProviderKeys } from "@/lib/payments";
-import { getSettings } from "@/lib/settings";
+import { ownLegalSources, OWN_LEGAL_FIELD, type OwnLegalKey } from "@/lib/legal-own";
 import { isPersonalMode } from "@/lib/site-mode";
 import { PageHeader } from "../../ui";
 import { saveLegalIdentityForm } from "./actions";
@@ -30,12 +28,20 @@ export default async function LegalSettingsPage({ searchParams }: { searchParams
   const { creator: session, user } = await requireCreator();
   const sp = await searchParams;
   // Se lee la fila actual: la de la sesión puede ser anterior al último guardado.
-  const [creator, { platformName }] = await Promise.all([prisma.creator.findUniqueOrThrow({ where: { id: session.id } }), getSettings()]);
+  const creator = await prisma.creator.findUniqueOrThrow({ where: { id: session.id } });
   // Modo personal sin cobros: aquí no se vende nada; solo aviso legal y privacidad (con su propia
   // plantilla). Si cobra, sus condiciones de venta (sin plataforma) además.
   const kind = currentLegalKind();
   const personal = isPersonalMode();
-  const docs = acceptedLegalDocs(creator, platformName, kind, paymentProviderKeys());
+  const { current } = await ownLegalSources(creator);
+  // Los textos que tiene su página legal, en su orden (los mismos que se escriben encima en Mi página › Aviso legal).
+  const only: OwnLegalKey[] =
+    kind === "personal"
+      ? ["terms", "withdrawal", "privacy", "cookies", "others"]
+      : kind === "personal-sales"
+        ? ["terms", "refunds", "withdrawal", "privacy", "cookies", "others"]
+        : ["terms", "refunds", "withdrawal", "privacy"];
+  const custom = Object.fromEntries(Object.entries(OWN_LEGAL_FIELD).map(([k, f]) => [k, creator[f] !== null])) as Record<OwnLegalKey, boolean>;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -66,10 +72,10 @@ export default async function LegalSettingsPage({ searchParams }: { searchParams
 
       <section className="card space-y-4 p-5 sm:p-6">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" /> {kind === "personal" ? t("Tu política de privacidad") : t("Tus condiciones y políticas")}</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" /> {t("Tus textos legales")}</h2>
           <p className="mt-1 text-sm text-muted">
             {kind === "personal"
-              ? t("Partimos de plantillas pensadas para clientas de la Unión Europea. Puedes adaptar la privacidad. Lo que escribas aquí es responsabilidad tuya.")
+              ? t("Partimos de plantillas pensadas para clientas de la Unión Europea. Puedes adaptarlas aquí o escribiendo encima en Mi página › Aviso legal. Lo que escribas es responsabilidad tuya.")
               : t("Partimos de plantillas pensadas para España. Puedes adaptarlas. Lo que escribas aquí es responsabilidad tuya.")}
           </p>
           <p role="note" className="mt-3 rounded-xl border border-gold bg-gold-soft px-3 py-2 text-sm text-ink">
@@ -79,11 +85,7 @@ export default async function LegalSettingsPage({ searchParams }: { searchParams
               : t(" (tu página legal enseña también las condiciones y devoluciones de lo que se paga en otra web: membresía mensual sin devolución, cursos y contenido digital sin desistimiento al empezar, y lecturas y sesiones con reembolso hasta 3 días antes)")}.
           </p>
         </div>
-        <LegalDocsEditor
-          docs={docs}
-          custom={{ terms: creator.legalTerms !== null, refunds: creator.legalRefunds !== null, privacy: creator.legalPrivacy !== null }}
-          only={kind === "personal" ? ["privacy"] : undefined}
-        />
+        <LegalDocsEditor docs={current} custom={custom} only={only} titles={kind === "personal" ? { terms: "Condiciones y devoluciones" } : {}} />
       </section>
     </div>
   );

@@ -310,6 +310,10 @@ model Creator {
   legalTerms      String?
   legalRefunds    String?
   legalPrivacy    String?
+  // Los de la web personal que antes eran fijos (se escriben encima en Mi página › Aviso legal); null = plantilla
+  legalWithdrawal String? // formulario de desistimiento
+  legalCookies    String? // lista de cookies
+  legalOthers     String? // «Otras webs» (enlaces y códigos de otras marcas)
   // Aceptación de los términos de Cirella (incluye el encargo de tratamiento, art. 28 RGPD)
   termsAcceptedAt DateTime?
   termsVersion    String?

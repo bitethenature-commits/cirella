@@ -72,8 +72,8 @@ export function LiveFrame({
         return;
       }
       if (data?.type === "cirella:text") {
-        const { target, value, vars } = data as LiveTextMessage;
-        if (typeof target === "string" && typeof value === "string") text.current?.({ target, value, vars });
+        const { target, value, vars, orig } = data as LiveTextMessage;
+        if (typeof target === "string" && typeof value === "string") text.current?.({ target, value, vars, orig: typeof orig === "string" ? orig : undefined });
         return;
       }
       if (data?.type !== "cirella:design-ready") return;

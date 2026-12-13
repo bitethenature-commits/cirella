@@ -1,4 +1,5 @@
 import "server-only";
+import { ownLegalLinesToTranslate } from "./legal-docs";
 import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -35,7 +36,7 @@ export type SourceText = { text: string; place: string };
 
 /** Todos sus textos de la web pública, con dónde salen (para la lista del panel). */
 export async function collectCreatorTexts(creatorId: string): Promise<SourceText[]> {
-  const creator = await prisma.creator.findUnique({ where: { id: creatorId }, select: { displayName: true, seoTitle: true, seoDescription: true, pageDraft: true, pagePublished: true, legalTerms: true, legalRefunds: true, legalPrivacy: true } });
+  const creator = await prisma.creator.findUnique({ where: { id: creatorId }, select: { displayName: true, seoTitle: true, seoDescription: true, pageDraft: true, pagePublished: true, legalTerms: true, legalRefunds: true, legalPrivacy: true, legalWithdrawal: true, legalCookies: true, legalOthers: true } });
   if (!creator) return [];
   const live = { creatorId, status: { not: "DRAFT" } };
   const [pages, products, posts, portal, codes, memberPosts, modules, lessons, parts, decks] = await Promise.all([
@@ -108,8 +109,8 @@ export async function collectCreatorTexts(creatorId: string): Promise<SourceText
     add(`Baraja · ${d.name}`, d.name, d.description);
     for (const c of d.cards) add(`Baraja · ${d.name}`, c.name, c.keyword, c.message, c.question, c.reversedMessage);
   }
-  // Sus textos legales propios (los de partida ya están traducidos en el diccionario).
-  add("Legal", creator.legalTerms, creator.legalRefunds, creator.legalPrivacy);
+  // Sus textos legales propios, línea a línea: solo las suyas (las de la plantilla ya están en el diccionario).
+  for (const doc of [creator.legalTerms, creator.legalRefunds, creator.legalPrivacy, creator.legalWithdrawal, creator.legalCookies, creator.legalOthers]) add("Legal", ...ownLegalLinesToTranslate(doc));
   return out;
 }
 

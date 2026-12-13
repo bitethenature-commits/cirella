@@ -109,19 +109,31 @@ export default function LiveDesignApply() {
         el.blur();
       }
     };
+    // Un dato vacío del aviso legal dice «Pendiente de completar»: al tocarlo se borra para escribir.
+    const onFocus = (e: FocusEvent) => {
+      const el = editable(e.target);
+      if (el?.dataset.editEmpty && typed(el) === el.dataset.editEmpty) el.innerText = "";
+    };
     const onBlur = (e: FocusEvent) => {
       const el = editable(e.target);
       if (!el) return;
       const value = typed(el);
+      if (!value && el.dataset.editEmpty && before.get(el) === el.dataset.editEmpty) {
+        el.innerText = el.dataset.editEmpty;
+        return;
+      }
       if (value === before.get(el)) return;
       before.set(el, value);
+      // Lo que decía (los textos legales se buscan por él) y, desde ahora, lo nuevo.
+      const orig = el.dataset.editOrig;
+      if (orig !== undefined) el.dataset.editOrig = value;
       let vars: LiveTextMessage["vars"];
       try {
         vars = el.dataset.editVars ? JSON.parse(el.dataset.editVars) : undefined;
       } catch {
         vars = undefined;
       }
-      const msg: LiveTextMessage = { type: "cirella:text", target: el.dataset.edit ?? "", value, vars };
+      const msg: LiveTextMessage = { type: "cirella:text", target: el.dataset.edit ?? "", value, vars, orig };
       window.parent.postMessage(msg, window.location.origin);
     };
 
@@ -242,6 +254,7 @@ export default function LiveDesignApply() {
     document.addEventListener("submit", stopSubmit, true);
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("focusout", onBlur, true);
+    document.addEventListener("focusin", onFocus, true);
     window.addEventListener("message", onMessage);
     // Ya está lista: que el editor mande el diseño.
     window.parent.postMessage({ type: "cirella:design-ready" }, window.location.origin);
@@ -254,6 +267,7 @@ export default function LiveDesignApply() {
       document.removeEventListener("submit", stopSubmit, true);
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusout", onBlur, true);
+      document.removeEventListener("focusin", onFocus, true);
       window.removeEventListener("message", onMessage);
       pickStyle.remove();
       piecesStyle.remove();
