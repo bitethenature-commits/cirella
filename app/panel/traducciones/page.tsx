@@ -98,7 +98,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
         <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-gold/50 bg-gold/10 px-4 py-3.5 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
           <p>
-            <strong><Tr s={"Falta la clave de Claude."} /></strong>{" "}<Tr s={"Para traducir hace falta poner"} />{" "}<code>ANTHROPIC_API_KEY</code>{" "}<Tr s={"en el archivo"} />{" "}<code>.env</code>{" "}<Tr s={"del servidor y reiniciarlo. Mientras tanto, en alemán e inglés tus textos salen tal como los escribiste."} /></p>
+            <strong><Tr s={"Falta la clave de DeepL."} /></strong>{" "}<Tr s={"Para traducir gratis, crea una cuenta en «DeepL API Free» (deepl.com, 500.000 caracteres al mes sin pagar) y pon su clave como"} />{" "}<code>DEEPL_API_KEY</code>{" "}<Tr s={"en las variables del hosting. Mientras tanto, en alemán e inglés tus textos salen tal como los escribiste."} /></p>
         </div>
       )}
 

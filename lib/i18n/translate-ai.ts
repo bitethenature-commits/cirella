@@ -1,13 +1,16 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { DeeplError, deeplKey, deeplTranslateBatch } from "./translate-deepl";
 
 /**
- * Traduce sus textos con Claude: le llega una lista y devuelve, para cada uno, en qué idioma está escrito y cómo
- * queda en alemán, inglés y español. Sin clave de la API (ANTHROPIC_API_KEY en el .env) no hace nada.
+ * Traduce sus textos: le llega una lista y devuelve, para cada uno, en qué idioma está escrito y cómo queda en
+ * alemán, inglés y español. Con DeepL (DEEPL_API_KEY, el plan gratis basta: lib/i18n/translate-deepl.ts) o, si
+ * no hay, con Claude (ANTHROPIC_API_KEY). Sin ninguna de las dos claves no hace nada.
  */
 
-export const translationEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+const claudeKey = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+export const translationEnabled = () => Boolean(deeplKey()) || claudeKey();
 
 const MODEL = "claude-opus-5-5";
 
@@ -58,9 +61,17 @@ const JSON_SCHEMA = {
 let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic());
 
-/** Traduce una tanda de textos. Lanza un error si la API falla o la respuesta no vale. */
-export async function translateBatch(texts: { id: string; text: string }[], note?: string): Promise<TranslatedItem[]> {
+/**
+ * Traduce una tanda de textos. Lanza un error si la API falla o la respuesta no vale. `note`: indicación para
+ * Claude; `context`: texto de alrededor para DeepL (los dos, para los subtítulos de un vídeo).
+ */
+export async function translateBatch(texts: { id: string; text: string }[], note?: string, context?: string): Promise<TranslatedItem[]> {
   if (!texts.length) return [];
+  if (deeplKey()) return deeplTranslateBatch(texts, context);
+  return claudeTranslateBatch(texts, note);
+}
+
+async function claudeTranslateBatch(texts: { id: string; text: string }[], note?: string): Promise<TranslatedItem[]> {
   const stream = getClient().beta.messages.stream({
     model: MODEL,
     max_tokens: 64000,
@@ -80,8 +91,14 @@ export async function translateBatch(texts: { id: string; text: string }[], note
   return parsed.data.items;
 }
 
+/** ¿Hay que dejar de traducir por ahora? (clave mala o, en DeepL, el cupo gratis del mes agotado). */
+export function translationStops(e: unknown): boolean {
+  return (e instanceof DeeplError && e.stop) || e instanceof Anthropic.AuthenticationError;
+}
+
 /** Un mensaje corto y entendible para el panel cuando algo falla. */
 export function translationError(e: unknown): string {
+  if (e instanceof DeeplError) return e.message;
   if (e instanceof Anthropic.AuthenticationError) return "La clave de la API de Claude no es válida.";
   if (e instanceof Anthropic.RateLimitError) return "Demasiadas traducciones a la vez: se reintentará.";
   if (e instanceof Anthropic.APIError) return `La API de Claude ha fallado (${e.status ?? "sin respuesta"}).`;

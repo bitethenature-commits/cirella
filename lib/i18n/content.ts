@@ -15,14 +15,14 @@ import { tr } from "./dict";
 import { getLocale } from "./server";
 import { isHumanText, walkTexts } from "./content-walk";
 import { configSourceTexts } from "./localize-config";
-import { translateBatch, translationEnabled, translationError } from "./translate-ai";
+import { translateBatch, translationEnabled, translationError, translationStops } from "./translate-ai";
 
 /**
  * Sus textos de la web en los tres idiomas (tabla TextTranslation): uno por texto distinto, tal cual lo escribió y
  * en el idioma que sea. Cómo funciona:
  *   · recoger (collectCreatorTexts): todo lo suyo que se ve en la web pública — portada y páginas del Canva,
  *     productos, actualidades, portal, ofertas y códigos;
- *   · traducir (syncTranslations): lo nuevo se apunta y Claude lo traduce en segundo plano (al guardar algo en el
+ *   · traducir (syncTranslations): lo nuevo se apunta y DeepL (o Claude) lo traduce en segundo plano (al guardar algo en el
  *     panel, o al verse en la web un texto que aún no tiene traducción);
  *   · enseñar (getContentTranslator): al pintar la web, cada texto se cambia por el de su idioma. Lo que ella
  *     corrigió a mano manda; si cambia el texto original, es otro texto y se traduce de nuevo.
@@ -188,6 +188,13 @@ export async function translatePending(creatorId: string): Promise<{ done: numbe
       }
     } catch (e) {
       const error = translationError(e);
+      // Clave mala o cupo del mes agotado: esta tanda y las que quedan vuelven a la cola (sin contar como intento).
+      if (translationStops(e)) {
+        const left = batches.slice(batches.indexOf(batch)).flat().map((r) => r.id);
+        failed += left.length;
+        await prisma.textTranslation.updateMany({ where: { id: { in: left } }, data: { status: "PENDING", error } });
+        break;
+      }
       failed += batch.length;
       await prisma.textTranslation.updateMany({ where: { id: { in: batch.map((r) => r.id) } }, data: { status: "FAILED", error, tries: { increment: 1 } } });
       // Sin clave válida no tiene sentido seguir: lo demás vuelve a quedar pendiente.

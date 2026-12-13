@@ -71,13 +71,13 @@ export default async function CaptionsPage({ searchParams }: { searchParams: Pro
         <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-gold/50 bg-gold/10 px-4 py-3.5 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
           <p>
-            <strong><Tr s={"Falta la clave de Claude."} /></strong>{" "}<Tr s={"Sin"} />{" "}<code>ANTHROPIC_API_KEY</code>{" "}<Tr s={"los subtítulos salen solo en el idioma en que hablas, sin traducir."} />
+            <strong><Tr s={"Falta la clave de DeepL."} /></strong>{" "}<Tr s={"Sin"} />{" "}<code>DEEPL_API_KEY</code>{" "}<Tr s={"los subtítulos salen solo en el idioma en que hablas, sin traducir."} />
           </p>
         </div>
       )}
 
       <p className="mb-6 text-sm text-muted">
-        <Tr s={"Una IA escucha cada vídeo y escribe lo que dices, y Claude lo traduce a los otros dos idiomas. Los vídeos nuevos los hace solos al subirlos. En los que ya tenías, pulsa «Crear subtítulos». Quien ve un vídeo con la web en otro idioma los ve encendidos en el suyo, y cualquiera los puede encender o apagar en el reproductor."} />
+        <Tr s={"Una IA escucha cada vídeo y escribe lo que dices, y DeepL lo traduce a los otros dos idiomas. Los vídeos nuevos los hace solos al subirlos. En los que ya tenías, pulsa «Crear subtítulos». Quien ve un vídeo con la web en otro idioma los ve encendidos en el suyo, y cualquiera los puede encender o apagar en el reproductor."} />
       </p>
 
       {videos.length === 0 ? (

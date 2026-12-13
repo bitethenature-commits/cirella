@@ -18,7 +18,7 @@ import { privateKey, storage } from "./storage";
  *   1. PENDING: el cron manda a AssemblyAI (servidores en la UE) un enlace temporal al vídeo;
  *   2. SENT: espera a que lo transcriba; con las palabras y sus tiempos hace los subtítulos
  *      (lib/captions-rules.ts → buildCues) y borra la transcripción de AssemblyAI;
- *   3. TRANSLATING: Claude traduce los subtítulos a los otros idiomas, por tandas;
+ *   3. TRANSLATING: DeepL (o Claude) traduce los subtítulos a los otros idiomas, por tandas;
  *   4. READY. Ella los corrige en Traducciones › Subtítulos.
  * Los vídeos nuevos entran solos al subirlos (queueCaption); los de antes, con «Crear subtítulos».
  * Un vídeo subido que nunca se llega a guardar no se manda: se espera a que esté en algún sitio.
@@ -217,7 +217,7 @@ async function collect(row: VideoCaption) {
 /** Paso 3: traducir lo que falta, por tandas, mientras quede tiempo en esta pasada. */
 async function translate(row: VideoCaption, deadline: number) {
   if (!translationEnabled()) {
-    await save(row.id, { error: "Falta la clave de Claude (ANTHROPIC_API_KEY) para traducirlos.", nextAt: later(30 * 60_000) });
+    await save(row.id, { error: "Falta la clave de DeepL (DEEPL_API_KEY) para traducirlos.", nextAt: later(30 * 60_000) });
     return;
   }
   const cues = readCues(row.cues);
@@ -230,6 +230,8 @@ async function translate(row: VideoCaption, deadline: number) {
     const items = await translateBatch(
       chunk.map(({ c, i }) => ({ id: String(i), text: cueSourceText(c, source) })),
       TRANSLATE_NOTE,
+      // Para DeepL, lo que se dice alrededor (no se cobra).
+      chunk.map(({ c }) => cueSourceText(c, source)).join(" ").slice(0, 4000),
     );
     for (const it of items) {
       const c = cues[Number(it.id)];

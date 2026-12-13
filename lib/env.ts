@@ -115,6 +115,8 @@ const schema = z.object({
   RESEND_WEBHOOK_SECRET: text,
   // Subtítulos de los vídeos (web personal): transcripción con AssemblyAI, servidores en la UE (lib/captions.ts).
   ASSEMBLYAI_API_KEY: text,
+  // Traducción de sus textos con DeepL (lib/i18n/translate-deepl.ts); el plan gratis basta.
+  DEEPL_API_KEY: text,
   STORAGE_DRIVER: oneOf("STORAGE_DRIVER", ["local", "s3"]),
   STORAGE_DIR: text,
   S3_ENDPOINT: text,
