@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/env";
 import { buyerLoginPath, checkFileAccess, markFirstAccess } from "@/lib/buyer-access";
 import { prisma } from "@/lib/db";
 import { inlineContentType } from "@/lib/file-types";
@@ -45,6 +46,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
     // La descarga conserva su tipo y su nombre.
     contentType: inline && media ? inlineContentType(file.mimeType) : file.mimeType,
   });
-  if (json) return NextResponse.json({ url: new URL(url, req.url).toString(), expiresAt: new Date(Date.now() + ttl * 1000).toISOString() }, { headers: NO_STORE });
-  return NextResponse.redirect(new URL(url, req.url), { status: 302, headers: NO_STORE });
+  if (json) return NextResponse.json({ url: new URL(url, appUrl()).toString(), expiresAt: new Date(Date.now() + ttl * 1000).toISOString() }, { headers: NO_STORE });
+  return NextResponse.redirect(new URL(url, appUrl()), { status: 302, headers: NO_STORE });
 }

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { claimOrderSession } from "@/lib/auth";
 import { orderTargetPath } from "@/lib/auth-utils";
 import { prisma } from "@/lib/db";
+import { appUrl } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
     where: { id: orderId },
     include: { creator: { select: { username: true } }, bookings: { select: { id: true }, orderBy: { createdAt: "asc" } } },
   });
-  if (!order) return NextResponse.redirect(new URL("/", req.url));
+  if (!order) return NextResponse.redirect(new URL("/", appUrl()));
   const access = await claimOrderSession(order.id);
   const to = access === "email" ? `${thanksPath(order.creator.username)}?pedido=${order.id}` : orderTargetPath(order, order.bookings[0]?.id);
-  return NextResponse.redirect(new URL(to, req.url));
+  return NextResponse.redirect(new URL(to, appUrl()));
 }

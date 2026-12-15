@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { appUrl } from "@/lib/env";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { BOT_UA, detectSource, isLandingReferrer, recordEvent } from "@/lib/analytics";
@@ -55,7 +56,8 @@ export async function POST(req: Request) {
   try {
     referrerHost = data.referrer ? new URL(data.referrer).hostname : null;
   } catch {}
-  const ownHost = new URL(req.url).hostname;
+  // Su propia dirección (APP_URL): la de req.url, detrás del proxy de Render, es la de dentro (localhost).
+  const ownHost = new URL(appUrl()).hostname;
   // Quien entra directamente a la ficha de un producto (sin pasar por la página de la creadora)
   // también es una visita: si llega de fuera, registramos además un PAGE_VIEW para que cuente en
   // visitas, visitantes, fuentes y conversión.

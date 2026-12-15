@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/env";
 import { getBuyerSession } from "@/lib/buyer-access";
 import { prisma } from "@/lib/db";
 import { accessSource } from "@/lib/membership-access";
@@ -15,9 +16,9 @@ export async function GET(req: Request) {
   const product = id
     ? await prisma.product.findUnique({ where: { id }, select: { id: true, slug: true, type: true, status: true, creatorId: true, creator: { select: { username: true } } } })
     : null;
-  if (!product || product.type !== "MEMBERSHIP" || product.status !== "PUBLISHED") return NextResponse.redirect(new URL("/", u));
+  if (!product || product.type !== "MEMBERSHIP" || product.status !== "PUBLISHED") return NextResponse.redirect(new URL("/", appUrl()));
   const s = await getBuyerSession();
   const member = !!s && !s.scope && (s.user.creator?.id === product.creatorId || !!(await accessSource(s.user.id, product.id)));
   const to = member ? areaProductPath(product) : productPath(product.creator.username, product);
-  return NextResponse.redirect(new URL(to, u));
+  return NextResponse.redirect(new URL(to, appUrl()));
 }
