@@ -1,4 +1,5 @@
-import { LifeBuoy, LogOut, Mail } from "lucide-react";
+import { LifeBuoy, LogOut } from "lucide-react";
+import { AreaMessage } from "../message-form";
 import { Flash } from "@/components/ui/flash";
 import { requireBuyerFull } from "@/lib/buyer-access";
 import { creatorBrief } from "@/lib/customer";
@@ -23,7 +24,7 @@ const FAQ = [
 const FAQ_PERSONAL = [
   ["¿Dónde está mi contenido?", "Todo está en tu cuenta: los cursos en «Mis cursos» y lo que guardas y comentas en la estrella y el chat del menú."],
   ["No me llega el email de acceso", "Revisa la carpeta de spam o promociones. También puedes pedir un nuevo enlace desde «Entrar»."],
-  ["Lo compré en otra web, ¿cómo entro?", "Cuando se confirme tu compra te llegará un email con tu enlace de acceso. Si no te llega en un día, escribe por email desde esta página."],
+  ["Lo compré en otra web, ¿cómo entro?", "Cuando se confirme tu compra te llegará un email con tu enlace de acceso. Si no te llega en un día, escríbeme desde esta página."],
   ["¿Cómo dejo de recibir novedades?", "Con el enlace del final de cualquier email de novedades o desde Ajustes."],
 ];
 
@@ -60,10 +61,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             return (
               <div key={c.id} className="card flex flex-wrap items-center gap-3 p-4">
                 <p className="flex-1 font-semibold">{c.displayName}</p>
-                {c.email && (
-                  <a href={`mailto:${c.email}`} className="btn btn-outline btn-sm">
-                    <Mail className="h-4 w-4" />{" "}<Tr s={"Email"} /></a>
-                )}
+                {/* Sin programa de correo: el mensaje se escribe aquí y le llega por email (message-form.tsx). */}
+                <AreaMessage creatorId={c.id} name={c.displayName} page="Área · Soporte" />
               </div>
             );
           })}

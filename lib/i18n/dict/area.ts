@@ -392,4 +392,8 @@ export const AREA: DictEntries = {
   "Después del círculo, la grabación y el material estarán en": { de: "Nach dem Kreis findest du die Aufzeichnung und das Material unter", en: "After the circle, the recording and material will be in" },
   "Ahora no tienes ningún círculo próximo.": { de: "Gerade hast du keinen anstehenden Kreis.", en: "You have no upcoming circles right now." },
   ", para verlos cuando quieras.": { de: ", um sie anzusehen, wann immer du willst.", en: ", to see them whenever you like." },
+  "Tu mensaje para": { de: "Deine Nachricht an", en: "Your message to" },
+  "Cuéntale tu duda…": { de: "Erzähl ihr, was du fragen möchtest…", en: "Tell her what you'd like to ask…" },
+  "Mensaje enviado. Te responderá a tu email.": { de: "Nachricht gesendet. Die Antwort kommt an deine E-Mail-Adresse.", en: "Message sent. You'll get the reply at your email address." },
+  "Tu sesión ha caducado. Vuelve a entrar para escribir.": { de: "Deine Sitzung ist abgelaufen. Melde dich wieder an, um zu schreiben.", en: "Your session has expired. Sign in again to write." },
 };

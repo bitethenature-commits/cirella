@@ -334,12 +334,15 @@ export function ContentBlocks({
                     className={`cp-muted space-y-3 leading-relaxed ${bare || luxe ? "cp-thin-text text-[0.9rem] sm:text-[1.02rem]" : "text-[0.85rem] sm:text-[0.95rem]"} ${b.title ? (bare ? "sm:mt-5" : luxe ? "mt-5" : "mt-3") : ""}`}
                   />
                 )}
-                {href && b.buttonLabel && (
+                {href && b.buttonLabel && (/^mailto:/i.test(href) ? (
+                  // «Escríbeme» (un email): la carta de contacto aquí mismo, como en los bloques de texto.
+                  <ContactForm username={username} label={b.buttonLabel} look="ghost" page={contactPage} wrapClassName="self-start" />
+                ) : (
                   <a href={href} className="cp-btn-ghost mt-5 self-start" {...target(href)}>
                     <Tr s={b.buttonLabel} />
                     <ArrowUpRight className="h-4 w-4 opacity-70" />
                   </a>
-                )}
+                ))}
               </div>
             </div>
           );

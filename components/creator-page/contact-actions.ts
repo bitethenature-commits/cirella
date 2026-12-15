@@ -4,9 +4,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requestClient } from "@/lib/client-ip";
 import { enqueueEmail } from "@/lib/email/outbox";
-import { esc, p } from "@/lib/email/html";
-import { layout } from "@/lib/email/templates";
-import { et, inMail } from "@/lib/i18n/email";
+import { contactOwnerEmail } from "@/lib/contact-email";
+import { inMail } from "@/lib/i18n/email";
 import { limitContact } from "@/lib/limits";
 import { brandName, sendConfirmation, subscribe } from "@/lib/newsletter";
 import { newsletterConsentText } from "@/lib/newsletter-rules";
@@ -69,15 +68,4 @@ export async function sendContactMessage(_: ContactState, form: FormData): Promi
     if (r.needsConfirmation) newsletter = await sendConfirmation(r.subscriberId);
   }
   return { sent: { name: input.name, email: input.email, newsletter } };
-}
-
-/** El aviso a la dueña: quién escribe, desde qué página y su mensaje tal cual (todo pasa por esc). */
-function contactOwnerEmail(o: { name: string; email: string; message: string; page?: string }) {
-  const subject = et("Nuevo mensaje de {name}", { name: o.name });
-  const body =
-    p(`<strong>${esc(o.name)}</strong> · <a href="mailto:${esc(o.email)}" style="color:inherit">${esc(o.email)}</a>`) +
-    (o.page ? p(`<span style="color:#ABA6BC;font-size:13px">${esc(et("Desde la página «{page}»", { page: o.page }))}</span>`) : "") +
-    p(esc(o.message).replace(/\n/g, "<br>")) +
-    p(`<span style="color:#ABA6BC;font-size:13px">${esc(et("Responde a este email y le llegará directamente a {name}.", { name: o.name }))}</span>`);
-  return { subject, html: layout({ title: et("Te han escrito desde tu web"), body }) };
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isPersonalMode } from "@/lib/site-mode";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Download, ExternalLink, Eye, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, ExternalLink, Eye } from "lucide-react";
 import { isNoChargeOrder } from "@/lib/access-mode";
 import { orderTargetPath } from "@/lib/auth-utils";
 import { requireBuyerFor } from "@/lib/buyer-access";
@@ -21,6 +21,7 @@ import { asksIntake, intakeMissing, readIntakeAnswers, readIntakeConfig } from "
 import { intakeLocked } from "@/lib/intake-lock";
 import { saveIntake } from "../../actions";
 import { MethodTag, Thumb } from "../../ui";
+import { AreaMessage } from "../../message-form";
 import { Tr } from "@/lib/i18n/client";
 import { localTx } from "@/lib/i18n/content";
 import { getT } from "@/lib/i18n/server";
@@ -187,14 +188,11 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           </div>
         </section>
       )}
-      {c.email && (
-        <div className="mt-8 flex flex-wrap items-center gap-3 rounded-2xl border border-line p-5 text-sm">
-          <p className="flex-1"><Tr s={"¿Dudas? Escribe a"} />{" "}{c.displayName}.</p>
-          <a href={`mailto:${c.email}`} className="btn btn-ghost btn-sm">
-            <Mail className="h-4 w-4" /> {c.email}
-          </a>
-        </div>
-      )}
+      <div className="mt-8 flex flex-wrap items-center gap-3 rounded-2xl border border-line p-5 text-sm">
+        <p className="flex-1"><Tr s={"¿Dudas? Escribe a"} />{" "}{c.displayName}.</p>
+        {/* Sin programa de correo: el mensaje se escribe aquí y le llega por email (message-form.tsx). */}
+        <AreaMessage creatorId={c.id} name={c.displayName} page={order.productTitle} className="btn btn-ghost btn-sm" />
+      </div>
     </div>
   );
 }

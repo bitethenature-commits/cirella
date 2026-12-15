@@ -1,7 +1,7 @@
 import { isPersonalMode } from "@/lib/site-mode";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus, CalendarX, Clock, Mail, Video } from "lucide-react";
+import { ArrowLeft, CalendarPlus, CalendarX, Clock, Video } from "lucide-react";
 import { requireBuyerFor } from "@/lib/buyer-access";
 import { creatorBrief } from "@/lib/customer";
 import { prisma } from "@/lib/db";
@@ -16,6 +16,7 @@ import { meetingLabel } from "@/lib/meeting-url";
 import { tzCity } from "@/lib/timezones";
 import { saveIntake } from "../../actions";
 import { MethodTag, Thumb } from "../../ui";
+import { AreaMessage } from "../../message-form";
 import { Tr } from "@/lib/i18n/client";
 import { localTx } from "@/lib/i18n/content";
 import { getT } from "@/lib/i18n/server";
@@ -129,7 +130,8 @@ export default async function BookingDetail({ params }: { params: Promise<{ book
         ))}
 
       <div className="mt-6 flex flex-wrap gap-2 text-sm">
-        {c.email && <a href={`mailto:${c.email}`} className="btn btn-ghost btn-sm"><Mail className="h-4 w-4" />{" "}<Tr s={"Escribir a"} />{" "}{c.displayName}</a>}
+        {/* Sin programa de correo: el mensaje se escribe aquí y le llega por email (message-form.tsx). */}
+        <AreaMessage creatorId={c.id} name={c.displayName} page={b.product.title} className="btn btn-ghost btn-sm" />
       </div>
     </div>
   );
