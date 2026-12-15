@@ -2,6 +2,7 @@
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { uploadFile } from "./upload-client";
+import { FramePhoto } from "./frame-photo";
 import { Tr, useT } from "@/lib/i18n/client";
 
 /** Sube una imagen (se optimiza en el servidor) y devuelve su URL /media/…. */
@@ -51,11 +52,12 @@ export function ImageUpload({
   const [busy, setBusy] = useState(false);
   const [pct, setPct] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const box =
     shape === "circle" ? `${small ? "h-24 w-24" : "h-36 w-36"} rounded-full` : shape === "wide" ? "aspect-[16/7] w-full rounded-2xl" : "aspect-[4/3] w-full rounded-2xl";
   return (
     <div className={className}>
-      <div className={`relative ${shape === "circle" ? "mx-auto w-fit" : ""}`}>
+      <div ref={wrap} className={`relative ${shape === "circle" ? "mx-auto w-fit" : ""}`}>
         <button
           type="button"
           onClick={() => input.current?.click()}
@@ -114,6 +116,12 @@ export function ImageUpload({
           }
         }}
       />
+      {/* Elegir qué parte de la foto se ve cuando no cabe entera (en toda la web): components/ui/frame-photo.tsx. */}
+      {value && fit === "cover" && !busy && (
+        <div className="mt-2 flex justify-center">
+          <FramePhoto box={wrap} src={value} buttonClassName="btn btn-ghost btn-sm" />
+        </div>
+      )}
       {error && <p className="mt-2 text-center text-xs text-rose"><Tr s={error} /></p>}
     </div>
   );

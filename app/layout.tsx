@@ -8,6 +8,8 @@ import { isPersonalMode, ownerUsername } from "@/lib/site-mode";
 import { OG_LOCALE } from "@/lib/i18n/config";
 import { LocaleProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
+import { ImageFocusStyle } from "@/components/image-focus-style";
+import { getFocusMap } from "@/lib/image-focus.server";
 import { makeT } from "@/lib/i18n/dict";
 import "./globals.css";
 
@@ -60,9 +62,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const brand = personal ? toClientSiteBrand(true, await getSiteBrand().catch(() => null)) : null;
   // El idioma de la página (lib/i18n): el de la dirección (/en, /es) o el alemán.
   const locale = await getLocale();
+  // El encuadre de cada foto (lib/image-focus.ts): qué parte se ve cuando no cabe entera en su hueco.
+  const focus = await getFocusMap();
   return (
     <html lang={locale} className={fontVariables}>
       <body>
+        <ImageFocusStyle initial={focus} />
         <LocaleProvider locale={locale}>{personal ? <SiteBrandProvider value={brand}>{children}</SiteBrandProvider> : children}</LocaleProvider>
       </body>
     </html>

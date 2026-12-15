@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Columns2, Crown, Film, Image as ImageIcon, ImagePlus, Images, LayoutGrid, Loader2, Milestone, Moon, Orbit, Pencil, Pill, Plus, Quote, Sparkles, Type, X } from "lucide-react";
 import { uploadImageInfo } from "@/components/ui/image-upload";
+import { FramePhoto } from "@/components/ui/frame-photo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AddSection, SectionTools, ToolPill, type AddChoice } from "@/app/panel/canva/order-tools";
 import type { DesignGroup } from "@/app/panel/pagina/design-editor";
@@ -88,6 +89,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
  */
 function PhotoSlot({ image, className, onChange, extra }: { image: PageImage | null | undefined; className: string; onChange: (img: PageImage | null) => void; extra?: ReactNode }) {
   const input = useRef<HTMLInputElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pick = async (file: File) => {
@@ -103,7 +105,7 @@ function PhotoSlot({ image, className, onChange, extra }: { image: PageImage | n
     }
   };
   return (
-    <div className={`group/photo relative ${className}`}>
+    <div ref={wrap} className={`group/photo relative ${className}`}>
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={image.src} alt={image.alt} className="absolute inset-0 h-full w-full object-cover" />
@@ -119,6 +121,7 @@ function PhotoSlot({ image, className, onChange, extra }: { image: PageImage | n
       {image && (
         <div className="absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-2 opacity-90 transition group-hover/photo:opacity-100">
           <button type="button" onClick={() => input.current?.click()} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Tr s={"Cambiar foto"} /></button>
+          <FramePhoto box={wrap} src={image.src} buttonClassName="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur" />
           <button type="button" onClick={() => onChange(null)} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Tr s={"Quitar"} /></button>
           {extra}
         </div>

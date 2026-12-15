@@ -3,6 +3,7 @@ import { Check, ExternalLink, ImagePlus, Link2, Loader2, Pencil, TriangleAlert, 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { askText } from "@/components/ui/ask-confirm";
 import { uploadImage } from "@/components/ui/image-upload";
+import { FramePhoto } from "@/components/ui/frame-photo";
 import { DeviceBox, DeviceToggle, WebFrame, type Device } from "./web-frame";
 import { Tr, useT } from "@/lib/i18n/client-panel";
 
@@ -220,14 +221,15 @@ export function EditText({ value, onCommit, multiline = false, placeholder }: { 
   );
 }
 
-/** Una foto de la web con «Cambiar foto» (y «Quitar» si se puede dejar sin ella). */
+/** Una foto de la web con «Cambiar foto», «Encuadrar» (components/ui/frame-photo.tsx) y «Quitar» si se puede dejar sin ella. */
 export function EditImage({ children, onChange, onFile, round = false, label, removable = false, hasImage, className = "" }: { children: ReactNode; onChange: (url: string | null) => void; /** Subir la foto a su manera (p. ej. con sus medidas). */ onFile?: (file: File) => Promise<void>; round?: boolean; label?: string; removable?: boolean; hasImage: boolean; /** Su sitio y su ancho en la web. */ className?: string }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
+  const wrap = useRef<HTMLSpanElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <span className={`group/img relative ${round ? "inline-block" : "block"} ${className}`}>
+    <span ref={wrap} className={`group/img relative ${round ? "inline-block" : "block"} ${className}`}>
       {children}
       <span data-canva-ui className={`absolute inset-0 z-20 flex flex-wrap items-center justify-center gap-1.5 ${round ? "rounded-full" : ""} ${hasImage ? "bg-black/0 opacity-0 transition group-hover/img:bg-black/35 group-hover/img:opacity-100 focus-within:opacity-100" : ""}`}>
         <button
@@ -238,6 +240,7 @@ export function EditImage({ children, onChange, onFile, round = false, label, re
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
           <Tr s={round ? "" : label ?? (hasImage ? t("Cambiar foto") : t("Añadir foto"))} />
         </button>
+        {hasImage && <FramePhoto box={wrap} iconOnly={round} buttonClassName={round ? "inline-flex items-center rounded-full bg-[#0e0e10]/90 p-1.5 text-[#f3e2b3] shadow-lg" : undefined} />}
         {removable && hasImage && (
           <button type="button" onClick={() => onChange(null)} className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg" aria-label={t("Quitar la foto")}>
             <X className="h-3.5 w-3.5" /> <Tr s={round ? "" : t("Quitar")} />
