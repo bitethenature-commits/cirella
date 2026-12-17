@@ -1,6 +1,6 @@
 "use server";
 
-import { translateSoon } from "@/lib/i18n/content";
+import { hashText, translateSoon } from "@/lib/i18n/content";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireCreator } from "@/lib/auth";
@@ -339,5 +339,28 @@ export async function saveProductMedia(input: { id: string; imageUrl: string | n
   refreshTiers(creator.username);
   revalidatePath("/panel", "layout");
   revalidatePath("/area", "layout");
+  return { ok: true };
+}
+
+/**
+ * Mi página en alemán o en inglés: lo escrito encima de un texto es su traducción en ese idioma (corregida a mano: manda
+ * sobre el diccionario mientras el español sea el mismo). El español no cambia. Vacío: vuelve a salir la traducción de
+ * siempre. Igual que Traducciones (app/panel/traducciones/actions.ts), pero desde la web.
+ */
+export async function saveCanvaTranslation(source: string, locale: string, text: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { creator } = await requireCreator();
+  if (locale !== "de" && locale !== "en") return { ok: false, error: "idioma no válido" };
+  const src = String(source ?? "").trim();
+  const next = String(text ?? "").replace(/\r\n/g, "\n").trim().slice(0, 20000);
+  if (!src || src.length > 20000) return { ok: false, error: "texto no válido" };
+  const hash = hashText(src);
+  const row = await prisma.textTranslation.findUnique({ where: { creatorId_hash: { creatorId: creator.id, hash } } });
+  const manual = new Set(row?.manual ?? []);
+  if (next) manual.add(locale);
+  else manual.delete(locale);
+  const data = { [locale]: next || null, manual: [...manual], lang: row?.lang ?? "es", status: "DONE" };
+  if (row) await prisma.textTranslation.update({ where: { id: row.id }, data });
+  else await prisma.textTranslation.create({ data: { creatorId: creator.id, hash, source: src, ...data } });
+  revalidatePath("/", "layout");
   return { ok: true };
 }

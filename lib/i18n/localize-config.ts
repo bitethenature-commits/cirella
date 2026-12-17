@@ -9,7 +9,7 @@ import { SECTION_TITLES_I18N, SITE_TEXTS_DE, SITE_TEXTS_EN } from "./site-texts-
  *   · los textos fijos de la web y los títulos de las secciones que no ha cambiado → los nuestros en ese idioma;
  *   · lo que ella escribió (también un texto fijo o un título que cambió en el Canva) → su traducción (`tx`,
  *     lib/i18n/content.ts), en el idioma en que lo escribiera.
- * Solo para la web pública: el Canva trabaja siempre con su borrador tal cual.
+ * La web pública y Mi página en alemán o en inglés (el Canva en español trabaja con su borrador tal cual).
  */
 
 const KEYS = Object.keys(SITE_TEXTS) as SiteTextKey[];
@@ -58,17 +58,22 @@ export function configSourceTexts(cfg: PageConfig): string[] {
   return out;
 }
 
-export function localizeConfig(cfg: PageConfig, locale: Locale, tx: (s: string) => string = (s) => s): PageConfig {
+/**
+ * `override`: lo que ella cambió a mano de un texto de siempre en este idioma (lo escribió encima en Mi página en
+ * alemán o en inglés). Gana sobre el nuestro; sin él, el nuestro (SITE_TEXTS_DE / _EN y los títulos de las secciones).
+ */
+export function localizeConfig(cfg: PageConfig, locale: Locale, tx: (s: string) => string = (s) => s, override: (s: string) => string | null = () => null): PageConfig {
   const fixed = locale === "de" ? SITE_TEXTS_DE : locale === "en" ? SITE_TEXTS_EN : SITE_TEXTS;
   const texts: SiteTexts = {};
   for (const k of KEYS) {
     const own = ownSiteText(cfg, k);
-    texts[k] = own ? tx(own) : fixed[k];
+    texts[k] = own ? tx(own) : (locale === "es" ? null : override(SITE_TEXTS[k])) ?? fixed[k];
   }
   const sections = cfg.sections.map((s) => {
     const own = ownSectionTitle(s);
     if (own) return { ...s, title: tx(own) };
-    const t = locale === "es" ? undefined : SECTION_TITLES_I18N[s.key]?.[locale];
+    const mine = locale === "es" || !SECTION_META[s.key].defaultTitle ? null : override(SECTION_META[s.key].defaultTitle);
+    const t = locale === "es" ? undefined : (mine ?? SECTION_TITLES_I18N[s.key]?.[locale]);
     return t ? { ...s, title: t } : s;
   });
   return { ...cfg, ...mapTexts(rest(cfg), tx), texts, sections };

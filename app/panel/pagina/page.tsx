@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { automaticEmailProps, emailPages, EMAIL_PAGE_PREFIX } from "../canva/email-data";
 import { EmailCanva } from "../canva/email-canva";
 import { getT } from "@/lib/i18n/server";
+import { cookies } from "next/headers";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { canvaTexts } from "@/lib/i18n/content";
+import { CANVA_LANG_COOKIE } from "../canva/canva-lang-cookie";
 import { hiddenProductSlugs } from "@/components/creator-page/site-page-view";
 import { requireCreator } from "@/lib/auth";
 import { CODE_STATE_LABEL, codeState, dateKeyFromExpiry, readCodePhotos, readCodeRecommendations } from "@/lib/discount-codes";
@@ -102,8 +106,12 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
   await ensureCommunityPage(creator.id);
   // El retiro (web personal): su página, una vez, para que el banner de la portada lleve a algún sitio.
   if (personal) await ensureRetreatPage(creator.id);
+  // ES · DE · EN de la barra (solo la portada, por ahora): en alemán o en inglés, sus productos, publicaciones y
+  // códigos llegan ya en ese idioma, y la portada se traduce en el navegador (home-canva.tsx).
+  const chosen = (await cookies()).get(CANVA_LANG_COOKIE)?.value;
+  const lang: Locale = !pagina && isLocale(chosen) ? chosen : "es";
   const [data, pages, oracleDecks, linkTargets] = await Promise.all([
-    getPublicCreator(creator.username, true),
+    getPublicCreator(creator.username, true, lang === "es" ? undefined : lang),
     db.sitePage.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     getPublishedOracleDecks(creator.id),
     sitePageLinkTargets(creator.id, creator.username, personal),
@@ -364,6 +372,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
         pages: pages.map((p) => ({ id: p.id, title: p.title, slug: p.slug, state: sitePageState(p) })),
         linkTargets,
         oracleDecks,
+        lang,
+        texts: lang === "es" ? undefined : await canvaTexts(creator.id, lang, draft),
       }}
     />
   );

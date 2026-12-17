@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Languages } from "lucide-react";
 import { LOCALES, LOCALE_NAME } from "@/lib/i18n/config";
-import { useLocale, useT, Tr } from "@/lib/i18n/client-panel";
+import { useLocale, useT } from "@/lib/i18n/client-panel";
 import { setPanelLocale } from "@/lib/i18n/panel-locale-action";
 
 /**
@@ -40,7 +40,8 @@ export function PanelLanguage({ className = "" }: { className?: string }) {
               onClick={() => !on && pick(l)}
               className={`flex-1 rounded-lg border px-2 py-1 text-xs font-semibold uppercase transition disabled:opacity-60 ${on ? "border-current" : "border-transparent opacity-70 hover:opacity-100"}`}
             >
-              <Tr s={l} />
+              {/* DE, EN, ES tal cual: no se traducen («de» sería «von»). */}
+              {l}
             </button>
           );
         })}

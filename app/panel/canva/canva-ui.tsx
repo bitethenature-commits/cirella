@@ -216,7 +216,9 @@ export function EditText({ value, onCommit, multiline = false, placeholder }: { 
         });
       }}
     >
-      <Tr s={value} />
+      {/* Tal cual: en Mi página en alemán o en inglés `value` ya llega traducido (home-canva.tsx). Traducirlo aquí haría
+          que, al salir sin cambiar nada, se guardara la traducción como si fuera el original. */}
+      {value}
     </span>
   );
 }

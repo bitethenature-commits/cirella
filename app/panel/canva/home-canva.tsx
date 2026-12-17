@@ -36,7 +36,7 @@ import {
   type SetCfg,
 } from "../pagina/part-fields";
 import { BarButton, CanvaBar, CanvaOverlay, CanvaShell, CanvaSheet, EditImage, EditLink, EditText, PartFrame, stopWebLinks, type SaveState } from "./canva-ui";
-import { swapDiscountCodes } from "./actions";
+import { saveCanvaTranslation, swapDiscountCodes } from "./actions";
 import { cleanPageConfig } from "./clean-config";
 import { DesignLive, DesignSheet, ScopeDesign, designNote, useDesignPanel } from "./design-side";
 import { AddSection, OrderItem, SectionTools, type AddChoice } from "./order-tools";
@@ -45,7 +45,11 @@ import { useInlineMediaClicks, useProductMedia } from "./media-sheet";
 import { setPath } from "./paths";
 import { useDevice } from "./web-frame";
 import type { PanelPage, CanvaMenu } from "./web-pages";
-import { Tr, useT } from "@/lib/i18n/client-panel";
+import { LocaleProvider, PanelLocaleProvider, Tr, useLocale, useT } from "@/lib/i18n/client-panel";
+import type { Locale } from "@/lib/i18n/config";
+import { localizeConfig } from "@/lib/i18n/localize-config";
+import { CanvaLangSwitch } from "./canva-lang";
+import { isDefaultAt, sourceAt } from "./paths";
 
 /** Lo que necesita la portada para pintarse y editarse. */
 export type HomeEditor = {
@@ -71,6 +75,10 @@ export type HomeEditor = {
   pages: { id: string; title: string; slug: string; state: SitePageState }[];
   linkTargets: LinkTarget[];
   oracleDecks: OracleDeckView[];
+  /** En qué idioma se ve y se escribe (ES · DE · EN de la barra). En DE y EN, lo escrito encima es la traducción. */
+  lang: Locale;
+  /** En DE y EN: sus textos de la portada en ese idioma y los de siempre que corrigió (lib/i18n/content.ts → canvaTexts). */
+  texts?: { txMap: Record<string, string>; override: Record<string, string> };
 };
 
 /** Los desplegables de la portada van juntos donde está el primero (creator-page-view.tsx). */
@@ -252,6 +260,36 @@ export function HomeCanva({
   /** La web en el Canva (para mirar qué tiene cada sección al abrir su «Diseño»). */
   const web = useRef<HTMLDivElement>(null);
   const set = (path: string, value: string | null) => setCfg((c) => setPath(c, path, value));
+  // ES · DE · EN: en alemán o en inglés la portada se ve traducida como en la web pública, y lo que se escribe encima
+  // es la traducción de ese texto (el español, `cfg`, no cambia). Los botones del panel siguen en su idioma.
+  const lang = editor.lang;
+  const panelLocale = useLocale();
+  const [tl, setTl] = useState(editor.texts ?? { txMap: {}, override: {} });
+  useEffect(() => setTl(editor.texts ?? { txMap: {}, override: {} }), [editor.texts]);
+  const view = useMemo(
+    () => (lang === "es" ? cfg : localizeConfig(cfg, lang, (s) => tl.txMap[s.trim()] ?? s, (s) => tl.override[s.trim()] ?? null)),
+    [cfg, lang, tl],
+  );
+  const translateAt = async (path: string, typed: string, o?: { vars?: Parameters<typeof unfillText>[1]; commit?: (v: string) => string }) => {
+    const source = sourceAt(localizeConfig(cfg, "es"), path)?.trim();
+    if (!source) {
+      setState({ kind: "error", error: "escribe primero este texto en ES" });
+      return;
+    }
+    const next = (o?.commit ? o.commit(typed) : o?.vars ? unfillText(typed, o.vars) : typed).trim();
+    const which = isDefaultAt(cfg, path) ? "override" : "txMap";
+    setTl((t) => {
+      const m = { ...t[which] };
+      if (next) m[source] = next;
+      else delete m[source];
+      return { ...t, [which]: m };
+    });
+    setState({ kind: "saving" });
+    const r = await saveCanvaTranslation(source, lang, next).catch(() => ({ ok: false as const, error: "sin conexión" }));
+    setState(r.ok ? { kind: "ok" } : { kind: "error", error: r.error });
+    // Vacío: vuelve la traducción de siempre (la trae el servidor).
+    if (r.ok && !next) router.refresh();
+  };
   const setKey: SetCfg = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
 
   // Publicar al momento: un respiro tras el último cambio (y nunca a mitad de una subida).
@@ -415,7 +453,12 @@ export function HomeCanva({
 
   const edit: HomeEdit = {
     // Con huecos ({n}, {nombre}…): lo escrito vuelve a llevarlos, para que se sigan rellenando solos.
-    text: (path, value, o) => <EditText value={value} multiline={o?.multiline} placeholder={o?.placeholder} onCommit={(v) => set(path, o?.commit ? o.commit(v) : o?.vars ? unfillText(v, o.vars) : v)} />,
+    text: (path, value, o) =>
+      lang === "es" ? (
+        <EditText value={value} multiline={o?.multiline} placeholder={o?.placeholder} onCommit={(v) => set(path, o?.commit ? o.commit(v) : o?.vars ? unfillText(v, o.vars) : v)} />
+      ) : (
+        <EditText value={value} multiline={o?.multiline} placeholder={o?.placeholder} onCommit={(v) => void translateAt(path, v, o)} />
+      ),
     image: (path, node, o) => (
       <EditImage round={o?.round} label={o?.label} removable={o?.removable} className={o?.className} hasImage={!!imageAt(cfg, path)} onChange={(url) => set(path, url)}>
         {node}
@@ -592,21 +635,36 @@ export function HomeCanva({
           viewHref={viewHref}
           device={device}
           setDevice={setDevice}
-          tools={<BarButton icon={Palette} label="Diseño" note={designNote(cfg, "home")} active={design.open} onClick={toggleDesign} />}
+          tools={
+            <>
+              <CanvaLangSwitch lang={lang} />
+              <BarButton icon={Palette} label="Diseño" note={designNote(cfg, "home")} active={design.open} onClick={toggleDesign} />
+            </>
+          }
         />
       }
       notice={
-        pendingDraft && (
+        lang !== "es" ? (
           <p>
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Aquí ves también lo que cambiaste sin publicar: se publica con tu primer cambio."} /></p>
+            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden />
+            <Tr s={lang === "de" ? "Tu web en alemán: lo que escribas encima se guarda como el texto en alemán (tu español no cambia). Lo que cambias en las ventanitas de al lado es el original en español." : "Tu web en inglés: lo que escribas encima se guarda como el texto en inglés (tu español no cambia). Lo que cambias en las ventanitas de al lado es el original en español."} />
+          </p>
+        ) : (
+          pendingDraft && (
+            <p>
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Aquí ves también lo que cambiaste sin publicar: se publica con tu primer cambio."} /></p>
+          )
         )
       }
     >
+      {/* La web en su idioma (ES · DE · EN); los botones del panel que van encima, en el del panel. */}
+      <PanelLocaleProvider locale={panelLocale}>
+      <LocaleProvider locale={lang}>
       <div ref={web} onClickCapture={stopWebLinks}>
         <CreatorPageView
           creatorId={editor.creatorId}
           username={editor.username}
-          config={cfg}
+          config={view}
           products={editor.products}
           posts={editor.posts}
           postCount={editor.postCount}
@@ -627,6 +685,8 @@ export function HomeCanva({
           edit={edit}
         />
       </div>
+      </LocaleProvider>
+      </PanelLocaleProvider>
     </CanvaShell>
   );
 }

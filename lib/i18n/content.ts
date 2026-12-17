@@ -209,3 +209,39 @@ export const getContentTranslator = cache(async (creatorId: string, locale: Loca
     return out === s && row.lang !== locale ? fixed(t, s) : out;
   };
 });
+
+/**
+ * Lo que ella cambió a mano de un texto en un idioma (`override` de localizeConfig): sirve para los textos de siempre
+ * de la web (los que no escribió ella), que no pasan por `tx`.
+ */
+export const getManualOverrides = cache(async (creatorId: string, locale: Locale) => {
+  const rows = await prisma.textTranslation.findMany({ where: { creatorId, manual: { has: locale } }, select: { source: true, de: true, en: true, es: true } });
+  const map = new Map<string, string>();
+  for (const r of rows) {
+    const v = r[locale];
+    if (v) map.set(r.source.trim(), v);
+  }
+  return (s: string): string | null => map.get(s.trim()) ?? null;
+});
+
+/**
+ * Mi página en alemán o en inglés (app/panel/canva/home-canva.tsx): sus textos de la portada y los de siempre con lo
+ * que se ve en ese idioma, para pintarla en el navegador igual que la web pública (localizeConfig) mientras escribe.
+ *   · tx: sus textos → su traducción (solo los que cambian);
+ *   · override: los textos de siempre que ella corrigió a mano en ese idioma.
+ */
+export async function canvaTexts(creatorId: string, locale: "de" | "en", cfg: Parameters<typeof configSourceTexts>[0]) {
+  const [tx, overrides] = await Promise.all([getContentTranslator(creatorId, locale), prisma.textTranslation.findMany({ where: { creatorId, manual: { has: locale } }, select: { source: true, de: true, en: true } })]);
+  const txMap: Record<string, string> = {};
+  for (const s of configSourceTexts(cfg)) {
+    const k = s.trim();
+    const v = tx(k);
+    if (v !== k) txMap[k] = v;
+  }
+  const override: Record<string, string> = {};
+  for (const r of overrides) {
+    const v = r[locale];
+    if (v) override[r.source.trim()] = v;
+  }
+  return { txMap, override };
+}

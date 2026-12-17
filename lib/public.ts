@@ -18,7 +18,7 @@ import type { PublicDiscountCode, PublicPost, PublicProduct } from "@/components
 import { webNews } from "./web-news";
 import { localizeConfig } from "./i18n/localize-config";
 import { getLocale } from "./i18n/server";
-import { getContentTranslator } from "./i18n/content";
+import { getContentTranslator, getManualOverrides } from "./i18n/content";
 import { mapTexts, txField } from "./i18n/content-walk";
 import { contactEmailOf } from "./contact-only";
 
@@ -32,8 +32,12 @@ const ALL_FEATURES: PlanFeatures = {
   automations: true,
 };
 
-/** Datos públicos de una creadora. `draft` = vista previa del borrador (solo propietaria). */
-export const getPublicCreator = cache(async (username: string, draft = false) => {
+/**
+ * Datos públicos de una creadora. `draft` = vista previa del borrador (solo propietaria). `canvaLocale`: Mi página en
+ * alemán o en inglés: sus productos, publicaciones, avisos y códigos en ese idioma; la portada sigue tal cual (el
+ * Canva la traduce en el navegador mientras escribe).
+ */
+export const getPublicCreator = cache(async (username: string, draft = false, canvaLocale?: "de" | "en") => {
   // Web personal: las demás usuarias no existen (ni sus datos viajan dentro de un 404).
   if (!isPublicUsernameAllowed(username, ownerUsername())) return null;
   const creator = await prisma.creator.findUnique({
@@ -51,11 +55,11 @@ export const getPublicCreator = cache(async (username: string, draft = false) =>
   const raw = draft ? creator.pageDraft : (creator.pagePublished ?? creator.pageDraft);
   // La web pública, en el idioma de quien la ve (lib/i18n): los textos fijos y los suyos traducidos (tx). El
   // borrador (Canva y vistas previas del panel) va siempre tal cual.
-  const locale = draft ? "es" : await getLocale();
-  const tx = draft ? (s: string) => s : await getContentTranslator(creator.id, locale);
+  const locale = draft ? (canvaLocale ?? "es") : await getLocale();
+  const tx = draft && !canvaLocale ? (s: string) => s : await getContentTranslator(creator.id, locale);
   // Con el banner del retiro de serie si nunca lo ha tenido (web personal).
   const base = withRetreat(readPageConfig(raw, creator.displayName), personal);
-  const config = draft ? base : localizeConfig(base, locale, tx);
+  const config = draft ? base : localizeConfig(base, locale, tx, await getManualOverrides(creator.id, locale));
   const now = new Date();
   const [rows, postRows, postCount, codeRows, settings, pageRows, portalRows] = await Promise.all([
     prisma.product.findMany({

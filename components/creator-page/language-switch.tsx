@@ -57,7 +57,8 @@ export function LanguageSwitch({ variant }: { variant: "pill" | "header" }) {
         }
       >
         <Globe className="h-4 w-4" aria-hidden />
-        <span className="uppercase"><Tr s={locale} /></span>
+        {/* El código del idioma (DE, EN, ES) tal cual: no es una palabra que traducir («de» sería «von»). */}
+        <span className="uppercase">{locale}</span>
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
@@ -79,7 +80,7 @@ export function LanguageSwitch({ variant }: { variant: "pill" | "header" }) {
                 style={l === locale ? { background: "color-mix(in oklab, var(--c-gold) 16%, transparent)" } : undefined}
               >
                 <span className="w-6 text-xs font-semibold uppercase" style={{ color: "var(--c-gold)" }}>
-                  <Tr s={l} />
+                  {l}
                 </span>
                 <span className="flex-1"><Tr s={LOCALE_NAME[l]} /></span>
                 {l === locale && <Check className="h-4 w-4" style={{ color: "var(--c-gold)" }} aria-hidden />}
