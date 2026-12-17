@@ -12,7 +12,7 @@ import { GIFTS_SLUG, giftsContent, readSitePageContent } from "@/lib/site-pages"
 import type { Locale } from "./config";
 import { tr } from "./dict";
 import { getLocale } from "./server";
-import { isHumanText, walkTexts } from "./content-walk";
+import { isHumanText, isTextLike, walkTexts } from "./content-walk";
 import { configSourceTexts } from "./localize-config";
 import { fromGerman } from "./from-german";
 import { SITE_TEXTS, type SiteTextKey } from "@/lib/site-texts";
@@ -212,6 +212,8 @@ export const getContentTranslator = cache(async (creatorId: string, locale: Loca
     if (!t) return s;
     const row = map.get(t);
     if (!row) {
+      // Una palabra suelta en minúsculas sin nada escrito a mano: tal cual (no se manda a traducir).
+      if (!isHumanText(t)) return s;
       translateSoon(creatorId);
       return fixed(t, s);
     }
@@ -252,7 +254,7 @@ async function overridesFor(creatorId: string, locale: Locale) {
 export async function canvaTexts(creatorId: string, locale: "de" | "en", cfg: Parameters<typeof configSourceTexts>[0]) {
   const [tx, overrides] = await Promise.all([getContentTranslator(creatorId, locale), overridesFor(creatorId, locale)]);
   const txMap: Record<string, string> = {};
-  for (const s of configSourceTexts(cfg)) {
+  for (const s of configSourceTexts(cfg, isTextLike)) {
     const k = s.trim();
     const v = tx(k);
     if (v !== k) txMap[k] = v;
@@ -285,6 +287,6 @@ export async function canvaTextMap(creatorId: string, locale: "de" | "en", sourc
 /** Los textos de una página (o de lo que sea) que se traducen en la web: para canvaTextMap. */
 export function textsOf(...values: unknown[]): string[] {
   const out = new Set<string>();
-  for (const v of values) walkTexts(v, (s) => out.add(s));
+  for (const v of values) walkTexts(v, (s) => out.add(s), undefined, isTextLike);
   return [...out];
 }

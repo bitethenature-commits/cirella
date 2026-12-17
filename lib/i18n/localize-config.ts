@@ -44,7 +44,7 @@ function rest(cfg: PageConfig) {
 }
 
 /** Sus textos de la portada, para traducirlos (lib/i18n/content.ts). */
-export function configSourceTexts(cfg: PageConfig): string[] {
+export function configSourceTexts(cfg: PageConfig, test?: (s: string) => boolean): string[] {
   const out: string[] = [];
   for (const k of KEYS) {
     const own = ownSiteText(cfg, k);
@@ -54,7 +54,7 @@ export function configSourceTexts(cfg: PageConfig): string[] {
     const own = ownSectionTitle(s);
     if (own) out.push(own);
   }
-  walkTexts(rest(cfg), (s) => out.push(s));
+  walkTexts(rest(cfg), (s) => out.push(s), undefined, test);
   return out;
 }
 

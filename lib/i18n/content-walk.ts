@@ -65,20 +65,34 @@ export function isHumanText(s: string): boolean {
   return true;
 }
 
+/**
+ * Lo que puede tener su traducción escrita a mano: un texto para leer o también una palabra suelta en minúsculas
+ * («hola»), que no se manda a traducir (podría ser una palabra técnica) pero sí lleva lo que ella escribió en alemán o
+ * en inglés en Mi página o en Traducciones (si no hay nada, `tx` la deja tal cual: getContentTranslator).
+ */
+export function isTextLike(s: string): boolean {
+  const t = s.trim();
+  if (t.length < 2 || t.length > 20000) return false;
+  if (!/\p{L}/u.test(t)) return false;
+  if (/^(https?:|www\.|\/|#|mailto:|tel:)/i.test(t)) return false;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return false;
+  return true;
+}
+
 type Skip = (key: string) => boolean;
 
 /** Dentro de lo que no se traduce (una foto, una portada…), lo que sí es para leer: su texto alternativo y su pie. */
 const PHOTO_TEXT = new Set(["alt", "caption"]);
 
 /** Cada texto para leer de un JSON (en orden, con repetidos). */
-export function walkTexts(value: unknown, visit: (s: string) => void, skip: Skip = skipKey): void {
+export function walkTexts(value: unknown, visit: (s: string) => void, skip: Skip = skipKey, test: (s: string) => boolean = isHumanText): void {
   const go = (v: unknown, key?: string, photo = false) => {
     if (key !== undefined && (photo ? !PHOTO_TEXT.has(key) : skip(key))) {
       if (v && typeof v === "object" && !(v instanceof Date)) go(v, undefined, true);
       return;
     }
     if (typeof v === "string") {
-      if (isHumanText(v)) visit(v.trim());
+      if (test(v)) visit(v.trim());
     } else if (Array.isArray(v)) {
       for (const x of v) go(x, undefined, photo);
     } else if (v && typeof v === "object" && !(v instanceof Date)) {
@@ -94,7 +108,7 @@ export function mapTexts<T>(value: T, tx: (s: string) => string, skip: Skip = sk
     if (key !== undefined && (photo ? !PHOTO_TEXT.has(key) : skip(key))) {
       return v && typeof v === "object" && !(v instanceof Date) ? go(v, undefined, true) : v;
     }
-    if (typeof v === "string") return isHumanText(v) ? tx(v) : v;
+    if (typeof v === "string") return isTextLike(v) ? tx(v) : v;
     if (Array.isArray(v)) return v.map((x) => go(x, undefined, photo));
     if (v && typeof v === "object" && !(v instanceof Date)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k, photo)]));
     return v;
@@ -104,5 +118,5 @@ export function mapTexts<T>(value: T, tx: (s: string) => string, skip: Skip = sk
 
 /** Un texto suelto (un título, una descripción…): traducido si es texto para leer. */
 export function txField<T extends string | null | undefined>(s: T, tx: (s: string) => string): T {
-  return (typeof s === "string" && isHumanText(s) ? tx(s) : s) as T;
+  return (typeof s === "string" && isTextLike(s) ? tx(s) : s) as T;
 }
