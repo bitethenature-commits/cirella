@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, LOCALE_HEADER, localePath, PANEL_DEFAULT_LOCALE, PANEL_LOCALE_COOKIE, splitLocale } from "@/lib/i18n/config";
+import { openDuringComingSoon } from "@/lib/coming-soon";
+import { comingSoonOn, isOwnerSession } from "@/lib/coming-soon-gate";
 import { isForeignCreatorPath, legacyRedirect, ownerPageRewrite, ownerRootRedirect, personalOwnerFromEnv, SITE_PATH_HEADER } from "@/lib/personal-routing";
+
+/** La cookie de sesión (lib/auth.ts → SESSION_COOKIE; lib/auth no se importa aquí). */
+const SESSION_COOKIE = "cirella_session";
 
 /** Usuario que no existe en ninguna web (no tiene forma de usuario): su página siempre es un 404. */
 const NOT_FOUND_PATH = "/_no-existe";
@@ -25,7 +30,7 @@ function isPagePath(path: string) {
 /** El panel y lo de la dueña: en el idioma que elige en el panel (su propia cookie), no en el de la web. */
 const isOwnerTool = (path: string) => /^\/(panel|admin|onboarding|vista-previa)(\/|$)/.test(path);
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const owner = personalOwnerFromEnv(process.env.SITE_MODE, process.env.OWNER_USERNAME);
   // Idiomas (lib/i18n/config.ts): /en/… y /es/… son la misma página en inglés o en español; sin nada, alemán.
   const { locale: prefixed, path } = splitLocale(req.nextUrl.pathname);
@@ -63,6 +68,12 @@ export function middleware(req: NextRequest) {
     return remember(NextResponse.rewrite(url, { request: { headers } }));
   };
   if (!owner) return pass();
+  // «Próximamente» (Panel › Ajustes, lib/coming-soon.ts): quien no es la dueña ve el cartel en vez de las páginas.
+  if (isPagePath(path) && !openDuringComingSoon(path) && (await comingSoonOn()) && !(await isOwnerSession(req.cookies.get(SESSION_COOKIE)?.value, owner))) {
+    url.pathname = "/proximamente";
+    url.search = "";
+    return remember(NextResponse.rewrite(url, { request: { headers } }));
+  }
   const page = ownerPageRewrite(path, owner);
   if (page) {
     // Conserva la query (?utm_source=instagram…) y cuenta a la página por qué dirección se llegó.
@@ -82,4 +93,5 @@ export function middleware(req: NextRequest) {
 
 // Todo menos los archivos internos de Next y /api: las rutas de /api no son páginas de nadie y, si
 // pasaran por el middleware, Next cortaría su cuerpo a 10 MB (las subidas al disco local y sus partes).
-export const config = { matcher: ["/((?!_next/|api/).*)"] };
+// En Node (no en Edge): «Próximamente» mira la base de datos (lib/coming-soon-gate.ts).
+export const config = { matcher: ["/((?!_next/|api/).*)"], runtime: "nodejs" };

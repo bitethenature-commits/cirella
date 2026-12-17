@@ -233,4 +233,5 @@ export const EXTRA: DictEntries = {
   "Te llega a tu área, en la pestaña «Círculos y lecturas».": { de: "Er kommt in deinen Bereich, im Tab „Kreise und Readings“.", en: "It arrives in your area, in the “Circles and readings” tab." },
   "La grabación y el workbook": { de: "Die Aufzeichnung und das Workbook", en: "The recording and the workbook" },
   "Cuando termine, subo allí el vídeo grabado y el workbook en PDF para que lo veas y lo descargues cuando quieras.": { de: "Wenn er vorbei ist, lade ich dort das aufgezeichnete Video und das Workbook als PDF hoch, damit du es ansehen und herunterladen kannst, wann du willst.", en: "When it's over, I upload the recorded video and the PDF workbook there so you can watch and download it whenever you like." },
+  "Próximamente": { de: "Demnächst", en: "Coming soon" },
 };

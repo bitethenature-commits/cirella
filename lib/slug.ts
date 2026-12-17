@@ -9,6 +9,8 @@ export const RESERVED_USERNAMES = new Set([
   "icon.svg", "baja", "novedades",
   // Las direcciones en inglés de la web (2026-11): área de alumna, entrar, legal, bajas, pagos de prueba…
   "area", "password", "logout", "thanks", "legal-notice", "privacy", "terms", "unsubscribe", "newsletter", "test-payment",
+  // El cartel «Próximamente» de la web en pausa (app/proximamente, lib/coming-soon.ts).
+  "proximamente",
   // Páginas de la web de la dueña en la raíz (web personal): lib/site-sections.ts (y sus nombres de antes).
   "news", "portal", "offers", "membership", "courses", "readings", "sessions", "1on1", "gifts",
   "actualidades", "ofertas", "comunidad", "cursos", "lecturas", "sesiones", "uno-a-uno",

@@ -11,6 +11,8 @@ import { normalizeUsername } from "@/lib/slug";
 import { forgetDevices } from "@/lib/two-factor";
 import { notifyTwoFactorChange } from "@/lib/two-factor-notify";
 import { notifyPasswordChanged } from "@/lib/account-emails";
+import { COMING_SOON_MAX } from "@/lib/coming-soon";
+import { setSetting } from "@/lib/settings";
 
 const back = (k: "ok" | "error", msg: string) => redirect(`/panel/ajustes?${k}=${encodeURIComponent(msg)}`);
 
@@ -35,6 +37,20 @@ export async function updateAccount(form: FormData) {
   });
   revalidatePath("/panel", "layout");
   back("ok", "Ajustes guardados");
+}
+
+/**
+ * Ajustes › Web en pausa: «Próximamente» encendido o apagado y su frase (lib/coming-soon.ts). Solo la web personal.
+ * El middleware lo nota en unos segundos (guarda la respuesta un momento: lib/coming-soon-gate.ts).
+ */
+export async function saveComingSoon(form: FormData) {
+  await requireCreator();
+  if (!isPersonalMode()) back("error", "Solo en la web personal");
+  const on = form.get("on") === "on";
+  const text = String(form.get("text") ?? "").trim().slice(0, COMING_SOON_MAX);
+  await setSetting("comingSoon", { on, text });
+  revalidatePath("/panel/ajustes");
+  back("ok", on ? "Tu web muestra «Próximamente». Tú la sigues viendo con tu sesión." : "Tu web vuelve a estar abierta para todos.");
 }
 
 /**

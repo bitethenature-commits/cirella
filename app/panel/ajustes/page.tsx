@@ -21,6 +21,8 @@ import { Badge, PageHeader } from "../ui";
 import { PanelLook } from "./panel-look";
 import { changePassword, updateAccount } from "./actions";
 import { SeoCard } from "./seo-card";
+import { ComingSoonCard } from "./coming-soon-card";
+import { readComingSoon } from "@/lib/coming-soon";
 import { Tr } from "@/lib/i18n/client-panel";
 import { getT } from "@/lib/i18n/server";
 
@@ -68,6 +70,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <ShareButtons url={pageUrl} name={creator.displayName} />
         </div>
       </section>
+
+      {personal && <ComingSoonCard initial={readComingSoon(settings.comingSoon)} />}
 
       {!personal && (
         <section className="card p-5 sm:p-6">

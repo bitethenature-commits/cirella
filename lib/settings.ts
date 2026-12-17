@@ -33,6 +33,8 @@ export const SETTING_DEFAULTS = {
   // Mensaje del pie de todas las newsletters (/panel/newsletter/ajustes). Vacío = el de siempre
   // (defaultFooterMessage). Detrás van siempre solos «Darme de baja» y los datos legales.
   newsletterFooterText: "",
+  // «Próximamente» (web en pausa, lib/coming-soon.ts): encendido, quien no es la dueña ve un cartel con su frase.
+  comingSoon: { on: false, text: "" } as { on: boolean; text: string },
 };
 
 export type PlatformSettings = typeof SETTING_DEFAULTS;
