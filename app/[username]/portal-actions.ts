@@ -10,6 +10,7 @@ import { brandName, subscribe } from "@/lib/newsletter";
 import { newsletterConsentText } from "@/lib/newsletter-rules";
 import { homeFoldPath } from "@/lib/site-sections";
 import { getOwnerCreator, isPersonalMode } from "@/lib/site-mode";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 export type PortalAccessState = { sent?: string; unlocked?: true; error?: string; name?: string; email?: string } | undefined;
 
@@ -67,6 +68,7 @@ export async function requestPortalAccess(_: PortalAccessState, form: FormData):
   if (!parsed.success) return { error: parsed.error.issues[0].message, ...echo };
   const { name, email, website } = parsed.data;
   if (website) return { sent: maskEmail(email) };
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR, ...echo };
   const { ipHash } = await requestClient();
   const gate = await limitNewsletterSignup(email, ipHash);
   if (!gate.ok) return { error: gate.message, ...echo };

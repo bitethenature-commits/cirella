@@ -11,6 +11,8 @@ import { getLocale } from "@/lib/i18n/server";
 import { ImageFocusStyle } from "@/components/image-focus-style";
 import { getFocusMap } from "@/lib/image-focus.server";
 import { makeT } from "@/lib/i18n/dict";
+import { BotCheckProvider } from "@/components/bot-check";
+import { turnstileSiteKey } from "@/lib/turnstile";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,7 +70,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} className={fontVariables}>
       <body>
         <ImageFocusStyle initial={focus} />
-        <LocaleProvider locale={locale}>{personal ? <SiteBrandProvider value={brand}>{children}</SiteBrandProvider> : children}</LocaleProvider>
+        <LocaleProvider locale={locale}>
+          {/* El captcha invisible de los formularios públicos (components/bot-check.tsx): su clave pública. */}
+          <BotCheckProvider siteKey={turnstileSiteKey()}>{personal ? <SiteBrandProvider value={brand}>{children}</SiteBrandProvider> : children}</BotCheckProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

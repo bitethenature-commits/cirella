@@ -9,6 +9,7 @@ import { SentEnvelope } from "./sent-envelope";
 import { sendContactMessage, type ContactState } from "./contact-actions";
 import { Tr, useT } from "@/lib/i18n/client";
 import type { PageConfig } from "@/lib/page-config";
+import { BotCheck } from "@/components/bot-check";
 
 /**
  * «Escríbeme» de sus páginas (un botón de un bloque que lleva a un email): en lugar de abrir el programa de correo,
@@ -159,6 +160,7 @@ export function ContactForm({
                 <Tr s={state.error} />
               </p>
             )}
+            <BotCheck />
             <button type="submit" disabled={pending || !privacy} className="cp-btn h-14 w-full text-base disabled:opacity-60">
               {pending ? (
                 <>

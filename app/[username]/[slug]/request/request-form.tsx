@@ -17,6 +17,7 @@ import { SentEnvelope } from "@/components/creator-page/sent-envelope";
 import type { SiteTextKey, SiteTexts } from "@/lib/site-texts";
 import { sendRequest, type RequestState } from "./actions";
 import { Tr, useT } from "@/lib/i18n/client";
+import { BotCheck } from "@/components/bot-check";
 
 type Product = {
   id: string;
@@ -267,6 +268,7 @@ export function RequestForm({
         )}
         {!privacy && <p className="cp-faint text-center text-xs"><Tr s={"Marca la casilla de privacidad para poder enviarlo."} /></p>}
         {privacy && needsWaiver && !waiver && <p className="cp-faint text-center text-xs"><Tr s={"Marca también la primera casilla para poder enviarlo."} /></p>}
+        <BotCheck />
         <button type="submit" disabled={!live && (pending || full || !privacy || (needsWaiver && !waiver))} className="cp-btn h-14 w-full text-base disabled:opacity-60">
           {pending ? (
             <>

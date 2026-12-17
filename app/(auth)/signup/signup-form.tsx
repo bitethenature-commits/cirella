@@ -5,6 +5,7 @@ import { Flash } from "@/components/ui/flash";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { signUp, type FormState } from "../actions";
 import { Tr, useT } from "@/lib/i18n/client";
+import { BotCheck } from "@/components/bot-check";
 
 export function SignupForm({ refCode, username, plan }: { refCode?: string; username?: string; plan?: string }) {
   const t = useT();
@@ -23,6 +24,7 @@ export function SignupForm({ refCode, username, plan }: { refCode?: string; user
         <label className="field-label" htmlFor="password"><Tr s={"Contraseña"} /></label>
         <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required className="input" placeholder={t("Mínimo 8 caracteres")} />
       </div>
+      <BotCheck />
       <SubmitButton className="btn btn-primary btn-lg w-full" pendingLabel={t("Creando tu cuenta…")}><Tr s={"Crear mi cuenta"} /></SubmitButton>
       <p className="text-center text-xs text-muted"><Tr s={"Al crear tu cuenta aceptas los"} />{" "}
         <Link href="/terms" className="underline underline-offset-2"><Tr s={"Términos del servicio"} /></Link>{" "}<Tr s={"y has leído la"} />{" "}

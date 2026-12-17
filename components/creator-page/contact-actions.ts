@@ -10,6 +10,7 @@ import { limitContact } from "@/lib/limits";
 import { brandName, sendConfirmation, subscribe } from "@/lib/newsletter";
 import { newsletterConsentText } from "@/lib/newsletter-rules";
 import { isPersonalMode } from "@/lib/site-mode";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 /** sent: el mensaje ha salido (su nombre, para darle las gracias; `newsletter`: le llega el email para confirmar). */
 export type ContactState = { error?: string; sent?: { name: string; email: string; newsletter?: boolean } } | undefined;
@@ -42,6 +43,7 @@ export async function sendContactMessage(_: ContactState, form: FormData): Promi
     select: { id: true, status: true, published: true, contactEmail: true, displayName: true, pagePublished: true, pageDraft: true, user: { select: { email: true } } },
   });
   if (!creator || creator.status !== "ACTIVE" || !creator.published) return { error: "Ahora mismo no se puede enviar el mensaje. Prueba más tarde." };
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR };
   const client = await requestClient();
   const gate = await limitContact(input.email, client.ipHash);
   if (!gate.ok) return { error: gate.message };

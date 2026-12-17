@@ -9,6 +9,7 @@ import { createRequest, RequestError } from "@/lib/requests";
 import { personalWaiverKind } from "@/lib/legal";
 import { isPersonalMode } from "@/lib/site-mode";
 import { currentVisitorId } from "@/lib/visitor";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 /** field: campo con el error (datos para la lectura), para enfocarlo. sent: la solicitud se ha enviado. */
 export type RequestState = { error?: string; field?: string; sent?: { email: string } } | undefined;
@@ -36,6 +37,7 @@ export async function sendRequest(_: RequestState, form: FormData): Promise<Requ
   const intakeCfg = readIntakeConfig(product.intake);
   const intake = asksIntake(product.type, product.deliveryMode, intakeCfg) ? parseIntakeAnswers(intakeCfg, raw) : ({ ok: true, value: null } as const);
   if (!intake.ok) return { error: intake.error, field: intake.field };
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR };
   const client = await requestClient();
   const gate = await limitFreeClaim(input.email, client.ipHash);
   if (!gate.ok) return { error: gate.message };

@@ -5,6 +5,7 @@ import { Flash } from "@/components/ui/flash";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { requestMagicLink, type FormState } from "@/app/(auth)/actions";
 import { Tr, useT } from "@/lib/i18n/client";
+import { BotCheck } from "@/components/bot-check";
 
 /**
  * Pedir un enlace para entrar sin contraseña. `variant="creator"` usa las clases cp-* para heredar
@@ -48,6 +49,7 @@ export function MagicLinkForm({
           defaultValue={state?.email ?? defaultEmail}
         />
       </div>
+      <BotCheck />
       <SubmitButton className={creator ? "cp-btn h-14 w-full text-base" : "btn btn-primary btn-lg w-full"} pendingLabel={t("Enviando…")}><Tr s={purpose === "reset" ? "Enviarme el enlace para cambiarla" : "Enviarme el enlace"} /></SubmitButton>
       {state?.ok && demo && (
         <Link

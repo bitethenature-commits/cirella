@@ -7,6 +7,7 @@ import { useActionState, type ReactNode } from "react";
 import { siteText, type SiteTextKey, type SiteTexts, type TextVars } from "@/lib/site-texts";
 import type { TextEdit } from "./home-edit";
 import { subscribeFromPage, type NewsletterSignupState } from "@/app/[username]/newsletter-actions";
+import { BotCheck } from "@/components/bot-check";
 
 /**
  * Formulario de la newsletter de la web personal: email (y nombre, opcional), sin casillas
@@ -127,6 +128,7 @@ export function NewsletterSignup({
       )}
       {state?.error && <p className="mt-2 text-sm text-[#b4443a]" role="alert"><Tr s={state.error} /></p>}
       {small}
+      <BotCheck />
     </form>
   );
 }

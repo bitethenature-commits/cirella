@@ -9,6 +9,7 @@ import { safeHref } from "@/lib/page-config";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { HomeRows, PortalNoteIcon } from "./home-rows";
 import { useT, Tr } from "@/lib/i18n/client";
+import { BotCheck } from "@/components/bot-check";
 
 type Access = { unlocked: boolean; reason: string; email: string | null; verified: boolean };
 
@@ -367,6 +368,7 @@ export function NewsletterUnlockForm({
           .
         </span>
       </label>
+      <BotCheck />
       <SubmitButton className="cp-btn h-12 w-full text-base" pendingLabel={t("Enviando…")}>
         {signedIn ? t("Suscribirme y verlo") : t("Suscribirme para {what}", { what })}
       </SubmitButton>

@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import { useActionState, useState } from "react";
 import { claimAccess, type ClaimState } from "./actions";
 import { Tr, useT } from "@/lib/i18n/client";
+import { BotCheck } from "@/components/bot-check";
 
 /**
  * Formulario de un producto gratis con email: nombre, email, privacidad (obligatoria, sin marcar) y
@@ -95,6 +96,7 @@ export function ClaimForm({
           <Tr s={state.error} />
         </p>
       )}
+      <BotCheck />
       <button type="submit" disabled={pending} className="cp-btn h-14 w-full text-base disabled:opacity-60">
         {pending ? (
           <>

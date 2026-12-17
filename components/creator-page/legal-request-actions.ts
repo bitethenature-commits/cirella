@@ -9,6 +9,7 @@ import { layout } from "@/lib/email/templates";
 import { et, inMail } from "@/lib/i18n/email";
 import { limitContact } from "@/lib/limits";
 import { cancelSubscription } from "@/lib/subscriptions";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 /**
  * Los dos botones que pide la ley alemana, en el pie de su web y sin entrar en la cuenta:
@@ -69,6 +70,7 @@ export async function sendWithdrawal(_: LegalRequestState, form: FormData): Prom
   const d = parsed.data;
   const c = await owner(d.username);
   if (!c) return { error: "Ahora mismo no se puede enviar. Escribe al email del aviso legal." };
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR };
   const gate = await limitContact(d.email, (await requestClient()).ipHash);
   if (!gate.ok) return { error: gate.message };
   const now = new Date();
@@ -138,6 +140,7 @@ export async function sendCancellation(_: LegalRequestState, form: FormData): Pr
   if (d.kind === "extraordinaria" && !d.reason) return { error: "Escribe el motivo de la cancelación inmediata." };
   const c = await owner(d.username);
   if (!c) return { error: "Ahora mismo no se puede enviar. Escribe al email del aviso legal." };
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR };
   const gate = await limitContact(d.email, (await requestClient()).ipHash);
   if (!gate.ok) return { error: gate.message };
   const now = new Date();

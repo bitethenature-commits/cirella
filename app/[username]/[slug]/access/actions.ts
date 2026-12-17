@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { claimFreeAccess, FreeAccessError, getClaimableProduct } from "@/lib/free-access";
 import { limitFreeClaim } from "@/lib/limits";
 import { currentVisitorId } from "@/lib/visitor";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 /** Resultado del formulario «nombre + email» de un producto gratis. */
 export type ClaimState = { ok?: true; email?: string; error?: string } | undefined;
@@ -38,6 +39,7 @@ export async function claimAccess(_: ClaimState, form: FormData): Promise<ClaimS
   const product = await getClaimableProduct(input.productId);
   if (!product) return { error: "Este contenido no está disponible ahora mismo." };
 
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR };
   const client = await requestClient();
   const gate = await limitFreeClaim(input.email, client.ipHash);
   if (!gate.ok) return { error: gate.message };

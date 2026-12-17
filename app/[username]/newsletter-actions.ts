@@ -7,6 +7,7 @@ import { limitNewsletterSignup } from "@/lib/limits";
 import { brandName, sendConfirmation, subscribe } from "@/lib/newsletter";
 import { newsletterConsentText } from "@/lib/newsletter-rules";
 import { getOwnerCreator, isPersonalMode } from "@/lib/site-mode";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 export type NewsletterSignupState = { ok?: true; email?: string; error?: string } | undefined;
 
@@ -31,6 +32,7 @@ export async function subscribeFromPage(_: NewsletterSignupState, form: FormData
   const owner = isPersonalMode() ? await getOwnerCreator() : null;
   if (!owner) return { error: "La newsletter no está disponible." };
   if (input.website) return { ok: true, email: maskEmail(input.email) };
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR };
   const client = await requestClient();
   const gate = await limitNewsletterSignup(input.email, client.ipHash);
   if (!gate.ok) return { error: gate.message };

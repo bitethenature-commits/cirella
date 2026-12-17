@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { SentEnvelope } from "./sent-envelope";
 import { sendCancellation, sendWithdrawal, type LegalRequestState } from "./legal-request-actions";
 import { Tr, useT } from "@/lib/i18n/client";
+import { BotCheck } from "@/components/bot-check";
 
 const label = "cp-faint text-[0.7rem] uppercase tracking-[0.18em]";
 
@@ -106,6 +107,7 @@ export function LegalRequestForm({ kind, username, legalHref }: { kind: "withdra
           <Tr s={state.error} />
         </p>
       )}
+      <BotCheck />
       <button type="submit" disabled={pending} className="cp-btn h-14 w-full text-base disabled:opacity-60">
         {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
         {withdrawal ? <Tr s={"Confirmar el desistimiento"} /> : <Tr s={"Cancelar ahora"} />}

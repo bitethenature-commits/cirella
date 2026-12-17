@@ -39,7 +39,7 @@ function loadScript(): Promise<TurnstileApi> {
   });
 }
 
-export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (token: string) => void }) {
+export function Turnstile({ siteKey, onToken, note = true }: { siteKey: string; onToken: (token: string) => void; /** La línea «Comprobación de seguridad de Cloudflare.» debajo. */ note?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
   useEffect(() => {
@@ -72,7 +72,7 @@ export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (tok
   return (
     <div>
       <div ref={ref} />
-      <p className="cp-faint text-xs"><Tr s={"Comprobación de seguridad de Cloudflare."} /></p>
+      {note && <p className="cp-faint text-xs"><Tr s={"Comprobación de seguridad de Cloudflare."} /></p>}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { getOwnerCreator, isPersonalMode } from "@/lib/site-mode";
 import { forgetDevices } from "@/lib/two-factor";
 import { notifyTwoFactorChange } from "@/lib/two-factor-notify";
 import { notifyPasswordChanged } from "@/lib/account-emails";
+import { BOT_CHECK_ERROR, failsBotCheck } from "@/lib/bot-check";
 
 export type FormState = { error?: string; ok?: string; email?: string } | undefined;
 
@@ -34,6 +35,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message, email: String(form.get("email") ?? "") };
   const { email, password, name } = parsed.data;
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR, email };
   const { ipHash } = await requestClient();
   const signupLimit = await limitSignup(ipHash);
   if (!signupLimit.ok) return { error: signupLimit.message, email };
@@ -105,6 +107,7 @@ export async function requestMagicLink(_: FormState, form: FormData): Promise<Fo
   // `c` (usuario de la creadora) solo pone su marca al email y a la pantalla «Entrar».
   const username = String(form.get("c") ?? "").trim().toLowerCase().slice(0, 30);
   const creator = username ? await prisma.creator.findUnique({ where: { username }, select: { id: true, username: true } }) : null;
+  if (await failsBotCheck(form)) return { error: BOT_CHECK_ERROR, email: parsed.data };
   const { ipHash } = await requestClient();
   const limit = await limitMagicLink(parsed.data, ipHash);
   if (!limit.ok) return { error: limit.message, email: parsed.data };
