@@ -3,8 +3,12 @@ import { Palette } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { LiveTextMessage } from "@/components/creator-page/live-design";
 import type { PageConfig } from "@/lib/page-config";
-import { isSiteTextKey, unfillText, withSiteText, type SiteTexts } from "@/lib/site-texts";
-import { savePageText, saveSiteTexts } from "./actions";
+import { isSiteTextKey, SITE_TEXTS, unfillText, withSiteText, type SiteTexts } from "@/lib/site-texts";
+import { canvaSrc, type Locale } from "@/lib/i18n/config";
+import { localizeConfig } from "@/lib/i18n/localize-config";
+import { saveCanvaTranslation, savePageText, saveSiteTexts } from "./actions";
+import { CanvaLangNotice, CanvaLangSwitch } from "./canva-lang";
+import { sourceAt } from "./paths";
 import { saveLegalBlock, saveLegalField, toggleLegalEntity } from "../ajustes/legal/inline-actions";
 import { BarButton, CanvaBar, CanvaShell, oneAtATime, type SaveState } from "./canva-ui";
 import { DesignLive, DesignSheet, useDesignPanel, useSavedDesign, designNote } from "./design-side";
@@ -39,7 +43,10 @@ export function BuiltinCanva({
   views = [],
   hint,
   empty,
+  lang,
 }: {
+  /** ES · DE · EN de la barra: la página se ve en ese idioma y, en DE y EN, lo escrito encima es su traducción. */
+  lang: Locale;
   /** Su clave en «Mis páginas» (cursos, privacidad…). */
   page: string;
   /** Su clave en el diseño (las tres partes legales son una sola página: «legal»). */
@@ -74,6 +81,8 @@ export function BuiltinCanva({
   const [reload, setReload] = useState(0);
   const media = useProductMedia(() => setReload((n) => n + 1));
   const liveSrc = shown && reload ? (([p, h]) => `${p}${p.includes("?") ? "&" : "?"}v=${reload}${h ? `#${h}` : ""}`)(shown.split("#")) : shown;
+  // En el idioma de la barra, sea cual sea el que eligió para ver su web.
+  const frameSrc = liveSrc ? canvaSrc(liveSrc, lang) : null;
 
   /** Guarda y, si hace falta (cambió el orden de la página legal o un dato que sale en otro sitio), vuelve a cargarla. */
   const save = useCallback(async (run: () => Promise<{ ok: true; reload?: boolean } | { ok: false; error: string; reload?: boolean }>) => {
@@ -90,6 +99,13 @@ export function BuiltinCanva({
   const onText = useCallback(
     async ({ target, value, vars, orig }: Omit<LiveTextMessage, "type">) => {
       const [kind, key] = [target.slice(0, 2), target.slice(2)];
+      // En alemán o en inglés: lo escrito es la traducción de su texto en español (que no cambia).
+      if (lang !== "es" && kind !== "i:") {
+        if (kind === "l:") return setState({ kind: "error", error: "los textos legales cámbialos con ES" });
+        const source = kind === "t:" && isSiteTextKey(key) ? texts[key]?.trim() || SITE_TEXTS[key] : kind === "c:" ? sourceAt(localizeConfig(design, "es"), key) : null;
+        if (!source?.trim()) return setState({ kind: "error", error: "escribe primero este texto en ES" });
+        return save(() => saveCanvaTranslation(source, lang, vars ? unfillText(value, vars) : value));
+      }
       if (kind === "l:") return save(() => saveLegalBlock(key, orig ?? "", value));
       if (kind === "i:") return save(() => saveLegalField(key, value));
       let run: (() => Promise<{ ok: true } | { ok: false; error: string }>) | null = null;
@@ -105,7 +121,7 @@ export function BuiltinCanva({
       const r = await oneAtATime(run).catch(() => ({ ok: false as const, error: "sin conexión" }));
       setState(r.ok ? { kind: "ok" } : { kind: "error", error: r.error });
     },
-    [texts, save],
+    [texts, save, lang, design],
   );
   // Tocar una foto o un icono: su ventanita; en el aviso legal, «cambiar a empresa / a persona física».
   const onMedia = useCallback(
@@ -119,7 +135,7 @@ export function BuiltinCanva({
       side={media.sheet ?? (panel.open && <DesignSheet panel={panel} cfg={design} setCfg={setDesign} label={t(label)} pages={designPages} allowCustom={allowCustom} canPick />)}
       live={
         shown ? (
-          <DesignLive panel={panel} cfg={design} src={liveSrc ?? shown} allowCustom={allowCustom} onText={onText} onMedia={onMedia} underTabs={device === "pc"} />
+          <DesignLive panel={panel} cfg={design} src={frameSrc ?? shown} allowCustom={allowCustom} onText={onText} onMedia={onMedia} underTabs={device === "pc"} />
         ) : (
           <div className="grid h-full place-items-center px-6 text-center text-sm text-[#f2ecdf]/70">
             <p className="max-w-sm"><Tr s={empty ?? "Aún no hay nada que enseñar aquí."} /></p>
@@ -133,13 +149,19 @@ export function BuiltinCanva({
           viewHref={shown ?? viewHref}
           device={device}
           setDevice={setDevice}
-          tools={<BarButton icon={Palette} label={t("Diseño")} note={designNote(design, designKey)} active={panel.open} onClick={() => panel.setOpen(!panel.open)} />}
+          tools={
+            <>
+              <CanvaLangSwitch lang={lang} />
+              <BarButton icon={Palette} label={t("Diseño")} note={designNote(design, designKey)} active={panel.open} onClick={() => panel.setOpen(!panel.open)} />
+            </>
+          }
           idle="Escribe encima de los textos con raya y toca una foto o un icono para cambiarlo: se publica al momento"
         />
       }
       notice={
-        (manage || hint || views.length > 1) && (
+        (manage || hint || views.length > 1 || lang !== "es") && (
           <div className="space-y-1.5">
+            <CanvaLangNotice lang={lang} iframe />
             {views.length > 1 && <ViewPicker views={views} value={shown} onChange={setShown} />}
             {(manage || hint) && (
               <p><Tr s={hint ?? "Esta página se hace sola con lo que publicas: aquí cambias sus textos y su diseño."} />{" "}

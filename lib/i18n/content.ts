@@ -14,6 +14,9 @@ import { tr } from "./dict";
 import { getLocale } from "./server";
 import { isHumanText, walkTexts } from "./content-walk";
 import { configSourceTexts } from "./localize-config";
+import { fromGerman } from "./from-german";
+import { SITE_TEXTS, type SiteTextKey } from "@/lib/site-texts";
+import { SITE_TEXTS_DE, SITE_TEXTS_EN } from "./site-texts-i18n";
 
 /**
  * Sus textos de la web en los tres idiomas (tabla TextTranslation): uno por texto distinto, tal cual lo escribió y
@@ -174,9 +177,16 @@ export function translateMemberPost<T extends { title: string; summary: string |
 
 type Row = { source: string; lang: string | null; de: string | null; en: string | null; es: string | null; manual: string[] };
 
-/** Un texto suyo en un idioma: lo corregido a mano manda; en su idioma, tal cual; si no, la traducción. */
+/**
+ * Un texto suyo en un idioma: lo corregido a mano manda; después, lo traducido desde el alemán que ella escribió
+ * (lib/i18n/from-german.ts); en su idioma, tal cual; si no, la traducción.
+ */
 export function pickTranslation(row: Row, locale: Locale, original: string): string {
   if (row.manual.includes(locale) && row[locale]) return row[locale]!;
+  if (locale !== "de") {
+    const g = fromGerman(row, locale);
+    if (g) return g;
+  }
   if (row.lang === locale) return original;
   return row[locale] || original;
 }
@@ -215,14 +225,23 @@ export const getContentTranslator = cache(async (creatorId: string, locale: Loca
  * de la web (los que no escribió ella), que no pasan por `tx`.
  */
 export const getManualOverrides = cache(async (creatorId: string, locale: Locale) => {
-  const rows = await prisma.textTranslation.findMany({ where: { creatorId, manual: { has: locale } }, select: { source: true, de: true, en: true, es: true } });
-  const map = new Map<string, string>();
-  for (const r of rows) {
-    const v = r[locale];
-    if (v) map.set(r.source.trim(), v);
-  }
+  const map = await overridesFor(creatorId, locale);
   return (s: string): string | null => map.get(s.trim()) ?? null;
 });
+
+/** Lo corregido a mano en ese idioma o, en español e inglés, lo traducido desde el alemán que ella corrigió. */
+async function overridesFor(creatorId: string, locale: Locale) {
+  const rows = await prisma.textTranslation.findMany({
+    where: { creatorId, OR: [{ manual: { has: locale } }, ...(locale === "de" ? [] : [{ manual: { has: "de" } }])] },
+    select: { source: true, de: true, en: true, es: true, manual: true },
+  });
+  const map = new Map<string, string>();
+  for (const r of rows) {
+    const v = r.manual.includes(locale) && r[locale] ? r[locale] : locale === "de" ? null : fromGerman(r, locale);
+    if (v) map.set(r.source.trim(), v);
+  }
+  return map;
+}
 
 /**
  * Mi página en alemán o en inglés (app/panel/canva/home-canva.tsx): sus textos de la portada y los de siempre con lo
@@ -231,17 +250,41 @@ export const getManualOverrides = cache(async (creatorId: string, locale: Locale
  *   · override: los textos de siempre que ella corrigió a mano en ese idioma.
  */
 export async function canvaTexts(creatorId: string, locale: "de" | "en", cfg: Parameters<typeof configSourceTexts>[0]) {
-  const [tx, overrides] = await Promise.all([getContentTranslator(creatorId, locale), prisma.textTranslation.findMany({ where: { creatorId, manual: { has: locale } }, select: { source: true, de: true, en: true } })]);
+  const [tx, overrides] = await Promise.all([getContentTranslator(creatorId, locale), overridesFor(creatorId, locale)]);
   const txMap: Record<string, string> = {};
   for (const s of configSourceTexts(cfg)) {
     const k = s.trim();
     const v = tx(k);
     if (v !== k) txMap[k] = v;
   }
-  const override: Record<string, string> = {};
-  for (const r of overrides) {
-    const v = r[locale];
-    if (v) override[r.source.trim()] = v;
+  return { txMap, override: Object.fromEntries(overrides) };
+}
+
+/**
+ * Mi página en alemán o en inglés (las páginas que no son la portada): sus textos en español → en ese idioma, como en la
+ * web pública (lo corregido a mano, lo traducido desde el alemán o el diccionario), y los textos de siempre de la web
+ * (lib/site-texts.ts) con lo que ella haya corregido. `sources`: lo que hay en la página (walkTexts lo recoge).
+ */
+export async function canvaTextMap(creatorId: string, locale: "de" | "en", sources: Iterable<string>): Promise<Record<string, string>> {
+  const [tx, overrides] = await Promise.all([getContentTranslator(creatorId, locale), overridesFor(creatorId, locale)]);
+  const fixed = locale === "de" ? SITE_TEXTS_DE : SITE_TEXTS_EN;
+  const out: Record<string, string> = {};
+  for (const k of Object.keys(SITE_TEXTS) as SiteTextKey[]) {
+    const es = SITE_TEXTS[k].trim();
+    out[es] = overrides.get(es) ?? fixed[k] ?? es;
   }
-  return { txMap, override };
+  for (const s of sources) {
+    const k = s.trim();
+    if (!k || k in out) continue;
+    const v = tx(k);
+    if (v !== k) out[k] = v;
+  }
+  return out;
+}
+
+/** Los textos de una página (o de lo que sea) que se traducen en la web: para canvaTextMap. */
+export function textsOf(...values: unknown[]): string[] {
+  const out = new Set<string>();
+  for (const v of values) walkTexts(v, (s) => out.add(s));
+  return [...out];
 }

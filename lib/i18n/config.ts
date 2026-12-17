@@ -45,3 +45,19 @@ export function localePath(path: string, locale: Locale): string {
   if (locale === DEFAULT_LOCALE) return clean;
   return `/${locale}${clean === "/" ? "" : clean}`;
 }
+
+/**
+ * Mi página (ES · DE · EN de la barra): las páginas que se ven dentro del editor llevan esto en su dirección para verse
+ * en ese idioma pase lo que pase (middleware.ts no las lleva a otro idioma ni cambia el idioma que la dueña eligió
+ * para su web).
+ */
+export const CANVA_LANG_PARAM = "idioma-canva";
+
+/** Una dirección de la web dentro del editor, en ese idioma (con su query y su ancla). */
+export function canvaSrc(src: string, locale: Locale): string {
+  const [beforeHash, hash] = src.split("#");
+  const [path, query] = beforeHash.split("?");
+  const q = new URLSearchParams(query ?? "");
+  q.set(CANVA_LANG_PARAM, "1");
+  return `${localePath(path, locale)}?${q.toString()}${hash ? `#${hash}` : ""}`;
+}

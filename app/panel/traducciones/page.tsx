@@ -6,6 +6,7 @@ import { requireCreator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { collectCreatorTexts, hashText, LANGS, type Lang } from "@/lib/i18n/content";
 import { exactEntry } from "@/lib/i18n/dict";
+import { fromGerman, pendingFromGerman } from "@/lib/i18n/from-german";
 import { Badge, PageHeader } from "../ui";
 import { saveTranslationAction } from "./actions";
 import { ChatTranslate } from "./chat-translate";
@@ -63,7 +64,9 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
   }
   // Traducido: guardado en la web (corregido aquí) o en el diccionario de sus textos.
   const inDict = (s: string) => exactEntry("de", s.trim()) !== null && exactEntry("en", s.trim()) !== null;
-  const pending = (i: Item) => !(i.row?.lang && i.row.de && i.row.en) && !inDict(i.text);
+  // También lo que cambió en alemán y aún no se ha traducido desde ese alemán (lib/i18n/from-german.ts).
+  const fromDe = (i: Item) => !!i.row && pendingFromGerman(i.row);
+  const pending = (i: Item) => (!(i.row?.lang && i.row.de && i.row.en) && !inDict(i.text)) || fromDe(i);
   const manual = (i: Item) => !!i.row?.manual.length;
   const counts = { todos: items.length, pendientes: items.filter(pending).length, corregidos: items.filter(manual).length };
   const shown = items.filter((i) => (filter === "pendientes" ? pending(i) : filter === "corregidos" ? manual(i) : true));
@@ -112,7 +115,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
               </summary>
               <ul className="divide-y divide-line border-t border-line">
                 {list.map((i) => (
-                  <TextRow key={i.row?.id ?? hashText(i.text)} item={i} pending={pending(i)} />
+                  <TextRow key={i.row?.id ?? hashText(i.text)} item={i} pending={pending(i)} fromDe={fromDe(i)} />
                 ))}
               </ul>
             </details>
@@ -126,15 +129,20 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
 async function TextRow({
   item,
   pending,
+  fromDe,
 }: {
-  item: { text: string; row: { id: string; lang: string | null; de: string | null; en: string | null; es: string | null; manual: string[] } | null };
+  item: { text: string; row: { id: string; source: string; lang: string | null; de: string | null; en: string | null; es: string | null; manual: string[] } | null };
   pending: boolean;
+  /** Cambió el alemán y falta traducirlo desde él al español y al inglés. */
+  fromDe: boolean;
 }) {
   const { row, text } = item;
   // Sus textos se escriben en español; las traducciones, lo corregido aquí o, si no, el diccionario de sus textos.
   const lang = (row?.lang as Lang | null | undefined) ?? "es";
+  // Lo traducido desde el alemán que ella escribió va antes que lo de siempre (lo corregido a mano, antes que todo).
+  const german = (l: Lang) => (row && l !== "de" && !row.manual.includes(l) ? fromGerman(row, l) : null);
   const value = (l: Lang) =>
-    l === lang ? (row?.manual.includes(l) && row[l] ? row[l]! : text) : row?.[l] || (l === "es" ? "" : (exactEntry(l, text.trim()) ?? ""));
+    german(l) ?? (l === lang ? (row?.manual.includes(l) && row[l] ? row[l]! : text) : row?.[l] || (l === "es" ? "" : (exactEntry(l, text.trim()) ?? "")));
   return (
     <li id={row ? `t-${row.id}` : undefined} className="scroll-mt-24 px-4 py-4">
       {/* El original, tal cual lo escribió */}
@@ -142,7 +150,7 @@ async function TextRow({
         <Badge tone="dark"><Tr s={"Original"} />{` · ${LANG_NAME[lang]}`}</Badge>
         {pending && (
           <span className="inline-flex items-center gap-1 text-xs text-muted">
-            <Loader2 className="h-3.5 w-3.5" aria-hidden /> <Tr s={"Por traducir"} />
+            <Loader2 className="h-3.5 w-3.5" aria-hidden /> <Tr s={fromDe ? "Pendiente: traducir desde el alemán" : "Por traducir"} />
           </span>
         )}
       </div>

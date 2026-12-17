@@ -4,7 +4,7 @@ import { Languages } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { LOCALE_NAME, LOCALES, type Locale } from "@/lib/i18n/config";
-import { useT } from "@/lib/i18n/client-panel";
+import { Tr, useT } from "@/lib/i18n/client-panel";
 import { CANVA_LANG_COOKIE } from "./canva-lang-cookie";
 
 
@@ -12,6 +12,31 @@ import { CANVA_LANG_COOKIE } from "./canva-lang-cookie";
  * ES · DE · EN en la barra de Mi página: la web en ese idioma. En DE y EN, lo que se escribe encima se guarda como su
  * traducción (el español no cambia); los botones del panel siguen en su idioma. Se recuerda en este navegador.
  */
+/**
+ * El aviso de abajo en alemán o en inglés: lo escrito encima es la traducción; lo de las ventanitas, el original.
+ * `iframe`: las páginas que se hacen solas y el área, donde no hay ventanitas de textos.
+ */
+export function CanvaLangNotice({ lang, iframe = false }: { lang: Locale; iframe?: boolean }) {
+  if (lang === "es") return null;
+  const de = lang === "de";
+  return (
+    <p>
+      <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden />
+      <Tr
+        s={
+          iframe
+            ? de
+              ? "Tu web en alemán: lo que escribas encima se guarda como el texto en alemán (tu español no cambia)."
+              : "Tu web en inglés: lo que escribas encima se guarda como el texto en inglés (tu español no cambia)."
+            : de
+              ? "Tu web en alemán: lo que escribas encima se guarda como el texto en alemán (tu español no cambia). Lo que cambias en las ventanitas de al lado es el original en español."
+              : "Tu web en inglés: lo que escribas encima se guarda como el texto en inglés (tu español no cambia). Lo que cambias en las ventanitas de al lado es el original en español."
+        }
+      />
+    </p>
+  );
+}
+
 export function CanvaLangSwitch({ lang }: { lang: Locale }) {
   const t = useT();
   const router = useRouter();

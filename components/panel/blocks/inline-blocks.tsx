@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Columns2, Crown, Film, Image as ImageIcon, ImagePlu
 import { uploadImageInfo } from "@/components/ui/image-upload";
 import { FramePhoto } from "@/components/ui/frame-photo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LangInput, useLangField } from "@/components/panel/canva-lang-context";
 import { AddSection, SectionTools, ToolPill, type AddChoice } from "@/app/panel/canva/order-tools";
 import type { DesignGroup } from "@/app/panel/pagina/design-editor";
 import { ContentBlocks, photoTextCols } from "@/components/creator-page/content-blocks";
@@ -147,8 +148,9 @@ function PhotoSlot({ image, className, onChange, extra }: { image: PageImage | n
   );
 }
 
-/** Un textarea que crece con lo escrito. */
-function Grow({ value, onChange, className = "", placeholder, maxLength, label }: { value: string; onChange: (v: string) => void; className?: string; placeholder?: string; maxLength?: number; label: string }) {
+/** Un textarea que crece con lo escrito. En alemán o en inglés (Mi página), su traducción (useLangField). */
+function Grow({ value: original, onChange: change, className = "", placeholder, maxLength, label }: { value: string; onChange: (v: string) => void; className?: string; placeholder?: string; maxLength?: number; label: string }) {
+  const [value, onChange] = useLangField(original, change);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -517,8 +519,9 @@ function EdTitle({ value, onChange, luxe, placeholder = "Título (opcional)" }: 
 }
 
 /** El texto con formato, escrito sobre la web (la barra de formato con los colores de la web). */
-function EdBody({ value, format, onChange, bodyMax, center }: { value: string; format?: string | null; onChange: (v: string) => void; bodyMax: number; center?: boolean }) {
+function EdBody({ value: original, format, onChange: change, bodyMax, center }: { value: string; format?: string | null; onChange: (v: string) => void; bodyMax: number; center?: boolean }) {
   const t = useT();
+  const [value, onChange] = useLangField(original, change);
   return (
     <div className={`studio-rte page-rte ${center ? "text-left" : ""}`}>
       <RichTextEditor ariaLabel="Texto del bloque" placeholder={t("Escribe aquí…")} value={value} initialFormat={format ?? null} onChange={onChange} maxLength={bodyMax} tools="basic" headings preview={false} tone="page" headingLevel={3} rows={3} />
@@ -711,7 +714,7 @@ function EditableBlock(p: EditProps) {
               <i>✦</i>
               <span />
             </div>
-            <input value={b.author ?? ""} onChange={(e) => set("author", e.target.value)} placeholder={t("Quién lo dice (opcional)")} maxLength={120} aria-label={t("Autora")} className={`cp-gold mx-auto mt-4 block w-64 px-2 py-1 text-center text-[0.78rem] uppercase tracking-[0.4em] ${inline}`} />
+            <LangInput value={b.author ?? ""} onChange={(v) => set("author", v)} placeholder={t("Quién lo dice (opcional)")} maxLength={120} aria-label={t("Autora")} className={`cp-gold mx-auto mt-4 block w-64 px-2 py-1 text-center text-[0.78rem] uppercase tracking-[0.4em] ${inline}`} />
           </figure>
         ) : (
           <figure className={`relative px-7 pb-8 pt-12 text-center sm:px-12 ${luxe ? "cp-include-panel" : "cp-card"}`}>
@@ -721,7 +724,7 @@ function EditableBlock(p: EditProps) {
             <blockquote className="cp-display text-[1.45rem] leading-snug sm:text-[1.7rem]">
               <Grow value={b.text} onChange={(v) => set("text", v)} placeholder={t("Tu frase")} maxLength={600} label={t("La frase")} className="text-center" />
             </blockquote>
-            <input value={b.author ?? ""} onChange={(e) => set("author", e.target.value)} placeholder={t("— Quién lo dice (opcional)")} maxLength={120} aria-label={t("Autora")} className={`cp-eyebrow mx-auto mt-5 block w-64 px-2 py-1 text-center ${inline}`} />
+            <LangInput value={b.author ?? ""} onChange={(v) => set("author", v)} placeholder={t("— Quién lo dice (opcional)")} maxLength={120} aria-label={t("Autora")} className={`cp-eyebrow mx-auto mt-5 block w-64 px-2 py-1 text-center ${inline}`} />
           </figure>
         ),
       );
@@ -790,9 +793,9 @@ function EditableBlock(p: EditProps) {
             {b.items.map((it, i) => (
               <li key={i} className="relative sm:min-w-[11rem] sm:max-w-[18rem] sm:flex-1">
                 <div className="flex min-h-14 w-full items-center justify-center rounded-full border px-4 py-2" style={{ borderColor: "color-mix(in oklab, var(--c-gold) 45%, transparent)", background: "color-mix(in oklab, var(--c-gold) 6%, transparent)" }}>
-                  <input
+                  <LangInput
                     value={it.label}
-                    onChange={(e) => onPatch((x) => (x.kind === "pills" ? { ...x, items: x.items.map((p, j) => (j === i ? { ...p, label: e.target.value } : p)) } : x))}
+                    onChange={(v) => onPatch((x) => (x.kind === "pills" ? { ...x, items: x.items.map((p, j) => (j === i ? { ...p, label: v } : p)) } : x))}
                     placeholder={t("Texto del enlace")}
                     maxLength={60}
                     aria-label={t("Texto del enlace")}
@@ -818,7 +821,7 @@ function EditableBlock(p: EditProps) {
       return (
         <section data-gold-title={b.goldTitle ? "" : undefined} className="cp-line rounded-[var(--r-card)] border border-dashed p-5 text-center">
           <h3 className="cp-eyebrow">
-            <input value={b.title} onChange={(e) => set("title", e.target.value)} placeholder={t("Los próximos círculos de la luna")} maxLength={80} aria-label={t("Título")} className={`w-full px-2 py-1 text-center ${inline}`} />
+            <LangInput value={b.title} onChange={(v) => set("title", v)} placeholder={t("Los próximos círculos de la luna")} maxLength={80} aria-label={t("Título")} className={`w-full px-2 py-1 text-center ${inline}`} />
           </h3>
           <p className="cp-muted mt-2 text-[0.85rem]"><Tr s={"Aquí salen solos tus dos próximos círculos de la luna, con su fecha, el precio y «Apuntarme»."} /></p>
         </section>

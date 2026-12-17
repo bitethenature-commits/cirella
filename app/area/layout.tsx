@@ -16,7 +16,9 @@ import { EMPTY_AREA_DESIGN, readAreaDesign, type AreaDesign } from "@/lib/area-d
 import { AreaDesignScope } from "./design-scope";
 import { ownerUsername } from "@/lib/site-mode";
 import { Tr } from "@/lib/i18n/client";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { getContentTranslator, getManualOverrides } from "@/lib/i18n/content";
+import { AREA_TEXTS, type AreaTextKey } from "@/lib/area-pieces";
 import { creatorLegalHref } from "@/lib/legal";
 import { pendingWaivers } from "@/lib/personal-waiver";
 import { WaiverGate } from "./waiver-gate";
@@ -43,6 +45,27 @@ async function ownerAreaDesign(): Promise<AreaDesign> {
   return readAreaDesign(c?.areaDesign);
 }
 
+/**
+ * Los textos de lo de dentro que cambió la dueña, en el idioma de quien entra: los suyos, con su traducción (la
+ * corregida a mano o desde el alemán manda); los de siempre, solo si ella los corrigió en ese idioma (si no, el
+ * diccionario, en AreaText).
+ */
+async function localAreaTexts(texts: AreaDesign["texts"]): Promise<AreaDesign["texts"]> {
+  const owner = ownerUsername();
+  const locale = await getLocale();
+  if (!owner || locale === "es") return texts;
+  const c = await prisma.creator.findUnique({ where: { username: owner }, select: { id: true } });
+  if (!c) return texts;
+  const [tx, override] = await Promise.all([getContentTranslator(c.id, locale), getManualOverrides(c.id, locale)]);
+  const out = { ...texts };
+  for (const k of Object.keys(AREA_TEXTS) as AreaTextKey[]) {
+    const own = texts[k]?.trim();
+    const v = own ? tx(own) : override(AREA_TEXTS[k].def);
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return { title: t("Mi cuenta"), robots: { index: false } };
@@ -65,7 +88,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const own = full ? readAccountLook(full.user.accountLook) : null;
   const design = await ownerAreaDesign();
   const look: AccountLook | null = hasAccountLook(own) ? own : hasAccountLook(design.area) ? design.area : null;
-  const parts = { texts: design.texts, pieces: design.pieces, kinds: design.kinds, order: design.order };
+  const parts = { texts: await localAreaTexts(design.texts), pieces: design.pieces, kinds: design.kinds, order: design.order };
   // Algo que se le dio a mano como pagado en otra web y aún no ha confirmado: antes que nada, su casilla.
   const pending = b ? (await pendingWaivers(b.user.email))[0] : undefined;
   const owner = ownerUsername();

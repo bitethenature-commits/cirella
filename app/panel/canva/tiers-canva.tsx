@@ -1,6 +1,7 @@
 "use client";
 import { Loader2, Mail, Paintbrush, Plus, Upload, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { LangInput, LangTextarea } from "@/components/panel/canva-lang-context";
 import { SpinningSolid } from "@/app/area/spinning-solid";
 import { TIER_ICONS } from "@/components/creator-page/tier-icons";
 import { PortalCircles, PortalIncludes, PortalPrice, TierEmblemIcon, TierPortal, portalButton } from "@/components/creator-page/tier-portal";
@@ -217,7 +218,7 @@ function TierEditor({
         t.highlight && !onBadge ? (
           b.badge || null
         ) : t.highlight && onBadge ? (
-          <input value={b.badge} onChange={(e) => onBadge(e.target.value.slice(0, 40))} placeholder="Etiqueta (opcional)" aria-label="Etiqueta del nivel más completo" style={fit(b.badge || "Etiqueta (opcional)", 8)} className={`bg-transparent text-center uppercase outline-none [font:inherit] [letter-spacing:inherit] placeholder:normal-case placeholder:opacity-70`} />
+          <LangInput value={b.badge} onChange={(v) => onBadge(v.slice(0, 40))} placeholder="Etiqueta (opcional)" aria-label="Etiqueta del nivel más completo" style={fit(b.badge || "Etiqueta (opcional)", 8)} className={`bg-transparent text-center uppercase outline-none [font:inherit] [letter-spacing:inherit] placeholder:normal-case placeholder:opacity-70`} />
         ) : null
       }
       className={`!transform-none h-full ${t.highlight ? "is-highlight" : ""}`}
@@ -278,11 +279,11 @@ function TierEditor({
           )}
         </>
       }
-      title={<input value={t.title} onChange={(e) => onPatch({ title: e.target.value.slice(0, 100) })} placeholder="Nombre del nivel" aria-label="Nombre del nivel" className={`w-full px-2 text-center [font:inherit] ${inline}`} />}
+      title={<LangInput value={t.title} onChange={(v) => onPatch({ title: v.slice(0, 100) })} placeholder="Nombre del nivel" aria-label="Nombre del nivel" className={`w-full px-2 text-center [font:inherit] ${inline}`} />}
       intro={
-        <textarea
+        <LangTextarea
           value={t.intro}
-          onChange={(e) => onPatch({ intro: e.target.value.slice(0, TIER_INTRO_MAX) })}
+          onChange={(v) => onPatch({ intro: v.slice(0, TIER_INTRO_MAX) })}
           rows={2}
           placeholder="Una frase: para quién es y qué vive dentro."
           aria-label="Frase del nivel"
@@ -295,7 +296,7 @@ function TierEditor({
             {t.paid ? (
               <>
                 <Mail className="h-4 w-4 shrink-0" />
-                <input value={t.cta} onChange={(e) => onPatch({ cta: e.target.value.slice(0, TIER_CTA_MAX) })} aria-label="Texto del botón" style={fit(t.cta, 6)} className={`max-w-full px-1 text-center [font:inherit] ${inline}`} />
+                <LangInput value={t.cta} onChange={(v) => onPatch({ cta: v.slice(0, TIER_CTA_MAX) })} aria-label="Texto del botón" style={fit(t.cta, 6)} className={`max-w-full px-1 text-center [font:inherit] ${inline}`} />
               </>
             ) : (
               <><Tr s={"Unirme a"} />{" "}{t.title}</>
@@ -341,10 +342,10 @@ function TierEditor({
                 <Icon className="h-4 w-4" />
               </button>
               <span className="min-w-0 flex-1 space-y-1">
-                <input value={f.title} onChange={(e) => setFeature(i, { title: e.target.value.slice(0, 80) })} placeholder="Qué incluye" aria-label="Qué incluye" className={`block w-full px-1 font-semibold leading-snug ${inline}`} />
-                <textarea
+                <LangInput value={f.title} onChange={(v) => setFeature(i, { title: v.slice(0, 80) })} placeholder="Qué incluye" aria-label="Qué incluye" className={`block w-full px-1 font-semibold leading-snug ${inline}`} />
+                <LangTextarea
                   value={f.detail ?? ""}
-                  onChange={(e) => setFeature(i, { detail: e.target.value.slice(0, 160) || null })}
+                  onChange={(v) => setFeature(i, { detail: v.slice(0, 160) || null })}
                   rows={1}
                   placeholder="Una explicación corta (opcional)"
                   aria-label="Explicación"

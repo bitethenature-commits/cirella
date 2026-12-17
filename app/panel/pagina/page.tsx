@@ -4,7 +4,10 @@ import { EmailCanva } from "../canva/email-canva";
 import { getT } from "@/lib/i18n/server";
 import { cookies } from "next/headers";
 import { isLocale, type Locale } from "@/lib/i18n/config";
-import { canvaTexts } from "@/lib/i18n/content";
+import { canvaTextMap, canvaTexts, textsOf } from "@/lib/i18n/content";
+import { makeT } from "@/lib/i18n/dict";
+import { AREA_TEXTS, type AreaTextKey } from "@/lib/area-pieces";
+import type { AreaDesign } from "@/lib/area-design";
 import { CANVA_LANG_COOKIE } from "../canva/canva-lang-cookie";
 import { hiddenProductSlugs } from "@/components/creator-page/site-page-view";
 import { requireCreator } from "@/lib/auth";
@@ -106,10 +109,11 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
   await ensureCommunityPage(creator.id);
   // El retiro (web personal): su página, una vez, para que el banner de la portada lleve a algún sitio.
   if (personal) await ensureRetreatPage(creator.id);
-  // ES · DE · EN de la barra (solo la portada, por ahora): en alemán o en inglés, sus productos, publicaciones y
-  // códigos llegan ya en ese idioma, y la portada se traduce en el navegador (home-canva.tsx).
+  // ES · DE · EN de la barra (en todas las páginas): en alemán o en inglés, sus productos, publicaciones y códigos
+  // llegan ya en ese idioma; sus textos, con su traducción (la portada, home-canva.tsx; las demás, canvaTextMap), y las
+  // páginas que se hacen solas y el área se ven en ese idioma (canva-lang.tsx → canvaSrc).
   const chosen = (await cookies()).get(CANVA_LANG_COOKIE)?.value;
-  const lang: Locale = !pagina && isLocale(chosen) ? chosen : "es";
+  const lang: Locale = isLocale(chosen) ? chosen : "es";
   const [data, pages, oracleDecks, linkTargets] = await Promise.all([
     getPublicCreator(creator.username, true, lang === "es" ? undefined : lang),
     db.sitePage.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
@@ -156,11 +160,18 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
   const page = pagina ? pages.find((p) => p.slug === pagina) : undefined;
 
   if (page && data) {
+    const initial = readSitePageContent(page.draft, page.title);
+    // Hacerte miembro: sus niveles con sus textos en español (lo escrito en DE o EN encima es su traducción).
+    const esProducts = lang === "es" || page.slug !== COMMUNITY_SLUG ? data.products : ((await getPublicCreator(creator.username, true))?.products ?? data.products);
+    const tiers = page.slug === COMMUNITY_SLUG ? await webTiers(creator.id, creator.username, esProducts, { href: personal ? "/" : `/${creator.username}`, texts: data.config.texts }) : undefined;
     return (
       <PageCanva
+        key={`${page.id}-${lang}`}
+        lang={lang}
+        langMap={lang === "es" ? undefined : await canvaTextMap(creator.id, lang, textsOf(initial, data.config.texts, data.config.newsletter, data.config.displayName, tiers?.tiers))}
         id={page.id}
         title={WEB_PAGES.find((w) => w.key === page.slug)?.label ?? page.title}
-        initial={readSitePageContent(page.draft, page.title)}
+        initial={initial}
         status={page.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT"}
         slug={page.slug}
         showInNav={page.showInNav}
@@ -179,7 +190,7 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
         designPages={designPages}
         oracleDecks={oracleDecks}
         moonCircles={nextMoonCircles(data.products)}
-        tiers={page.slug === COMMUNITY_SLUG ? await webTiers(creator.id, creator.username, data.products, { href: personal ? "/" : `/${creator.username}`, texts: data.config.texts }) : undefined}
+        tiers={tiers}
         viewHref={sitePagePath(creator.username, page.slug, personal)}
       />
     );
@@ -246,7 +257,23 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
       src = tiers[0]?.src ?? null;
       empty = "Aún no tienes membresías: cuando tengas una, aquí se ve por dentro.";
     }
-    return <AreaCanva key={area.key} page={area.key} label={area.label} menu={menu} personal={personal} initial={readAreaDesign(saved?.areaDesign)} src={src} tiers={tiers} views={views} empty={empty} />;
+    const areaDesign = readAreaDesign(saved?.areaDesign);
+    return (
+      <AreaCanva
+        key={`${area.key}-${lang}`}
+        lang={lang}
+        langTexts={lang === "es" ? undefined : await areaTextsIn(creator.id, lang, areaDesign.texts)}
+        page={area.key}
+        label={area.label}
+        menu={menu}
+        personal={personal}
+        initial={areaDesign}
+        src={src}
+        tiers={tiers}
+        views={views}
+        empty={empty}
+      />
+    );
   }
 
   // Otras páginas (la solicitud, entrar, el 404…): se ven de verdad, con lo que se elige ver abajo.
@@ -281,7 +308,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     const first = (vista ? views.find((v) => noHash(v.src) === vista) ?? views.find((v) => noHash(v.src).split("?")[0] === vista.split("?")[0]) : undefined)?.src ?? views[0]?.src ?? null;
     return (
       <BuiltinCanva
-        key={other.key}
+        key={`${other.key}-${lang}`}
+        lang={lang}
         page={other.key}
         designKey={other.design}
         label={other.designLabel}
@@ -308,7 +336,8 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
     const viewHref = web ? sectionPagePath(creator.username, web.key, personal) : creatorLegalHref(creator.username, legal!.anchor);
     return (
       <BuiltinCanva
-        key={pagina}
+        key={`${pagina}-${lang}`}
+        lang={lang}
         page={pagina!}
         designKey={web ? web.key : "legal"}
         label={web?.label ?? legal!.label}
@@ -374,7 +403,18 @@ export default async function MiPagina({ searchParams }: { searchParams: Promise
         oracleDecks,
         lang,
         texts: lang === "es" ? undefined : await canvaTexts(creator.id, lang, draft),
+        // En ES: si ya escribió textos en alemán, el aviso de cambiarlos en DE (si cambia aquí el español, se pierden).
+        germanTexts: lang === "es" && (await prisma.textTranslation.count({ where: { creatorId: creator.id, manual: { has: "de" } } })) > 0,
       }}
     />
   );
+}
+
+/** Los textos de lo de dentro en alemán o en inglés, como se verán (para escribir encima su traducción). */
+async function areaTextsIn(creatorId: string, lang: "de" | "en", texts: AreaDesign["texts"]): Promise<AreaDesign["texts"]> {
+  const keys = Object.keys(AREA_TEXTS) as AreaTextKey[];
+  const source = (k: AreaTextKey) => texts[k]?.trim() || AREA_TEXTS[k].def;
+  const map = await canvaTextMap(creatorId, lang, keys.map(source));
+  const t = makeT(lang);
+  return Object.fromEntries(keys.map((k) => [k, map[source(k)] ?? t(source(k))]));
 }

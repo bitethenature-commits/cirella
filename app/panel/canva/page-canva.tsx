@@ -25,7 +25,11 @@ import { TierDesign, TierStageField, useTierLookSaver } from "./tiers-look";
 import type { PanelPage, CanvaMenu } from "./web-pages";
 import { useDevice } from "./web-frame";
 import type { WebTiers } from "@/lib/web-tiers";
-import { Tr } from "@/lib/i18n/client-panel";
+import { LocaleProvider, PanelLocaleProvider, Tr, useLocale } from "@/lib/i18n/client-panel";
+import type { Locale } from "@/lib/i18n/config";
+import { CanvaLangProvider } from "@/components/panel/canva-lang-context";
+import { saveCanvaTranslation } from "./actions";
+import { CanvaLangNotice, CanvaLangSwitch } from "./canva-lang";
 
 type Props = Omit<ComponentProps<typeof SitePageEditor>, "publishedJson" | "everPublished" | "publishedSlug" | "notice" | "pages"> & {
   /** Hacerte miembro: sus niveles, para escribirlos encima en su sección. */
@@ -38,6 +42,10 @@ type Props = Omit<ComponentProps<typeof SitePageEditor>, "publishedJson" | "ever
   title: string;
   viewHref: string;
   navPages: ComponentProps<typeof SitePageView>["pages"];
+  /** ES · DE · EN de la barra: en alemán o en inglés, lo escrito encima es la traducción (canva-lang.tsx). */
+  lang: Locale;
+  /** En DE y EN: sus textos de esta página en ese idioma (lib/i18n/content.ts → canvaTextMap). */
+  langMap?: Record<string, string>;
 };
 
 /**
@@ -111,6 +119,7 @@ export function PageCanva(props: Props) {
   const editText: TextEdit = (key, value, vars) => (
     <EditText
       value={value}
+      vars={vars}
       multiline={value.length > 80}
       onCommit={async (v) => {
         const next = withSiteText(texts, key, vars ? unfillText(v, vars) : v);
@@ -250,26 +259,34 @@ export function PageCanva(props: Props) {
           device={device}
           setDevice={setDevice}
           tools={
-            <BarButton
-              icon={Palette}
-              label="Diseño"
-              note={designNote(design, props.slug)}
-              active={panel.open}
-              onClick={() => {
-                setSheetRaw(null);
-                panel.setOpen(!panel.open);
-              }}
-            />
+            <>
+              <CanvaLangSwitch lang={props.lang} />
+              <BarButton
+                icon={Palette}
+                label="Diseño"
+                note={designNote(design, props.slug)}
+                active={panel.open}
+                onClick={() => {
+                  setSheetRaw(null);
+                  panel.setOpen(!panel.open);
+                }}
+              />
+            </>
           }
         />
       }
       notice={
-        !published && (
-          <p>
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Esta página aún no está publicada: con tu primer cambio se publica y ya se ve en tu web."} /></p>
+        props.lang !== "es" ? (
+          <CanvaLangNotice lang={props.lang} />
+        ) : (
+          !published && (
+            <p>
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Esta página aún no está publicada: con tu primer cambio se publica y ya se ve en tu web."} /></p>
+          )
         )
       }
     >
+      <InLang lang={props.lang} map={props.langMap} onState={setState}>
       <div ref={web} onClickCapture={stopWebLinks}>
         <SitePageView
           username={props.username}
@@ -355,6 +372,28 @@ export function PageCanva(props: Props) {
           }}
         />
       </div>
+      </InLang>
     </CanvaShell>
+  );
+}
+
+/**
+ * La web en el idioma de la barra (ES · DE · EN): sus textos fijos en ese idioma y, en alemán o en inglés, lo escrito
+ * encima como su traducción (components/panel/canva-lang-context.tsx). Los botones del panel, en el idioma del panel.
+ */
+export function InLang({ lang, map, onState, children }: { lang: Locale; map?: Record<string, string>; onState: (s: SaveState) => void; children: ReactNode }) {
+  const panelLocale = useLocale();
+  return (
+    <PanelLocaleProvider locale={panelLocale}>
+      <LocaleProvider locale={lang}>
+        {lang === "es" ? (
+          children
+        ) : (
+          <CanvaLangProvider lang={lang} map={map ?? {}} save={saveCanvaTranslation} onState={onState}>
+            {children}
+          </CanvaLangProvider>
+        )}
+      </LocaleProvider>
+    </PanelLocaleProvider>
   );
 }

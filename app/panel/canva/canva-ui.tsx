@@ -6,6 +6,8 @@ import { uploadImage } from "@/components/ui/image-upload";
 import { FramePhoto } from "@/components/ui/frame-photo";
 import { DeviceBox, DeviceToggle, WebFrame, type Device } from "./web-frame";
 import { Tr, useT } from "@/lib/i18n/client-panel";
+import { useCanvaLang } from "@/components/panel/canva-lang-context";
+import { unfillText, type TextVars } from "@/lib/site-texts";
 
 /**
  * Las piezas de «Mi página» (la web con todo editable encima): la barra de arriba, la web a pantalla completa (o en
@@ -183,11 +185,20 @@ export function CanvaShell({
   );
 }
 
-/** Un texto que se escribe encima de la web. Se guarda al salir de él (Intro en los de una línea; Esc deshace). */
-export function EditText({ value, onCommit, multiline = false, placeholder }: { value: string; onCommit: (v: string) => void; multiline?: boolean; placeholder?: string }) {
+/**
+ * Un texto que se escribe encima de la web. Se guarda al salir de él (Intro en los de una línea; Esc deshace).
+ * En alemán o en inglés (components/panel/canva-lang-context.tsx) se ve su traducción y lo escrito se guarda como tal:
+ * `value` es su español (con `vars`, sus huecos rellenos: {nombre}, {año}…) y `onCommit` no se usa.
+ */
+export function EditText({ value, onCommit, multiline = false, placeholder, vars }: { value: string; onCommit: (v: string) => void; multiline?: boolean; placeholder?: string; vars?: TextVars }) {
+  const lang = useCanvaLang();
+  const source = lang && vars ? unfillText(value, vars) : value;
+  const shown = lang ? fillVars(lang.tr(source), vars) : value;
+  const commit = lang ? (v: string) => lang.write(source, vars ? unfillText(v, vars) : v) : onCommit;
   return (
     <span
-      key={value}
+      key={shown}
+      lang={lang?.lang}
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       spellCheck
@@ -199,28 +210,35 @@ export function EditText({ value, onCommit, multiline = false, placeholder }: { 
           e.currentTarget.blur();
         }
         if (e.key === "Escape") {
-          e.currentTarget.textContent = value;
+          e.currentTarget.textContent = shown;
           e.currentTarget.blur();
         }
       }}
       onBlur={(e) => {
         const raw = (e.currentTarget.innerText ?? "").replace(/ /g, " ");
         const next = multiline ? raw.replace(/\n{3,}/g, "\n\n").trim() : raw.replace(/\s+/g, " ").trim();
-        if (next === value) return;
+        if (next === shown) return;
         const el = e.currentTarget;
-        onCommit(next);
+        commit(next);
         // Si no se acepta (un título vacío, un texto que vuelve al de serie…), el valor no cambia: se vuelve a ver el
         // que vale (con otro valor, este se pinta de nuevo y ya no está en la página).
         requestAnimationFrame(() => {
-          if (el.isConnected && el.textContent !== value) el.textContent = value;
+          if (el.isConnected && el.textContent !== shown) el.textContent = shown;
         });
       }}
     >
-      {/* Tal cual: en Mi página en alemán o en inglés `value` ya llega traducido (home-canva.tsx). Traducirlo aquí haría
-          que, al salir sin cambiar nada, se guardara la traducción como si fuera el original. */}
-      {value}
+      {/* Tal cual, sin pasar por el diccionario: traducirlo aquí haría que, al salir sin cambiar nada, se guardara la
+          traducción como si fuera el original. */}
+      {shown}
     </span>
   );
+}
+
+/** Un texto con sus huecos rellenos ({nombre} → su nombre). */
+function fillVars(s: string, vars?: TextVars) {
+  let out = s;
+  for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(String(v));
+  return out;
 }
 
 /** Una foto de la web con «Cambiar foto», «Encuadrar» (components/ui/frame-photo.tsx) y «Quitar» si se puede dejar sin ella. */

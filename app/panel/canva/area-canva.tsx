@@ -26,7 +26,9 @@ import {
   type PieceStyle,
 } from "@/lib/area-pieces";
 import { normalizeHex } from "@/lib/colors";
-import { saveAreaDesign } from "./actions";
+import { saveAreaDesign, saveCanvaTranslation } from "./actions";
+import { canvaSrc, type Locale } from "@/lib/i18n/config";
+import { CanvaLangNotice, CanvaLangSwitch } from "./canva-lang";
 import { BarButton, CanvaBar, CanvaSheet, CanvaShell, oneAtATime, type SaveState } from "./canva-ui";
 import { PagesMenu } from "./pages-menu";
 import { useDevice } from "./web-frame";
@@ -75,7 +77,13 @@ export function AreaCanva({
   tiers = [],
   views = [],
   empty,
+  lang,
+  langTexts,
 }: {
+  /** ES · DE · EN de la barra: la página se ve en ese idioma y, en DE y EN, lo escrito encima es su traducción. */
+  lang: Locale;
+  /** En DE y EN: cada texto en ese idioma (el suyo traducido o el de siempre). */
+  langTexts?: AreaDesign["texts"];
   page: AreaPageKey;
   label: string;
   menu: CanvaMenu;
@@ -103,6 +111,10 @@ export function AreaCanva({
   /** En el Área de alumna: qué página se ve. */
   const [areaSrc, setAreaSrc] = useState(src);
   const frame = useRef<HTMLIFrameElement>(null);
+  // En alemán o en inglés: los textos que se ven (y se escriben) son su traducción; los de `design`, su español.
+  const [tl, setTl] = useState<AreaDesign["texts"]>(langTexts ?? {});
+  const esTexts = useRef(design.texts);
+  esTexts.current = design.texts;
 
   // Los colores de base: el área, la base de los cursos, la de las membresías o la de un nivel.
   const current: AccountLook =
@@ -124,7 +136,7 @@ export function AreaCanva({
     page === "_membresias" ? (tier ? membershipColors(tier, design) : hasAccountLook(design.memberships) ? design.memberships : null) : hasAccountLook(current) ? current : null;
   const frameSrc = page === "_membresias" ? ((tier ? tiers.find((t) => t.id === tier) : tiers[0])?.src ?? src) : page === "_area" ? areaSrc : src;
 
-  const partsKey = JSON.stringify(partsOf(design));
+  const partsKey = JSON.stringify(lang === "es" ? partsOf(design) : { ...partsOf(design), texts: tl });
   const send = useCallback(() => {
     const win = frame.current?.contentWindow;
     if (!win) return;
@@ -166,6 +178,16 @@ export function AreaCanva({
       else if (d.type === AREA_TEXT_MESSAGE && typeof d.k === "string" && isAreaTextKey(d.k) && typeof d.text === "string") {
         const k = d.k;
         const text = cleanAreaText(d.text);
+        if (lang !== "es") {
+          // Su traducción: el español (el suyo o el de siempre) no cambia.
+          const source = esTexts.current[k]?.trim() || AREA_TEXTS[k].def;
+          setTl((x) => ({ ...x, [k]: text }));
+          setState({ kind: "saving" });
+          void oneAtATime(() => saveCanvaTranslation(source, lang, text))
+            .catch(() => ({ ok: false as const, error: "sin conexión" }))
+            .then((r) => setState(r.ok ? { kind: "ok" } : { kind: "error", error: r.error }));
+          return;
+        }
         setDesign((x) => {
           const texts = { ...x.texts };
           if (text === AREA_TEXTS[k].def) delete texts[k];
@@ -193,7 +215,7 @@ export function AreaCanva({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [send, setPieceOf, setKind]);
+  }, [send, setPieceOf, setKind, lang]);
 
   // Se guarda solo, un momento después del último cambio.
   const first = useRef(true);
@@ -220,7 +242,7 @@ export function AreaCanva({
       device={device}
       live={
         frameSrc ? (
-          <iframe key={frameSrc} ref={frame} src={frameSrc} title={label} onLoad={send} className="h-full w-full border-0 bg-[#0b0b0d]" />
+          <iframe key={frameSrc} ref={frame} src={canvaSrc(frameSrc, lang)} title={label} onLoad={send} className="h-full w-full border-0 bg-[#0b0b0d]" />
         ) : (
           <div className="grid h-full place-items-center p-8 text-center text-sm text-[#cfc3ab]"><Tr s={empty} /></div>
         )
@@ -269,12 +291,20 @@ export function AreaCanva({
           viewHref={frameSrc ?? "/area"}
           device={device}
           setDevice={setDevice}
-          tools={<BarButton icon={Palette} label="Colores" active={colorsOpen} onClick={() => setColorsOpen(!colorsOpen)} />}
+          tools={
+            <>
+              <CanvaLangSwitch lang={lang} />
+              <BarButton icon={Palette} label="Colores" active={colorsOpen} onClick={() => setColorsOpen(!colorsOpen)} />
+            </>
+          }
           idle="Toca una pieza para cambiarla y escribe encima de los textos"
         />
       }
       notice={
-        page === "_area" && views.length > 1 ? (
+        (lang !== "es" || (page === "_area" && views.length > 1) || (page === "_membresias" && tiers.length > 1) || page === "_cursos") && (
+        <>
+        <CanvaLangNotice lang={lang} iframe />
+        {page === "_area" && views.length > 1 ? (
           <select
             value={areaSrc ?? ""}
             onChange={(e) => setAreaSrc(e.target.value)}
@@ -305,7 +335,9 @@ export function AreaCanva({
           <p><Tr s={"Cada curso puede llevar su propio diseño en su editor."} />{" "}
             <a href="/panel/cursos" className="panel-tab-title font-semibold underline underline-offset-4"><Tr s={"Tus cursos"} /></a>
           </p>
-        ) : null
+        ) : null}
+        </>
+        )
       }
     />
   );

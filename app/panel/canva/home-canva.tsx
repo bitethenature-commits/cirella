@@ -79,6 +79,8 @@ export type HomeEditor = {
   lang: Locale;
   /** En DE y EN: sus textos de la portada en ese idioma y los de siempre que corrigió (lib/i18n/content.ts → canvaTexts). */
   texts?: { txMap: Record<string, string>; override: Record<string, string> };
+  /** En ES: ya hay textos suyos escritos en alemán (cambiarlos aquí en español los separa de su alemán). */
+  germanTexts?: boolean;
 };
 
 /** Los desplegables de la portada van juntos donde está el primero (creator-page-view.tsx). */
@@ -650,9 +652,19 @@ export function HomeCanva({
             <Tr s={lang === "de" ? "Tu web en alemán: lo que escribas encima se guarda como el texto en alemán (tu español no cambia). Lo que cambias en las ventanitas de al lado es el original en español." : "Tu web en inglés: lo que escribas encima se guarda como el texto en inglés (tu español no cambia). Lo que cambias en las ventanitas de al lado es el original en español."} />
           </p>
         ) : (
-          pendingDraft && (
-            <p>
-              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Aquí ves también lo que cambiaste sin publicar: se publica con tu primer cambio."} /></p>
+          (pendingDraft || editor.germanTexts) && (
+            <>
+              {editor.germanTexts && (
+                <p>
+                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden />
+                  <Tr s={"Los textos que escribiste en alemán, cámbialos en DE: si los cambias aquí en español, se pierde lo que escribiste en alemán."} />
+                </p>
+              )}
+              {pendingDraft && (
+                <p>
+                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#E8CF9C] align-middle" aria-hidden /><Tr s={"Aquí ves también lo que cambiaste sin publicar: se publica con tu primer cambio."} /></p>
+              )}
+            </>
           )
         )
       }

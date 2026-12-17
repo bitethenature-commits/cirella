@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, LOCALE_HEADER, localePath, PANEL_DEFAULT_LOCALE, PANEL_LOCALE_COOKIE, splitLocale } from "@/lib/i18n/config";
+import { CANVA_LANG_PARAM, DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, LOCALE_HEADER, localePath, PANEL_DEFAULT_LOCALE, PANEL_LOCALE_COOKIE, splitLocale } from "@/lib/i18n/config";
 import { openDuringComingSoon } from "@/lib/coming-soon";
 import { comingSoonOn, isOwnerSession } from "@/lib/coming-soon-gate";
 import { isForeignCreatorPath, legacyRedirect, ownerPageRewrite, ownerRootRedirect, personalOwnerFromEnv, SITE_PATH_HEADER } from "@/lib/personal-routing";
@@ -35,8 +35,10 @@ export async function middleware(req: NextRequest) {
   // Idiomas (lib/i18n/config.ts): /en/… y /es/… son la misma página en inglés o en español; sin nada, alemán.
   const { locale: prefixed, path } = splitLocale(req.nextUrl.pathname);
   const chosen = req.cookies.get(LOCALE_COOKIE)?.value;
+  // Dentro de Mi página (ES · DE · EN): en el idioma de su dirección, sin llevarla a otro ni recordarlo.
+  const inCanva = req.nextUrl.searchParams.has(CANVA_LANG_PARAM);
   // Sin idioma delante pero con otro elegido antes: a la misma página en su idioma.
-  if (!prefixed && isLocale(chosen) && chosen !== DEFAULT_LOCALE && req.method === "GET" && isPagePath(path) && !isOwnerTool(path)) {
+  if (!inCanva && !prefixed && isLocale(chosen) && chosen !== DEFAULT_LOCALE && req.method === "GET" && isPagePath(path) && !isOwnerTool(path)) {
     const to = req.nextUrl.clone();
     to.pathname = localePath(path, chosen);
     return NextResponse.redirect(to, 307);
@@ -47,7 +49,7 @@ export async function middleware(req: NextRequest) {
   headers.set(LOCALE_HEADER, locale);
   // Recuerda el idioma de la dirección (así los enlaces sin idioma delante siguen en él).
   const remember = (res: NextResponse) => {
-    if (prefixed && chosen !== prefixed) res.cookies.set(LOCALE_COOKIE, prefixed, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+    if (prefixed && chosen !== prefixed && !inCanva) res.cookies.set(LOCALE_COOKIE, prefixed, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
     return res;
   };
   const redirectTo = (target: string, status?: number) => {
